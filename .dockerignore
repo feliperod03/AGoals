@@ -1,0 +1,17 @@
+frontend/
+target/
+.git/
+.playwright-mcp/
+docs/
+scripts/
+*.png
+*.md
+**/node_modules
+.idea/
+.vscode/
+.claude/
+.env*
+.mvn/wrapper/maven-wrapper.jar
+docker-compose.yml
+Dockerfile
+.dockerignore

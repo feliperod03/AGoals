@@ -18,9 +18,10 @@ import java.util.Map;
  * Los mapas son LRU y están acotados (max-entradas), y se limpian los vencidos como mucho una vez por minuto, así que
  * no crecen sin límite. El reloj se inyecta para poder probarlo.
  *
- * La IP es request.getRemoteAddr(). Detrás de un proxy hay que configurar la IP real del cliente en el despliegue
- * (nunca leer X-Forwarded-For a mano: el cliente lo puede falsificar); si no, todos comparten IP y el freno por IP
- * bloquearía a todos a la vez.
+ * La IP es request.getRemoteAddr(). En desarrollo es la del socket. En producción (perfil prod) el
+ * ForwardedHeaderFilter de common.ProduccionWebConfig la reemplaza por la primera IP de X-Forwarded-For, y solo después
+ * de que FiltroDeOrigen comprobó la cabecera secreta. Nunca leer X-Forwarded-For a mano: el cliente lo puede falsificar.
+ * Sin esto, detrás del proxy todos compartirían IP y el freno por IP bloquearía a todos a la vez.
  */
 @Component
 public class FrenoDeLogin {
