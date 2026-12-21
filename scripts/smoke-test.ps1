@@ -8,7 +8,7 @@
 # y borrar proyectos y objetivos eligiendo borrar o conservar por categoria (subelementos, proyectos, tareas, ideas), con 409 que nombra el elemento y rescate de subproyectos de otro objetivo,
 # y la vista previa de solo lectura de ese borrado (GET .../impacto-borrado: conteos por categoria, sin 409, sin borrar nada).
 # Requiere la app corriendo (docker compose up -d y .\mvnw spring-boot:run).
-# Uso:  .\scripts\smoke-test.ps1
+# Uso:  .\scripts\smoke-test.ps1   (contra produccion: .\scripts\smoke-test.ps1 -Raiz https://x.vercel.app -Email tu@correo.com)
 # y series de eventos recurrentes (semanal, cada 2 semanas, mensual; recordatorio por ocurrencia; 400 por reglas invalidas,
 # tope de 260 y "todo el dia"; editar y borrar "solo este" o "toda la serie"; 409 sobre eventos sueltos).
 # Crea tareas con fecha 2099-12-31, y proyectos, objetivos, ideas y eventos "smoke-*" y series "ZZ-rec" (en 2098), y los borra al terminar.
@@ -30,8 +30,23 @@ param(
     [string]$BaseIdeas = "http://localhost:8080/api/ideas",
     [string]$BaseEventos = "http://localhost:8080/api/eventos",
     [string]$BaseRecordatorios = "http://localhost:8080/api/recordatorios",
-    [string]$BaseSeries = "http://localhost:8080/api/series-eventos"
+    [string]$BaseSeries = "http://localhost:8080/api/series-eventos",
+    [string]$Raiz = ""
 )
+
+# -Raiz (D3): origen publico (p. ej. https://x.vercel.app) del que salen todas las Base* que no se pasaron a mano.
+# Sin -Raiz no cambia nada (todo apunta a localhost:8080). Contra produccion la clave sigue saliendo de -Clave o de
+# AGOALS_CLAVE_INICIAL; este script no lleva ni la URL de produccion ni secretos.
+if ($Raiz) {
+    $Raiz = $Raiz.Trim().TrimEnd('/')
+    $porRaiz = @{
+        BaseAuth = "/api/auth"; Base = "/api/tareas"; BaseProyectos = "/api/proyectos"; BaseObjetivos = "/api/objetivos"
+        BaseIdeas = "/api/ideas"; BaseEventos = "/api/eventos"; BaseRecordatorios = "/api/recordatorios"; BaseSeries = "/api/series-eventos"
+    }
+    foreach ($nombre in $porRaiz.Keys) {
+        if (-not $PSBoundParameters.ContainsKey($nombre)) { Set-Variable -Name $nombre -Value ($Raiz + $porRaiz[$nombre]) }
+    }
+}
 
 $fecha = "2099-12-31"
 $fallos = 0
@@ -116,7 +131,7 @@ $cuerpoLogin = { param($e, $c, $recordarme = $false) (@{ email = $e; clave = $c;
 # --- Comprobar que la app responde (el endpoint del token CSRF es publico) ---
 $ping = Llamar "GET" ($BaseAuth + "/csrf")
 if ($ping.Status -ne 204) {
-    Write-Host "La app no responde en $BaseAuth (status $($ping.Status)). Levanta la base y la app primero." -ForegroundColor Red
+    Write-Host "La app no responde en $BaseAuth (status $($ping.Status)). Levanta la base y la app primero (o revisa -Raiz)." -ForegroundColor Red
     exit 2
 }
 

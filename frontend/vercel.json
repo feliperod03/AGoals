@@ -1,0 +1,24 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "routes": [
+    {
+      "src": "/api/(.*)",
+      "dest": "${AGOALS_BACKEND_URL}/api/$1",
+      "env": ["AGOALS_BACKEND_URL"],
+      "respectOriginCacheControl": false,
+      "headers": { "x-vercel-enable-rewrite-caching": "0" },
+      "transforms": [
+        {
+          "type": "request.headers",
+          "op": "set",
+          "target": { "key": "x-agoals-origen" },
+          "args": "$AGOALS_SECRETO_ORIGEN",
+          "env": ["AGOALS_SECRETO_ORIGEN"]
+        }
+      ]
+    }
+  ],
+  "rewrites": [
+    { "source": "/((?!api(?:/|$)).*)", "destination": "/index.html" }
+  ]
+}

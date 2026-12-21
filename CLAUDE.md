@@ -16,7 +16,7 @@ Proyecto de uso propio y de aprendizaje de desarrollo con agentes. Prioridad: qu
   `$env:AGOALS_CLAVE_INICIAL = 'tu-contraseña'; .\mvnw spring-boot:run` (opcional: `$env:AGOALS_EMAIL_INICIAL = 'tu@correo.com'`; sin ella el email del usuario 1 es `yo@agoals.local`).
 - Imagen de producción: `docker build -t agoals-backend .` (ver «Producción»). Despliegue del backend: `.\scripts\desplegar-backend.ps1`; respaldo de la base: `.\scripts\respaldo-db.ps1` (ver «D2»).
 - Tests: `./mvnw test` (los que cargan el contexto de Spring necesitan la base de datos levantada). Ojo: con `AGOALS_CLAVE_INICIAL` puesta en la consola, `mvnw test` también fija la contraseña del usuario 1 en la base (es idempotente y nunca pisa un hash real).
-- Prueba de humo de la API: `.\scripts\smoke-test.ps1` con la app corriendo. Entra con `-Email`/`-Clave` o, si no se pasan, con `AGOALS_EMAIL_INICIAL` (por defecto `yo@agoals.local`) y `AGOALS_CLAVE_INICIAL`; sin contraseña sale con error. Ojo: cada ejecución suma 7 fallos al freno de intentos de la IP (ver "Freno de intentos de login").
+- Prueba de humo de la API: `.\scripts\smoke-test.ps1` con la app corriendo (contra producción, con `-Raiz`; ver «D3»). Entra con `-Email`/`-Clave` o, si no se pasan, con `AGOALS_EMAIL_INICIAL` (por defecto `yo@agoals.local`) y `AGOALS_CLAVE_INICIAL`; sin contraseña sale con error. Ojo: cada ejecución suma 7 fallos al freno de intentos de la IP (ver "Freno de intentos de login").
 
 ### Frontend (desde `frontend/`)
 - Instalar: `npm install`
@@ -106,7 +106,15 @@ Despliegue: backend en Cloud Run (`us-east4`, 1 vCPU, 1 GiB, escala a cero) y ba
 - **Rotar un secreto**: agregar una versión con `gcloud secrets versions add <secreto> --data-file=-` (valor por la entrada estándar y sin salto de línea final), cambiar el número de versión en `$Secretos` de `desplegar-backend.ps1`, desplegar y destruir la versión vieja. Desde D3, rotar `agoals-secreto-origen` hay que coordinarlo con Vercel, que manda esa cabecera (procedimiento en `docs/despliegue.md`, D4).
 - **Respaldo**: `.\scripts\respaldo-db.ps1 [-Destino <carpeta>]` hace `pg_dump -Fc` con la imagen `postgres:16` hacia una carpeta fuera del repo (por defecto `$HOME\Documents\AGoals-respaldos`), con la fecha en el nombre, y lo comprueba con `pg_restore --list`. Pide la cadena libpq de Neon sin eco y verifica el SSL con ISRG X1/X2 exportadas de la imagen `eclipse-temurin`; si no las encuentra, se detiene (nunca baja a `sslmode=require`). Los respaldos llevan hashes de contraseñas y datos personales.
 - **IP del freno de login**: probado directo contra `run.app` (con `Forwarded` fijo y `X-Forwarded-For` variable): el freno cuenta por la primera IP de `X-Forwarded-For` e ignora `Forwarded`. Que esa primera IP sea la del visitante detrás de Vercel queda por confirmar en D3.
-- **Pendiente para D3**: Vercel (`vercel.json`, reenvío de `/api/*` con la cabecera `x-agoals-origen`), comprobar la IP real detrás de Vercel y Cloud Run, y el smoke completo contra producción (con un usuario de prueba).
+- **Pendiente de D3**: comprobar en producción la IP real detrás de Vercel y el smoke completo (checklist en `.playwright-mcp/informe-d3.md`; ver «D3»).
+
+### D3: frontend en Vercel
+- **`frontend/vercel.json`**: `routes` manda `/api/(.*)` a `${AGOALS_BACKEND_URL}/api/$1` y fija (`set`) la cabecera `x-agoals-origen` desde `$AGOALS_SECRETO_ORIGEN` (pisa la que mande el cliente). `rewrites` manda todo lo demás a `/index.html` (React Router; el filesystem va antes) y **excluye `/api`** con un lookahead, para que un 404 del backend nunca se convierta en `index.html`. La URL `run.app` y el secreto no están en el repo.
+- **Variables de Vercel, solo en Production** (por nombre): `AGOALS_BACKEND_URL` (la URL `run.app`, sin barra final) y `AGOALS_SECRETO_ORIGEN` (Sensitive; el mismo valor que el secreto `agoals-secreto-origen`). Preview no lleva variables: `/api` no llega al backend (Vercel deja el `$VAR` como texto literal y el filtro de origen responde 404). Proyecto de Vercel: raíz `frontend/`, preset Vite.
+- **Sin caché de Vercel en `/api`**: la ruta lleva `respectOriginCacheControl: false` y `x-vercel-enable-rewrite-caching: 0`; además Spring responde con `no-store`.
+- `src` de `routes` distingue mayúsculas porque el mismo archivo tiene `rewrites`. El proxy de Vercel espera hasta 120 s (el arranque en frío del backend, ~13 s, cabe).
+- **Smoke contra producción**: `.\scripts\smoke-test.ps1 -Raiz https://<nombre>.vercel.app -Email <tu email>` con `AGOALS_CLAVE_INICIAL` (o `-Clave`). Usa la cuenta real (no hay usuario de prueba) y suma 7 fallos al freno de la IP. Sin `-Raiz` todo apunta a `localhost:8080`.
+- Regla: primero el backend, después el push del frontend.
 
 ## Modelo de datos
 Ver `docs/modelo-datos.md` (entidades, relaciones, enums y reglas) y la migración `src/main/resources/db/migration/V1__esquema_inicial.sql`.
