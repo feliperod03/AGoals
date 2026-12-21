@@ -1,6 +1,6 @@
 # AGoals: decisiones de diseño del frontend (rebanadas 8 y 9)
 
-> Fijadas el 7/11/2026; actualizadas el 20/12/2026 (hecho hasta 5c, 8.3c y los Pulidos 2 y 3; eventos recurrentes completos; login completo (backend L1a `6a2ec6e`, L1b `56fb197`, L2 `57c33da`; frontend F1 `2147306`); fase 0 del despliegue cerrada: P0, D1 `a7cb6d5`, D2 `eeb1053`, D3 `dd81ce5` (en `agoals.vercel.app`) y D4 `617a541` (`docs/despliegue.md`); ver el orden de rebanadas). Complementa a `agoals-brief.md`; si se contradicen, avisar.
+> Fijadas el 7/11/2026; actualizadas el 20/12/2026 (hecho hasta 5c, 8.3c y los Pulidos 2 y 3; eventos recurrentes completos; login completo (backend L1a `6a2ec6e`, L1b `56fb197`, L2 `57c33da`; frontend F1 `2147306`); fase 0 del despliegue cerrada: P0, D1 `a7cb6d5`, D2 `eeb1053`, D3 `dd81ce5` (en `agoals.vercel.app`) y D4 `617a541` (`docs/despliegue.md`); fase 1: M1a `43e1c9b` (navegación móvil y 44 px); ver el orden de rebanadas). Complementa a `agoals-brief.md`; si se contradicen, avisar.
 
 ## Stack
 - Vite + React + **TypeScript (strict)**.
@@ -171,17 +171,13 @@ Solo frontend, sin dependencias ni backend. 1358 tests (88 archivos).
 
 ## Pulido 2b: foco, avisos y errores (commits `fea13c6` y `6666020`)
 Solo frontend, sin dependencias; dos tandas. 1398 tests (90 archivos).
-- **Tres reglas, sin store ni contexto:** (R1) un error se muestra solo donde nació (en línea en el diálogo, o `ErrorEnLinea` en la página); (R2) se limpia al reintentar, cerrar, cancelar, cambiar el dato que lo causó o descartarlo con «×»; (R3) un fallo parcial (lo principal salió bien) es un aviso persistente, no un error.
-- **Aviso persistente:** `useMensajeTemporal.mostrar(texto, { persistente: true })`: sin temporizador, `data-persistente`, borde `border-alta`, lo cierra «×»; un temporal no lo reemplaza, otro persistente sí. Lo usan los fallos parciales de 8.5c y 9e.
-- **Errores con dueño:** `useAccionesTarea` separa `error` (página, `limpiarError()`) de `posponer.error` (selector, `posponer.cancelar`). `ErrorEnLinea` acepta `alDescartar`. `BorrarItemDialog` limpia el error del DELETE al cambiar un interruptor.
-- **Textos del porqué:** `notaRecordatorioTareaYaEnviado`, `notaRecordatorioEventoYaEnviado` y `descripcionRecordatorioYaEnviado` explican por qué no hay casilla. Tras un 404 al editar o borrar una fila de recordatorio, `noExiste` muestra «Este recordatorio ya no existe».
-- **Foco y teclado (`6666020`):** `dialog.tsx` devuelve el foco al elemento activo al abrir (respeta el `preventDefault` del consumidor; no enfoca `body`). `PanelFiltros` enfoca el chip vecino al quitar uno del Cofre. `agenda/useEscapeParaCerrar.ts`: Escape cierra el panel de los selectores con el foco fuera de él (listener de `document` en burbuja SIN mirar `defaultPrevented`).
+- **Tres reglas, sin store ni contexto:** (R1) un error se muestra solo donde nació; (R2) se limpia al reintentar, cerrar, cancelar, cambiar el dato que lo causó o con «×»; (R3) un fallo parcial es un aviso persistente (`useMensajeTemporal.mostrar(texto, { persistente: true })`: sin temporizador, borde `border-alta`; un temporal no lo reemplaza), no un error. `useAccionesTarea` separa `error` de `posponer.error`; `ErrorEnLinea` acepta `alDescartar`.
+- **Foco y teclado (`6666020`):** `dialog.tsx` devuelve el foco al elemento activo al abrir (respeta el `preventDefault` del consumidor); `PanelFiltros` enfoca el chip vecino al quitar uno; `agenda/useEscapeParaCerrar.ts` cierra los selectores con Escape aunque el foco esté fuera.
 
 ## Pulido 2c: foco desde «⋯» y limpieza técnica (commits `c56d5ad` tanda A y `f9ec6bc` tanda B)
-Solo frontend más un comentario en `EventoService.eliminar`; sin dependencias ni migraciones. A: 1415 tests (91 archivos); B: 1422 (94); `mvnw clean test` con 732 en la A.
-- **Foco desde «⋯» (A):** `ui/retornoFoco.ts` (estado de módulo de un solo uso: `recordarDisparador` / `tomarDisparador`, olvidado en el siguiente ciclo con `setTimeout 0`). `DropdownMenu` guarda el botón de su `Trigger`; `dialog.tsx` usa `tomarDisparador() ?? document.activeElement`. **Límites:** el diálogo debe montarse en el mismo ciclo que el `onSelect`; si la fila desaparece tras la acción, el foco cae a `body` (lo mitigó el Pulido 3).
-- **H3 (A):** `invalidarTrasBorrar(eventoId)` en `useAccionesEvento` evita un `GET` sobrante al borrar un evento (deja obsoleta la consulta `['recordatorios',{eventoId}]` con `refetchType: 'none'`).
-- **Limpieza (B):** `components/Campo.tsx` y `BuscadorTareas` compartidos; `esAbierto` en `jerarquia/tipos`; `jerarquia/useListasVinculo.ts` (`useProyectos()`, `useObjetivos()`) para `VincularTareaDialog`, `TareasLigadas` y `config.ts` (`useCofre` y `useRecomendacion` conservan su consulta directa).
+Solo frontend; A: 1415 tests (91 archivos), B: 1422 (94).
+- **Foco desde «⋯» (A):** `ui/retornoFoco.ts` (`recordarDisparador` / `tomarDisparador`, un solo uso); `dialog.tsx` usa `tomarDisparador() ?? document.activeElement`. Límite: el diálogo debe montarse en el mismo ciclo que el `onSelect`. H3: `invalidarTrasBorrar(eventoId)` evita un `GET` sobrante al borrar un evento.
+- **Limpieza (B):** `components/Campo.tsx`, `BuscadorTareas` compartido, `esAbierto` en `jerarquia/tipos` y `jerarquia/useListasVinculo.ts` (`useProyectos()`, `useObjetivos()`; `useCofre` y `useRecomendacion` conservan su consulta directa).
 
 ## Pulido 3: revisión de usabilidad y sus arreglos (p2d `69d5fcf`; p3a `646228b`; p3b `0bd4cf1`; p3c `df3310c`)
 Solo frontend, sin dependencias, backend ni migraciones. p2d: limpieza de 3 líneas en `VincularTareaDialog`. Tests: p3a 1449 (95 archivos), p3b 1504 (96), p3c 1534 (97); lint, build y `scripts/smoke-test.ps1` OK; manuales con Playwright (`.playwright-mcp/informe-p3a|p3b|p3c.md`).
@@ -219,12 +215,18 @@ Sobre el backend L1a/L1b/L2 (contrato en el brief y `CLAUDE.md`). Sin dependenci
 - **Tests:** `src/test/setup.ts` fija una cookie `XSRF-TOKEN` de prueba (`test/csrf.ts`) porque 7 tests de `api/` usan el cliente real; `test/sesion.ts` (`conSesion`) siembra la sesión en `App.test`. Manuales con Playwright OK (`.playwright-mcp/informe-f1.md`).
 - **Pendiente conocido:** un 401 tardío de una petición anterior al login podría cerrar la sesión nueva (ventana de segundos).
 
+## Móvil: navegación y objetivos táctiles (M1a; commit `43e1c9b`)
+Solo frontend, sin dependencias. 1804 tests (111 archivos). Resuelve H-39 y, en lo central, H-40.
+- **Navegación:** debajo de `md`, el mismo `<nav aria-label="Secciones">` pasa a ser una barra inferior fija (`grid-cols-6`, ícono + etiqueta, `z-40`, alto `--alto-nav-movil` + `env(safe-area-inset-bottom)`). El encabezado móvil es una fila (AGoals · Tema · Salir) y el nombre de usuario queda oculto (solo `title`). `main` y el `Aviso` reservan el alto de la barra; `index.html` lleva `viewport-fit=cover`.
+- **44 px por tipo de puntero, no por ancho:** `components/ui/tactil.ts` (`TACTIL` = `pointer-coarse:min-h-11`, `TACTIL_CUADRADO` suma `min-w-11`) en `Button` (default, sm, icon), `DropdownMenuItem`, la X de `dialog.tsx` y los controles hechos a mano («⋯», casilla de hecho, Mes/Semana, «Más filtros», X de chips y del `Aviso`); `components/ui/chip.ts` (`claseChip`); regla `@media (pointer: coarse)` en `index.css` para `input` y `select`. Se quitaron los `max-sm:h-11` sueltos. Con mouse no cambia nada; una tablet táctil también recibe los 44 px.
+- **Pendientes:** casillas con etiqueta (accesos rápidos del Cofre, `AgendarDialog`, `PosponerDialog`, recomendación, «Recordarme»), bloques cortos de Hoy y celdas del calendario (alto por duración), zona segura real (M2), H-41 y H-42/H-29. `chip.ts` repite la constante de foco (tercera copia).
+
 ## Orden de rebanadas
 - Hechas (con su commit): 8.0 `07c1c25`; 8.1 `e9ba44d`; 8.2a `58d3df1`; 8.2b `fadac2b`; 8.3 `f2d0052`; 8.2c `2a78695`; refactor previo al cofre `1e3256f`; 8.3b Cofre `a33fcce`; 8.2d `ceab9d9`; 5d (backend) `dc6c3c1`; 8.2e `be0913b`; 8.2f `f195a8b`; 8.2g `c6afad8`; Pulido 1 (P1a `1642c9a`, P1b `4ff8cc8`); 8.4a `a388d07`; 8.4a2 `0655bf0`; 5e (backend) `f17aa98` (semántica en el brief); 5f (backend) `43ecec5`; 8.4a3 `9fd2703`; 8.4b `0417230`; 8.4c `3548350`; 8.4d `8c447ca`; 8.5a `76719fd`; 8.5b `2780858`; 8.5c `e7aa911`; 9a `26c36bd`; 9b `7f10dce`; 9c `ffa1562`; 9d `1da4b2e`; 9e `d949a6b` (con ella queda completa la fase 9); 5c (backend) + 8.3c `c3ff1dc` y `7a3dd9e`.
 - Pulido 2: 2a `eed9465`; 2b `fea13c6`, `6666020`; 2c `c56d5ad`, `f9ec6bc`.
 - Pulido 3 Revisión de usabilidad: hecha (p2d `69d5fcf`, p3a `646228b`, p3b `0bd4cf1`, p3c `df3310c`). 1534 tests de frontend (97 archivos).
 - Eventos recurrentes (completos): backend `5417722` (845 tests de backend); frontend A `f5a79cb` y B `3e5749a` (1704 tests de frontend, 102 archivos).
-- Login y multiusuario (17/11; detalle en el brief y `CLAUDE.md`): completo: backend L1a `6a2ec6e`, L1b `56fb197`, L2 `57c33da`; frontend F1 `2147306` (1791 tests, 109 archivos). Despliegue (plan en `claude/plan-despliegue.md`): P0 hecha (20/12), D1 backend listo para producción `a7cb6d5`, D2 backend en Cloud Run `eeb1053` y D3 frontend en Vercel `dd81ce5` (solo `frontend/vercel.json`; `api/client.ts` sin cambios: las escrituras sin cuerpo pasan el proxy sin 411) y D4 cierre `617a541` (`docs/despliegue.md`: operación, rotación del secreto, respaldos y revisión mensual); sigue el período de uso (dos semanas en producción sin incidentes) ←, luego móvil y PWA y la beta con cercanos.
+- Login y multiusuario (17/11; detalle en el brief y `CLAUDE.md`): completo: backend L1a `6a2ec6e`, L1b `56fb197`, L2 `57c33da`; frontend F1 `2147306` (1791 tests, 109 archivos). Despliegue (plan en `claude/plan-despliegue.md`): P0 hecha (20/12), D1 backend listo para producción `a7cb6d5`, D2 backend en Cloud Run `eeb1053` y D3 frontend en Vercel `dd81ce5` (solo `frontend/vercel.json`; `api/client.ts` sin cambios: las escrituras sin cuerpo pasan el proxy sin 411) y D4 cierre `617a541` (`docs/despliegue.md`: operación, rotación del secreto, respaldos y revisión mensual); fase 1 adelantada (el viaje de Felipe es la prueba en el teléfono): M1a navegación móvil `43e1c9b`; sigue M2 PWA instalable ← (con `vite-plugin-pwa`), luego offline (M4 lectura, M5 escritura) y la beta con cercanos.
 - Opcional: 9f Vista de día (ver «Pulido 2»).
 
 Sesiones con Sonnet; `/clear` entre rebanadas. Escritorio primero, móvil después (layout responsive desde el inicio, PWA más adelante).
@@ -265,10 +267,9 @@ Boceto de referencia: canvas "AGoals — Pantalla Hoy (claro y oscuro)" en claud
 - **A Futuro:**
   - Lectores de pantalla (recortado de 2b, ~35 archivos; un contexto de avisos en `Layout` o una región viva por diálogo): avisos de los diálogos de vincular, ideas, recordatorio y eventos (la región `status` de la página queda `aria-hidden`), banner de vencidos bajo un diálogo y `EstadoIcono`.
   - Mover el quiebre de la barra lateral de `md` a `lg` en `Layout.tsx` (arregla el salto de la semana entre 768 y 894 px; cambia toda la app).
-  - Fase móvil: botón «Cerrar» (X) de los diálogos (36 px) y el resto de los `sm` y de 40 px a 44 px en táctil (~30 botones), mejor con un cambio central en `button.tsx`.
   - Plegar horas vacías en Hoy y en la semana (un evento nocturno estira el rango a 00–24).
   - Mostrar el proyecto/objetivo en las filas de Hoy (8.4b lo dejó fuera); filtro de vínculo del Cofre con búsqueda si la lista de proyectos crece.
   - `useCofre` y `useRecomendacion` siguen con la consulta directa de `['proyectos']`/`['objetivos']` (2c los dejó fuera a propósito); pasarlos a `useListasVinculo` si se toca alguno.
   - Foco a `body` cuando la acción elimina el control usado: el Pulido 3 lo cubrió en Hoy, Cofre, Ideas, vínculos y recordatorios; revisar el resto al tocarlo. El retorno desde «⋯» depende de que el diálogo se monte en el mismo ciclo que el `onSelect`.
-  - Hallazgos de usabilidad pendientes, móvil y «Entendido todos»: ver Pulido 3. En móvil, además, la fila «usuario · Salir» de F1.
+  - Hallazgos de usabilidad pendientes, móvil y «Entendido todos»: ver Pulido 3. Lo móvil que sigue pendiente, en «Móvil (M1a)».
 - **Descartado (12/11):** selector de hora propio (basta el input nativo); % de progreso en objetivos (exige un endpoint); hora del aviso parametrizable; crear un evento con su recordatorio en un paso (dos llamadas no atómicas); campana de recordatorio en el calendario; el literal «N» del interruptor de 8.3c (corregido luego en p3b); la tarjeta «Próximos» limitada a 3 (intencional).
