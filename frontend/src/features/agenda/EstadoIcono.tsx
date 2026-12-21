@@ -1,13 +1,14 @@
 import { Circle, CircleCheck, CircleDot, CirclePause, CircleX, type LucideIcon } from 'lucide-react'
 
 import type { Estado } from '@/types/tarea'
+import { TEXTO_ESTADO } from './textosTarea'
 
 const ESTADOS: Record<Estado, { icono: LucideIcon; texto: string }> = {
-  PENDIENTE: { icono: Circle, texto: 'Pendiente' },
-  EN_PROGRESO: { icono: CircleDot, texto: 'En progreso' },
-  EN_PAUSA: { icono: CirclePause, texto: 'En pausa' },
-  HECHO: { icono: CircleCheck, texto: 'Hecha' },
-  CANCELADO: { icono: CircleX, texto: 'Cancelada' },
+  PENDIENTE: { icono: Circle, texto: TEXTO_ESTADO.PENDIENTE },
+  EN_PROGRESO: { icono: CircleDot, texto: TEXTO_ESTADO.EN_PROGRESO },
+  EN_PAUSA: { icono: CirclePause, texto: TEXTO_ESTADO.EN_PAUSA },
+  HECHO: { icono: CircleCheck, texto: TEXTO_ESTADO.HECHO },
+  CANCELADO: { icono: CircleX, texto: TEXTO_ESTADO.CANCELADO },
 }
 
 /**

@@ -90,3 +90,13 @@ describe('DetalleDia (9c)', () => {
     expect(lista.getByText('EVENTO')).not.toHaveAttribute('aria-hidden')
   })
 })
+
+describe('DetalleDia: tarea puntual (T1)', () => {
+  it('la fila de una tarea con inicio y sin fin muestra «17:00», no un rango', () => {
+    const puntual: Tarea = { ...TAREA, id: 9, titulo: 'Escribirle a X', horaInicio: '17:00:00' }
+    render(<DetalleDia fecha={DIA} hoy="2026-11-10" elementos={elementosPorDia([DIA], [], [puntual]).get(DIA) ?? []} />)
+    const lista = within(screen.getByRole('list'))
+    expect(lista.getByText('17:00')).toBeInTheDocument()
+    expect(lista.queryByText(/17:00–/)).not.toBeInTheDocument()
+  })
+})

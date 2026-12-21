@@ -1,7 +1,9 @@
 import { aFechaLocal, formatearHoraDelDia, formatearMinutos, minutosDelDia } from '@/lib/fechas'
 import { cn } from '@/lib/utils'
 import type { Tarea } from '@/types/tarea'
-import { PX_POR_HORA, calcularRango, distribuirSolapes, posicionBloque, type Bloque, type BloqueColocado, type Rango } from './horario'
+import { TACTIL } from '@/components/ui/tactil'
+import { PX_POR_HORA, calcularRango, distribuirSolapes, etiquetaPuntual, posicionBloque, type Bloque, type BloqueColocado, type Rango } from './horario'
+import { DibujoPuntual, LineaPuntual } from './MarcaPuntual'
 import { ErrorEnLinea, Tarjeta, TextoVacio } from '@/components/Tarjeta'
 
 interface Props {
@@ -18,6 +20,8 @@ interface Props {
 export function PlanificacionPorHoras({ bloques, fecha, ahora, cargando, errores, alEditar }: Props) {
   const rango = calcularRango(bloques)
   const colocados = distribuirSolapes(bloques)
+  const puntuales = colocados.filter(esMarca)
+  const conDuracion = colocados.filter((b) => !esMarca(b))
   // Rótulos del eje: cada hora del rango, borde inferior incluido, salvo las 24 (como el calendario, nunca «24:00»).
   const horas = Array.from({ length: rango.finHora - rango.inicioHora + 1 }, (_, i) => rango.inicioHora + i).filter((h) => h < 24)
   const alto = (rango.finHora - rango.inicioHora) * PX_POR_HORA
@@ -52,8 +56,15 @@ export function PlanificacionPorHoras({ bloques, fecha, ahora, cargando, errores
           ))}
 
           <div className="absolute inset-y-0 right-0 left-14">
-            {colocados.map((b) => (
+            {/* Primero las líneas de las puntuales, después los bloques y al final las marcas: la línea queda detrás de todo. */}
+            {puntuales.map((b) => (
+              <LineaPuntual key={'linea-' + b.clave} top={topDeMinuto(b.inicioMin, rango)} />
+            ))}
+            {conDuracion.map((b) => (
               <BloqueVista key={b.clave} bloque={b} rango={rango} alEditar={alEditar} />
+            ))}
+            {puntuales.map((b) => (
+              <MarcaVista key={b.clave} bloque={b} rango={rango} alEditar={alEditar} />
             ))}
           </div>
 
@@ -72,6 +83,41 @@ export function PlanificacionPorHoras({ bloques, fecha, ahora, cargando, errores
         </div>
       </div>
     </Tarjeta>
+  )
+}
+
+/** Una tarea puntual con su tarea (la que se abre al tocarla). */
+function esMarca<T extends Bloque>(b: T): b is T & { tarea: Tarea } {
+  return b.puntual === true && b.tarea !== undefined
+}
+
+const topDeMinuto = (minuto: number, rango: Rango) => (minuto - rango.inicioHora * 60) * (PX_POR_HORA / 60)
+
+/**
+ * Tarea puntual: marca a su minuto. El botón se centra en el minuto y mide 28 px (la banda de ±15 min); en táctil
+ * `TACTIL` lo lleva a 44 px aunque el dibujo siga fino. Se abre lo mismo que un bloque de tarea (la edición).
+ */
+function MarcaVista({ bloque, rango, alEditar }: { bloque: BloqueColocado & { tarea: Tarea }; rango: Rango; alEditar: (tarea: Tarea) => void }) {
+  const hora = formatearHoraDelDia(bloque.inicioMin)
+  return (
+    <button
+      type="button"
+      onClick={() => alEditar(bloque.tarea)}
+      aria-label={etiquetaPuntual(bloque.tarea, bloque.inicioMin)}
+      title={'TAREA · ' + hora + ' — ' + bloque.titulo}
+      data-testid="marca-puntual"
+      className={cn(
+        'absolute flex h-7 -translate-y-1/2 items-center rounded-full text-left focus-visible:z-20 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none',
+        TACTIL,
+      )}
+      style={{
+        top: topDeMinuto(bloque.inicioMin, rango),
+        left: (bloque.columna / bloque.totalColumnas) * 100 + '%',
+        width: 'calc(' + 100 / bloque.totalColumnas + '% - 4px)',
+      }}
+    >
+      <DibujoPuntual hora={hora} titulo={bloque.titulo} estado={bloque.tarea.estado} prioridad={bloque.prioridad} />
+    </button>
   )
 }
 

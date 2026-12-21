@@ -1,6 +1,7 @@
 import { ArrowRight } from 'lucide-react'
 
 import { EstadoIcono } from '@/features/agenda/EstadoIcono'
+import { DibujoPuntual } from '@/features/agenda/MarcaPuntual'
 import { posicionBloque, type Colocacion, type Rango } from '@/features/agenda/horario'
 import { cn } from '@/lib/utils'
 import type { Evento } from '@/types/evento'
@@ -40,6 +41,31 @@ interface Props {
   altoTotal: number
   /** Abre la edición del evento (9c). Sin ella, el bloque es solo lectura. */
   alAbrirEvento?: (evento: Evento) => void
+}
+
+/**
+ * Tarea puntual en la columna de un día: una marca centrada en su minuto (24 px, la banda de ±15 min). Como el resto de las
+ * tareas de la semana, no es un control (solo los eventos abren su edición); el lector lee una frase («Tarea, a las
+ * 17:00, Pendiente, …») y lo visual es `aria-hidden`.
+ */
+export function MarcaSemana({ elemento, rango }: { elemento: ElementoConHora & Colocacion; rango: Rango }) {
+  if (elemento.tipo !== 'tarea') return null
+  return (
+    <li
+      {...{ [ATRIBUTO_BLOQUE]: '' }}
+      data-testid="marca-puntual"
+      title={tituloDeBloque(elemento)}
+      className="absolute flex h-6 -translate-y-1/2 items-center"
+      style={{
+        top: (elemento.inicioMin - rango.inicioHora * 60) * (PX_POR_HORA_SEMANA / 60),
+        left: `${(elemento.columna / elemento.totalColumnas) * 100}%`,
+        width: `calc(${100 / elemento.totalColumnas}% - 2px)`,
+      }}
+    >
+      <TextoParaLector elemento={elemento} />
+      <DibujoPuntual hora={textoHoraBloque(elemento)} titulo={elemento.titulo} estado={elemento.estado} prioridad={elemento.prioridad} />
+    </li>
+  )
 }
 
 /**

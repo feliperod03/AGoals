@@ -3,10 +3,12 @@ import { describe, expect, it } from 'vitest'
 import type { Evento } from '@/types/evento'
 import type { Tarea } from '@/types/tarea'
 import {
-  DURACION_POR_DEFECTO_MIN,
+  MARGEN_PUNTUAL_MIN,
   armarBloques,
   calcularRango,
   distribuirSolapes,
+  esPuntual,
+  etiquetaPuntual,
   finDeTarea,
   posicionBloque,
   type Bloque,
@@ -14,6 +16,11 @@ import {
 
 function bloque(clave: string, inicioMin: number, finMin: number): Bloque {
   return { clave, tipo: 'tarea', titulo: clave, inicioMin, finMin, prioridad: null }
+}
+
+/** Una tarea puntual: inicio y fin iguales, con `puntual`. */
+function puntual(clave: string, inicioMin: number): Bloque {
+  return { ...bloque(clave, inicioMin, inicioMin), puntual: true }
 }
 
 const h = (horas: number, minutos = 0) => horas * 60 + minutos
@@ -110,17 +117,100 @@ describe('finDeTarea', () => {
     expect(finDeTarea('09:00:00', '10:15:00')).toBe(h(10, 15))
   })
 
-  it('sin hora de fin: duración por defecto (30 min)', () => {
-    expect(DURACION_POR_DEFECTO_MIN).toBe(30)
-    expect(finDeTarea('09:00:00', null)).toBe(h(9, 30))
+  it('sin hora de fin: el propio inicio (puntual, no dura nada)', () => {
+    expect(finDeTarea('09:00:00', null)).toBe(h(9))
   })
 
-  it('una hora de fin no posterior al inicio también usa la duración por defecto', () => {
-    expect(finDeTarea('09:00:00', '09:00:00')).toBe(h(9, 30))
+  it('una hora de fin no posterior al inicio también queda en el inicio', () => {
+    expect(finDeTarea('09:00:00', '09:00:00')).toBe(h(9))
   })
 
-  it('no pasa de la medianoche', () => {
-    expect(finDeTarea('23:50:00', null)).toBe(1440)
+  it('23:50 sin fin queda en 23:50', () => {
+    expect(finDeTarea('23:50:00', null)).toBe(h(23, 50))
+  })
+})
+
+describe('esPuntual', () => {
+  it('hay inicio y no hay fin', () => {
+    expect(esPuntual('17:00:00', null)).toBe(true)
+  })
+
+  it('un fin no posterior al inicio también cuenta', () => {
+    expect(esPuntual('17:00:00', '17:00:00')).toBe(true)
+  })
+
+  it('con fin posterior no es puntual', () => {
+    expect(esPuntual('17:00:00', '17:30:00')).toBe(false)
+  })
+
+  it('sin inicio no es puntual', () => {
+    expect(esPuntual(null, null)).toBe(false)
+  })
+})
+
+describe('tareas puntuales: rango', () => {
+  it('una puntual a las 21:00 amplía el rango hasta las 22 (su banda llega a 21:15)', () => {
+    expect(calcularRango([{ inicioMin: h(21), finMin: h(21), puntual: true }])).toEqual({ inicioHora: 8, finHora: 22 })
+  })
+
+  it('a las 07:00 amplía el inicio a las 6 (su banda empieza a 06:45)', () => {
+    expect(calcularRango([{ inicioMin: h(7), finMin: h(7), puntual: true }])).toEqual({ inicioHora: 6, finHora: 21 })
+  })
+
+  it('a las 00:05 no baja de 0 y a las 23:50 no pasa de 24', () => {
+    expect(calcularRango([{ inicioMin: 5, finMin: 5, puntual: true }]).inicioHora).toBe(0)
+    expect(calcularRango([{ inicioMin: h(23, 50), finMin: h(23, 50), puntual: true }]).finHora).toBe(24)
+  })
+
+  it('a las 17:00 dentro del tramo por defecto no cambia el rango', () => {
+    expect(calcularRango([{ inicioMin: h(17), finMin: h(17), puntual: true }])).toEqual({ inicioHora: 8, finHora: 21 })
+  })
+})
+
+describe('tareas puntuales: solapes', () => {
+  it(`ocupa su banda de ±${MARGEN_PUNTUAL_MIN} min: una puntual que cruza un bloque va en otra columna`, () => {
+    const colocados = distribuirSolapes([bloque('bloque', h(16, 30), h(18)), puntual('p', h(17))])
+    expect(colocados.map((c) => [c.clave, c.columna, c.totalColumnas])).toEqual([
+      ['bloque', 0, 2],
+      ['p', 1, 2],
+    ])
+  })
+
+  it('dos puntuales a la misma hora no se pisan', () => {
+    const colocados = distribuirSolapes([puntual('a', h(10)), puntual('b', h(10))])
+    expect(colocados.map((c) => [c.clave, c.columna, c.totalColumnas])).toEqual([
+      ['a', 0, 2],
+      ['b', 1, 2],
+    ])
+  })
+
+  it('dos puntuales a 30 min o más no comparten grupo', () => {
+    const colocados = distribuirSolapes([puntual('a', h(10)), puntual('b', h(10, 30))])
+    expect(colocados.map((c) => [c.columna, c.totalColumnas])).toEqual([
+      [0, 1],
+      [0, 1],
+    ])
+  })
+
+  it('una puntual a 14 min de otra sí comparte grupo; a 30 min de un bloque que termina antes, no', () => {
+    expect(distribuirSolapes([puntual('a', h(10)), puntual('b', h(10, 14))]).map((c) => c.totalColumnas)).toEqual([2, 2])
+    expect(distribuirSolapes([bloque('b', h(9), h(10)), puntual('p', h(10, 15))]).map((c) => c.totalColumnas)).toEqual([1, 1])
+  })
+
+  it('el bloque sin puntuales se reparte como siempre (mínimo visual de 30 min)', () => {
+    expect(distribuirSolapes([bloque('a', h(9), h(9, 10)), bloque('b', h(9, 20), h(10))]).map((c) => c.totalColumnas)).toEqual([2, 2])
+  })
+})
+
+describe('etiquetaPuntual', () => {
+  it('«Tarea, a las 17:00, estado, prioridad, título», sin rango', () => {
+    const etiqueta = etiquetaPuntual({ titulo: 'Escribirle a X', estado: 'PENDIENTE', prioridad: 'ALTA' }, h(17))
+    expect(etiqueta).toBe('Tarea, a las 17:00, Pendiente, prioridad alta, Escribirle a X')
+    expect(etiqueta).not.toMatch(/–|de .* a /)
+  })
+
+  it('sin prioridad se omite esa parte', () => {
+    expect(etiquetaPuntual({ titulo: 'Llamar', estado: 'HECHO', prioridad: null }, h(9, 5))).toBe('Tarea, a las 09:05, Hecha, Llamar')
   })
 })
 
@@ -145,6 +235,15 @@ describe('armarBloques', () => {
       ['tarea-1', 540, 600],
       ['evento-5', 900, 960],
       ['evento-6', 1320, 1440],
+    ])
+  })
+
+  it('una tarea con inicio y sin fin es puntual: fin = inicio; con fin o un evento no', () => {
+    const bloques = armarBloques([tarea({ id: 1 }), tarea({ id: 2, horaFin: '10:00:00' })], [evento({ id: 5 })], '2026-11-10')
+    expect(bloques.map((b) => [b.clave, b.puntual === true, b.finMin - b.inicioMin])).toEqual([
+      ['tarea-1', true, 0],
+      ['tarea-2', false, 60],
+      ['evento-5', false, 60],
     ])
   })
 

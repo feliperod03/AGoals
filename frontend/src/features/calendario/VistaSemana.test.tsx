@@ -306,3 +306,42 @@ describe('VistaSemana: variantes por ancho', () => {
     expect(within(lista().getByRole('region', { name: 'lunes 7 de diciembre' })).getByText('Nada para este día.')).toBeInTheDocument()
   })
 })
+
+describe('VistaSemana: tareas puntuales (T1)', () => {
+  const puntual = (extra: Partial<Tarea> = {}) => tarea({ titulo: 'Escribirle a X', horaInicio: '17:00:00', prioridad: 'ALTA', ...extra })
+
+  it('se dibuja como marca (no como bloque) y el lector oye «a las 17:00»', () => {
+    montar({ tareas: [puntual()] })
+    const columna = dia(/martes 8 de diciembre/)
+    expect(columna.getAllByTestId('marca-puntual')).toHaveLength(1)
+    expect(columna.queryAllByTestId('bloque-semana')).toHaveLength(0)
+    expect(columna.getByText(/^Tarea, a las 17:00, .*Escribirle a X$/)).toBeInTheDocument()
+    expect(columna.queryByText(/17:00–/)).not.toBeInTheDocument()
+  })
+
+  it('su línea fina está en el DOM antes que los bloques (queda detrás)', () => {
+    montar({ tareas: [puntual()], eventos: [evento('Reunión', '2026-12-08T16:30:00-03:00', '2026-12-08T18:00:00-03:00')] })
+    const columna = dia(/martes 8 de diciembre/)
+    const linea = columna.getByTestId('linea-puntual')
+    const bloque = columna.getByTestId('bloque-semana')
+    expect(linea.compareDocumentPosition(bloque) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+
+  it('cruzada por un evento, cada uno ocupa su media columna', () => {
+    montar({ tareas: [puntual()], eventos: [evento('Reunión', '2026-12-08T16:30:00-03:00', '2026-12-08T18:00:00-03:00')] })
+    const marca = dia(/martes 8 de diciembre/).getByTestId('marca-puntual')
+    expect(marca.style.left).toBe('50%')
+    expect(bloques(/martes 8 de diciembre/)[0]?.style.left).toBe('0%')
+  })
+
+  it('en la lista (móvil) la fila dice «17:00», sin rango', () => {
+    montar({ tareas: [puntual()] })
+    expect(lista().getByText('17:00')).toBeInTheDocument()
+    expect(lista().queryByText(/17:00–/)).not.toBeInTheDocument()
+  })
+
+  it('no es un control: un clic encima no abre nada ni cuenta como hueco', async () => {
+    montar({ tareas: [puntual()] })
+    expect(dia(/martes 8 de diciembre/).queryByRole('button', { name: /Escribirle a X/ })).not.toBeInTheDocument()
+  })
+})

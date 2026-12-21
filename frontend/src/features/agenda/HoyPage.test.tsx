@@ -154,10 +154,11 @@ describe('HoyPage: datos', () => {
     expect(screen.getByText('00:00')).toBeInTheDocument()
   })
 
-  it('una tarea con hora sin fin dura 30 minutos', async () => {
+  it('una tarea con hora sin fin es puntual: marca a las 11:00, sin rango de 30 minutos', async () => {
     configurar({ agenda: { fecha: '2026-11-10', conHora: [tarea({ titulo: 'Llamada', horaInicio: '11:00:00' })], sinHora: [] } })
     renderizar()
-    expect(await screen.findByText('TAREA · 11:00–11:30')).toBeInTheDocument()
+    expect(await screen.findByRole('button', { name: 'Tarea, a las 11:00, Pendiente, Llamada' })).toBeInTheDocument()
+    expect(screen.queryByText(/11:00–11:30/)).not.toBeInTheDocument()
   })
 
   it('coloca los bloques solapados lado a lado', async () => {
@@ -358,5 +359,39 @@ describe('HoyPage: recomendación', () => {
     expect(screen.getByRole('dialog')).toBeInTheDocument()
     await user.click(within(dialogo).getByRole('button', { name: 'Cerrar' }))
     expect(await screen.findByText('Ordenar el cofre')).toBeInTheDocument()
+  })
+})
+
+describe('HoyPage: tarea puntual', () => {
+  it('una tarea con inicio y sin fin se dibuja como marca puntual, no como bloque de 30 min', async () => {
+    configurar({
+      agenda: { fecha: '2026-11-10', conHora: [tarea({ id: 1, titulo: 'Escribirle a X', horaInicio: '17:00:00', prioridad: 'ALTA' })], sinHora: [] },
+    })
+    renderizar()
+    const marca = await screen.findByRole('button', { name: 'Tarea, a las 17:00, Pendiente, prioridad alta, Escribirle a X' })
+    expect(marca).toBeInTheDocument()
+    expect(screen.queryByText(/17:00–17:30/)).not.toBeInTheDocument()
+    expect(screen.queryByText(/TAREA · 17:00–/)).not.toBeInTheDocument()
+  })
+
+  it('tocar la marca abre la edición de esa tarea', async () => {
+    const user = userEvent.setup()
+    configurar({
+      agenda: { fecha: '2026-11-10', conHora: [tarea({ id: 1, titulo: 'Escribirle a X', horaInicio: '17:00:00' })], sinHora: [] },
+    })
+    renderizar()
+    await user.click(await screen.findByRole('button', { name: /^Tarea, a las 17:00/ }))
+    const dialogo = await screen.findByRole('dialog')
+    expect(within(dialogo).getByLabelText('Título')).toHaveValue('Escribirle a X')
+    expect(within(dialogo).getByText('Sin hora de fin: queda como un momento puntual.')).toBeInTheDocument()
+  })
+
+  it('una tarea con inicio y fin sigue siendo un bloque con su rango', async () => {
+    configurar({
+      agenda: { fecha: '2026-11-10', conHora: [tarea({ id: 1, titulo: 'Informe', horaInicio: '17:00:00', horaFin: '18:00:00' })], sinHora: [] },
+    })
+    renderizar()
+    expect(await screen.findByText('TAREA · 17:00–18:00')).toBeInTheDocument()
+    expect(screen.queryByTestId('marca-puntual')).not.toBeInTheDocument()
   })
 })

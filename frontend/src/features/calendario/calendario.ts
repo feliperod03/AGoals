@@ -1,4 +1,4 @@
-import { calcularRango, finDeTarea, type Rango } from '@/features/agenda/horario'
+import { calcularRango, esPuntual, finDeTarea, type Rango } from '@/features/agenda/horario'
 import {
   diasDeLaSemana,
   duracionEnMinutos,
@@ -41,6 +41,8 @@ export type ElementoDia =
       titulo: string
       inicioMin: number | null
       finMin: number | null
+      /** Hora de inicio sin hora de fin: se dibuja como marca y se escribe «17:00», no un rango. */
+      puntual: boolean
       estado: Estado
       prioridad: Prioridad | null
       tarea: Tarea
@@ -90,6 +92,7 @@ export function elementosPorDia(dias: string[], eventos: Evento[], tareas: Tarea
       titulo: tarea.titulo,
       inicioMin: conHora ? minutosDeHora(tarea.horaInicio as string) : null,
       finMin: conHora ? finDeTarea(tarea.horaInicio as string, tarea.horaFin) : null,
+      puntual: esPuntual(tarea.horaInicio, tarea.horaFin),
       estado: tarea.estado,
       prioridad: tarea.prioridad,
       tarea,
@@ -122,13 +125,15 @@ export function recortarParaCelda(elementos: ElementoDia[], max: number = MAX_PO
 }
 
 /**
- * Texto de la hora de un elemento: `09:30–10:00`; `desde 22:00` (primer día de un evento que sigue al día
+ * Texto de la hora de un elemento: `09:30–10:00` (una tarea puntual, solo `17:00`); `desde 22:00` (primer día de un evento que sigue al día
  * siguiente); `Todo el día` (día intermedio de uno largo, o un tramo de 00:00 a 00:00 del día siguiente); `hasta 02:00` (su último día). Un evento que termina
  * justo a medianoche conserva `22:00–00:00` (1440 min se escribe `00:00`, nunca `24:00`). `null` para una tarea sin hora.
  */
 export function textoHora(e: ElementoDia): string | null {
   if (e.inicioMin === null || e.finMin === null) return null
-  if (e.tipo === 'tarea') return `${formatearHoraDelDia(e.inicioMin)}–${formatearHoraDelDia(e.finMin)}`
+  if (e.tipo === 'tarea') {
+    return e.puntual ? formatearHoraDelDia(e.inicioMin) : `${formatearHoraDelDia(e.inicioMin)}–${formatearHoraDelDia(e.finMin)}`
+  }
   // Ocupa el día entero: intermedio de uno largo, o de 00:00 a 00:00 del día siguiente (nunca «00:00–00:00»).
   if ((e.empiezaAntes && e.terminaDespues) || (e.inicioMin === 0 && e.finMin === 1440)) return 'Todo el día'
   if (e.empiezaAntes) return `hasta ${formatearHoraDelDia(e.finMin)}`
@@ -296,9 +301,10 @@ export function offsetInicialSemana(minuto: number, rango: Rango): number {
 
 /**
  * Texto para lectores de pantalla de un elemento de la semana, sin el estado (lo pone `EstadoIcono`):
- * `Evento, 09:00–10:00` / `Tarea, sin hora`. La hora visible puede ocultarse por ancho; esta no.
+ * `Evento, 09:00–10:00` / `Tarea, sin hora` / `Tarea, a las 17:00` (puntual). La hora visible puede ocultarse por ancho; esta no.
  */
 export function tipoYHoraParaLector(e: ElementoDia): string {
+  if (e.tipo === 'tarea' && e.puntual && e.inicioMin !== null) return `Tarea, a las ${formatearHoraDelDia(e.inicioMin)}`
   return `${e.tipo === 'evento' ? 'Evento' : 'Tarea'}, ${textoHora(e) ?? 'sin hora'}`
 }
 

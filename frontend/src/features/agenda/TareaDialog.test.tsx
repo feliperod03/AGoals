@@ -129,6 +129,49 @@ describe('TareaDialog: validaciones', () => {
   })
 })
 
+describe('TareaDialog: tarea puntual', () => {
+  const NOTA = 'Sin hora de fin: queda como un momento puntual.'
+
+  it('con inicio y sin fin avisa que queda como un momento puntual, ligado al campo de fin', async () => {
+    const user = userEvent.setup()
+    renderizar()
+    await abrirNueva(user)
+    expect(screen.queryByText(NOTA)).not.toBeInTheDocument()
+    await user.type(screen.getByLabelText('Fecha'), '2026-11-12')
+    expect(screen.queryByText(NOTA)).not.toBeInTheDocument()
+    await user.type(screen.getByLabelText('Hora de inicio'), '17:00')
+    expect(screen.getByText(NOTA)).toBeInTheDocument()
+    expect(screen.getByLabelText('Hora de fin')).toHaveAccessibleDescription(NOTA)
+  })
+
+  it('desaparece al poner hora de fin o al quitar el inicio', async () => {
+    const user = userEvent.setup()
+    renderizar()
+    await abrirNueva(user)
+    await user.type(screen.getByLabelText('Fecha'), '2026-11-12')
+    await user.type(screen.getByLabelText('Hora de inicio'), '17:00')
+    expect(screen.getByText(NOTA)).toBeInTheDocument()
+    await user.type(screen.getByLabelText('Hora de fin'), '18:00')
+    expect(screen.queryByText(NOTA)).not.toBeInTheDocument()
+    await user.clear(screen.getByLabelText('Hora de fin'))
+    expect(screen.getByText(NOTA)).toBeInTheDocument()
+    await user.clear(screen.getByLabelText('Hora de inicio'))
+    expect(screen.queryByText(NOTA)).not.toBeInTheDocument()
+  })
+
+  it('la validación no cambia: inicio sin fin se guarda con horaFin null', async () => {
+    const user = userEvent.setup()
+    renderizar()
+    await abrirNueva(user)
+    await user.type(screen.getByLabelText('Título'), 'Escribirle a X')
+    await user.type(screen.getByLabelText('Fecha'), '2026-11-12')
+    await user.type(screen.getByLabelText('Hora de inicio'), '17:00')
+    await user.click(screen.getByRole('button', { name: 'Guardar' }))
+    await waitFor(() => expect(crearTarea).toHaveBeenCalled())
+    expect(vi.mocked(crearTarea).mock.calls[0]?.[0]).toMatchObject({ horaInicio: '17:00', horaFin: null })
+  })
+})
+
 describe('TareaDialog: crear', () => {
   it('con fecha y horas envía el cuerpo exacto y confirma con la fecha', async () => {
     const user = userEvent.setup()

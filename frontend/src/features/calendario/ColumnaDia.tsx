@@ -1,10 +1,11 @@
 import type { KeyboardEvent, MouseEvent, Ref } from 'react'
 
 import { distribuirSolapes, type Rango } from '@/features/agenda/horario'
+import { LineaPuntual } from '@/features/agenda/MarcaPuntual'
 import { formatearDiaCorto, formatearMinutos, minutosDelDia } from '@/lib/fechas'
 import { cn } from '@/lib/utils'
 import type { Evento } from '@/types/evento'
-import { BloqueSemana, BotonEditarEvento, TextoParaLector } from './BloqueSemana'
+import { BloqueSemana, BotonEditarEvento, MarcaSemana, TextoParaLector } from './BloqueSemana'
 import {
   ATRIBUTO_BLOQUE,
   ATRIBUTO_EVENTO,
@@ -72,6 +73,9 @@ export function ColumnaDia({
 }: Props) {
   const esHoy = fecha === hoy
   const colocados = distribuirSolapes(conHora)
+  const esMarca = (e: ElementoConHora) => e.tipo === 'tarea' && e.puntual
+  const puntuales = colocados.filter(esMarca)
+  const conDuracion = colocados.filter((e) => !esMarca(e))
   const horas = Array.from({ length: rango.finHora - rango.inicioHora }, (_, i) => rango.inicioHora + i)
 
   const minAhora = minutosDelDia(ahora, fecha)
@@ -173,9 +177,19 @@ export function ColumnaDia({
           ))}
           <div aria-hidden="true" className="absolute inset-x-0 border-t border-line" style={{ top: altoTotal }} />
 
+          {/* Las líneas de las puntuales van antes de los bloques: quedan detrás de ellos. */}
+          <div aria-hidden="true" className="absolute inset-y-0 right-0.5 left-0.5">
+            {puntuales.map((b) => (
+              <LineaPuntual key={'linea-' + b.clave} top={(b.inicioMin - rango.inicioHora * 60) * (PX_POR_HORA_SEMANA / 60)} />
+            ))}
+          </div>
+
           <ul className="absolute inset-y-0 right-0.5 left-0.5">
-            {colocados.map((b) => (
+            {conDuracion.map((b) => (
               <BloqueSemana key={b.clave} elemento={b} rango={rango} altoTotal={altoTotal} alAbrirEvento={alAbrirEvento} />
+            ))}
+            {puntuales.map((b) => (
+              <MarcaSemana key={b.clave} elemento={b} rango={rango} />
             ))}
           </ul>
 

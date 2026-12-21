@@ -92,6 +92,9 @@ function Formulario({
 
   const fecha = useWatch({ control, name: 'fecha' })
   const sinFecha = !fecha
+  const [horaInicio, horaFin] = useWatch({ control, name: ['horaInicio', 'horaFin'] })
+  // Inicio sin fin = tarea puntual (un momento, no un bloque): se avisa para que no parezca un olvido.
+  const esPuntual = !sinFecha && !!horaInicio && !horaFin
 
   // Sin fecha no hay horas: al vaciarla se limpian.
   useEffect(() => {
@@ -191,14 +194,19 @@ function Formulario({
             {...register('horaInicio', { validate: (v, todos) => validarHoraInicio(v, todos.horaFin) ?? true })}
           />
         </Campo>
-        <Campo id="tarea-hora-fin" etiqueta="Hora de fin" error={errors.horaFin?.message}>
+        <Campo
+          id="tarea-hora-fin"
+          etiqueta="Hora de fin"
+          error={errors.horaFin?.message}
+          ayuda={esPuntual ? 'Sin hora de fin: queda como un momento puntual.' : undefined}
+        >
           <input
             id="tarea-hora-fin"
             type="time"
             className={CAMPO}
             disabled={sinFecha}
             aria-invalid={errors.horaFin ? true : undefined}
-            aria-describedby={errors.horaFin ? 'tarea-hora-fin-error' : undefined}
+            aria-describedby={[esPuntual && 'tarea-hora-fin-ayuda', errors.horaFin && 'tarea-hora-fin-error'].filter(Boolean).join(' ') || undefined}
             {...register('horaFin', { validate: (v, todos) => validarHoraFin(todos.horaInicio, v) ?? true })}
           />
         </Campo>

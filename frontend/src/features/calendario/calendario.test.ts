@@ -100,9 +100,9 @@ describe('elementosPorDia', () => {
     expect(mapa.get('2026-11-29')).toHaveLength(0)
   })
 
-  it('una tarea con hora de inicio y sin fin dura 30 minutos', () => {
+  it('una tarea con hora de inicio y sin fin es puntual: no dura nada (T1)', () => {
     const mapa = elementosPorDia(DIAS, [], [tarea({ horaInicio: '09:00:00' })])
-    expect(mapa.get('2026-11-10')?.[0]).toMatchObject({ inicioMin: 540, finMin: 570 })
+    expect(mapa.get('2026-11-10')?.[0]).toMatchObject({ inicioMin: 540, finMin: 540, puntual: true })
   })
 
   it('cada día sale ya ordenado', () => {
@@ -147,6 +147,7 @@ function elemento(extra: {
     titulo,
     inicioMin,
     finMin: inicioMin === null ? null : Math.min(inicioMin + 30, 1440),
+    puntual: false,
     estado: extra.estado ?? 'PENDIENTE',
     prioridad: extra.prioridad ?? null,
     tarea: tarea({ id: extra.id ?? 1, titulo, prioridad: extra.prioridad ?? null }),
@@ -698,5 +699,41 @@ describe('horaDesdePosicion (9c)', () => {
     expect(horaDesdePosicion(0, completo, PX_POR_HORA_SEMANA)).toBe(0)
     expect(horaDesdePosicion(1151, completo, PX_POR_HORA_SEMANA)).toBe(23 * 60 + 30)
     expect(horaDesdePosicion(1152, completo, PX_POR_HORA_SEMANA)).toBe(23 * 60 + 30)
+  })
+})
+
+describe('tareas puntuales (T1)', () => {
+  const unDia = (tareas: Tarea[], dia: string) => elementosPorDia(SEMANA, [], tareas).get(dia) ?? []
+
+  it('elementosPorDia: inicio sin fin es puntual y su fin es su inicio', () => {
+    const [p] = unDia([tarea({ fecha: '2026-12-08', horaInicio: '17:00:00' })], '2026-12-08')
+    expect(p).toMatchObject({ tipo: 'tarea', puntual: true, inicioMin: 1020, finMin: 1020 })
+  })
+
+  it('con fin posterior no es puntual; sin hora tampoco', () => {
+    const [conFin, sinHora] = unDia(
+      [tarea({ fecha: '2026-12-08', horaInicio: '17:00:00', horaFin: '18:00:00' }), tarea({ fecha: '2026-12-08', titulo: 'Z' })],
+      '2026-12-08',
+    )
+    expect(conFin).toMatchObject({ puntual: false, finMin: 1080 })
+    expect(sinHora).toMatchObject({ puntual: false, inicioMin: null })
+  })
+
+  it('textoHora es «17:00» (no un rango) y el lector dice «a las 17:00»', () => {
+    const p = unDia([tarea({ fecha: '2026-12-08', horaInicio: '17:00:00' })], '2026-12-08')[0] as ElementoDia
+    expect(textoHora(p)).toBe('17:00')
+    expect(tipoYHoraParaLector(p)).toBe('Tarea, a las 17:00')
+    expect(tituloDeBloque(p)).toMatch(/^TAREA · 17:00 — /)
+  })
+
+  it('va a la línea de tiempo, no a la franja «Sin hora»', () => {
+    const { conHora, sinHora } = repartirDia(unDia([tarea({ fecha: '2026-12-08', horaInicio: '17:00:00' })], '2026-12-08'))
+    expect(conHora).toHaveLength(1)
+    expect(sinHora).toHaveLength(0)
+  })
+
+  it('amplía el rango de la semana con su banda: a las 21:00, hasta las 22', () => {
+    const { conHora } = repartirDia(unDia([tarea({ fecha: '2026-12-08', horaInicio: '21:00:00' })], '2026-12-08'))
+    expect(rangoDeLaSemana([conHora])).toEqual({ inicioHora: 8, finHora: 22 })
   })
 })
