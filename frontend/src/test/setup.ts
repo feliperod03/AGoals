@@ -7,6 +7,15 @@ import { fijarCookieCsrf, TOKEN_CSRF_PRUEBA } from './csrf'
 // jsdom no implementa `scrollTo` (solo avisa por consola): la semana lo usa al abrirse (H-30).
 window.scrollTo = vi.fn()
 
+// El módulo virtual del service worker solo existe con el plugin PWA activo; aquí nunca hay versión nueva.
+vi.mock('virtual:pwa-register/react', () => ({
+  useRegisterSW: vi.fn(() => ({
+    needRefresh: [false, vi.fn()],
+    offlineReady: [false, vi.fn()],
+    updateServiceWorker: vi.fn().mockResolvedValue(undefined),
+  })),
+}))
+
 // Con una cookie XSRF-TOKEN presente, el cliente real no hace el GET /api/auth/csrf previo y los tests que
 // cuentan llamadas a `fetch` siguen viendo solo las suyas. Los que prueban el caso sin cookie la borran.
 beforeEach(() => fijarCookieCsrf(TOKEN_CSRF_PRUEBA))

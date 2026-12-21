@@ -44,7 +44,7 @@ export function del(path: string, query?: Query): Promise<void> {
   return request<void>(path, { method: 'DELETE', query })
 }
 
-const MENSAJE_SIN_CONEXION = 'No se pudo conectar con el servidor. Revisa que el backend esté en marcha.'
+const MENSAJE_SIN_CONEXION = 'No se pudo conectar con el servidor: no hay conexión. Revisa tu internet e inténtalo de nuevo.'
 
 // --- CSRF ---------------------------------------------------------------------------------------
 // Toda escritura lleva la cabecera X-XSRF-TOKEN con el valor de la cookie XSRF-TOKEN. El login y el

@@ -11,12 +11,14 @@ import { ProyectosPage } from '@/features/proyectos/ProyectosPage'
 import { LoginPage } from '@/features/sesion/LoginPage'
 import { RequiereSesion } from '@/features/sesion/RequiereSesion'
 import { VigiaSesion } from '@/features/sesion/VigiaSesion'
+import { AvisoVersionNueva } from './AvisoVersionNueva'
 import { Layout } from './Layout'
 import { Proximamente } from './Proximamente'
 
 export function App() {
   return (
     <>
+      <AvisoVersionNueva />
       <VigiaSesion />
       <Routes>
         <Route path="login" element={<LoginPage />} />

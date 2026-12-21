@@ -98,6 +98,18 @@ describe('RequiereSesion', () => {
     expect(await screen.findByRole('heading', { name: 'Página del cofre' })).toBeInTheDocument()
   })
 
+  it('si /yo falla por falta de conexión lo dice claro y ofrece reintentar', async () => {
+    const user = userEvent.setup()
+    vi.mocked(yo).mockRejectedValueOnce(new ApiError(0, 'No se pudo conectar con el servidor: no hay conexión. Revisa tu internet e inténtalo de nuevo.'))
+    renderizar('/cofre')
+    expect(await screen.findByRole('heading', { name: 'Sin conexión' })).toBeInTheDocument()
+    expect(screen.getByRole('alert')).toHaveTextContent('no hay conexión')
+
+    vi.mocked(yo).mockResolvedValue(USUARIO_PRUEBA)
+    await user.click(screen.getByRole('button', { name: 'Reintentar' }))
+    expect(await screen.findByRole('heading', { name: 'Página del cofre' })).toBeInTheDocument()
+  })
+
   it('al quedar la sesión en null estando dentro, redirige a /login con volver', async () => {
     const qc = renderizar('/cofre', (c) => conSesion(c))
     expect(await screen.findByRole('heading', { name: 'Página del cofre' })).toBeInTheDocument()
