@@ -42,7 +42,7 @@ function ContenidoAbierto({ className, children, onCloseAutoFocus, ...props }: R
       <DialogPrimitive.Content
         className={cn(
           // Angosto: casi todo el ancho y alto con scroll interno; ancho: columna centrada.
-          'fixed top-1/2 left-1/2 z-50 max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-lg -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-card bg-card p-5 text-tx shadow-card outline-none sm:p-6',
+          'fixed top-1/2 left-1/2 z-50 max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-lg -translate-x-1/2 -translate-y-1/2 scroll-pb-24 overflow-y-auto rounded-card bg-card p-5 text-tx shadow-card outline-none sm:p-6',
           className,
         )}
         onCloseAutoFocus={alCerrarFoco}
@@ -71,4 +71,24 @@ function DialogDescription({ className, ...props }: React.ComponentProps<typeof 
   return <DialogPrimitive.Description className={cn('mt-1 text-sm text-mut', className)} {...props} />
 }
 
-export { Dialog, DialogContent, DialogDescription, DialogTitle }
+/**
+ * Pie común de los diálogos (M1b, H-41): los botones quedan pegados al borde inferior de `DialogContent`, que es el
+ * que se desplaza, y siempre se ven. Debe ir al final del contenido, dentro de ese contenedor. Los márgenes
+ * negativos y el `bottom` negativo igualan su relleno (p-5 / sm:p-6): `sticky` mide desde el borde del CONTENIDO, no del
+ * relleno, y sin eso el pie quedaría 20 px arriba del borde con el contenido asomando por debajo; el fondo
+ * `bg-card` lo tapa. Con puntero táctil lleva un filo y algo de aire arriba que separan los botones de lo que se desplaza por detrás.
+ */
+function DialogFooter({ className, ...props }: React.ComponentProps<'div'>) {
+  return (
+    <div
+      data-slot="dialog-footer"
+      className={cn(
+        'sticky -bottom-5 z-10 -mx-5 -mb-5 flex flex-wrap items-center justify-end gap-2 bg-card px-5 pb-5 pointer-coarse:border-t pointer-coarse:border-line pointer-coarse:pt-3 sm:-bottom-6 sm:-mx-6 sm:-mb-6 sm:px-6 sm:pb-6',
+        className,
+      )}
+      {...props}
+    />
+  )
+}
+
+export { Dialog, DialogContent, DialogDescription, DialogFooter, DialogTitle }

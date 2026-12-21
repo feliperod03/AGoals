@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { useState } from 'react'
 import { describe, expect, it } from 'vitest'
 
-import { Dialog, DialogContent, DialogDescription, DialogTitle } from './dialog'
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogTitle } from './dialog'
 
 function Ejemplo({ alCerrarFoco }: { alCerrarFoco?: (e: Event) => void }) {
   const [abierto, setAbierto] = useState(false)
@@ -143,5 +143,56 @@ describe('DialogContent: capa', () => {
     const capa = document.querySelector('[data-state="open"].fixed.inset-0')
     expect(capa).toHaveClass('dark:bg-black/60')
     expect(capa).toHaveClass('bg-tx/40')
+  })
+})
+
+// M1b (H-41): pie común, pegado al borde inferior del contenedor que se desplaza.
+describe('DialogFooter', () => {
+  it('queda pegado abajo (sticky) con el fondo de la tarjeta y al ras del borde del diálogo', () => {
+    render(
+      <Dialog open>
+        <DialogContent>
+          <DialogTitle>Uno</DialogTitle>
+          <DialogDescription>Descripción</DialogDescription>
+          <DialogFooter>
+            <button type="button">Guardar</button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>,
+    )
+    const pie = screen.getByRole('button', { name: 'Guardar' }).parentElement!
+    expect(pie).toHaveAttribute('data-slot', 'dialog-footer')
+    expect(pie).toHaveClass('sticky', 'bg-card', 'justify-end')
+    // `sticky` mide desde el borde del contenido, no del relleno: el `bottom` negativo iguala p-5 / sm:p-6.
+    expect(pie).toHaveClass('-bottom-5', '-mb-5', '-mx-5', 'sm:-bottom-6', 'sm:-mb-6', 'sm:-mx-6')
+  })
+
+  it('en escritorio no agrega aire ni filo arriba: solo con puntero táctil', () => {
+    render(
+      <Dialog open>
+        <DialogContent>
+          <DialogTitle>Uno</DialogTitle>
+          <DialogDescription>Descripción</DialogDescription>
+          <DialogFooter className="justify-between">
+            <button type="button">Guardar</button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>,
+    )
+    const pie = screen.getByRole('button', { name: 'Guardar' }).parentElement!
+    expect(pie).toHaveClass('pointer-coarse:border-t', 'pointer-coarse:pt-3', 'justify-between')
+    expect(pie.className).not.toMatch(/(^|\s)(border-t|pt-3)(\s|$)/)
+  })
+
+  it('DialogContent deja margen de desplazamiento para que el pie no tape el campo enfocado', () => {
+    render(
+      <Dialog open>
+        <DialogContent>
+          <DialogTitle>Uno</DialogTitle>
+          <DialogDescription>Descripción</DialogDescription>
+        </DialogContent>
+      </Dialog>,
+    )
+    expect(screen.getByRole('dialog')).toHaveClass('overflow-y-auto', 'scroll-pb-24')
   })
 })

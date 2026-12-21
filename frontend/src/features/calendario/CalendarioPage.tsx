@@ -63,6 +63,9 @@ export function CalendarioPage() {
   }
 
   /*
+    M1b (H-42): debajo de md la barra inferior de navegación (fixed) tapa el pie de la ventana, y `nearest` no la cuenta:
+    el panel «se veía» pero sus últimas filas quedaban detrás. Por eso el panel lleva `scroll-margin-bottom` = alto de la
+    barra + zona segura (también lo mueve el toque: `event.detail` es 1 con un toque, no hizo falta tocar `CeldaDia`).
     Con el panel debajo de la cuadrícula, un clic en un día no mostraría nada sin hacer scroll. `nearest` mueve lo
     justo para que se vea el panel (la cuadrícula sigue asomando) y no hace nada si ya se ve, p. ej. con el panel al
     lado. Respeta `prefers-reduced-motion`. Solo lo pide el clic de mouse, no el teclado. Si el día cambia, el scroll se
@@ -153,7 +156,7 @@ export function CalendarioPage() {
                 alClicDia={alClicDia}
               />
             </div>
-            <aside ref={panelDetalle} aria-label="Detalle del día" className="scroll-mb-4 min-w-0 @min-[1224px]:max-w-[380px] @min-[1224px]:flex-[1_1_300px]">
+            <aside ref={panelDetalle} aria-label="Detalle del día" className="scroll-mb-4 max-md:scroll-mb-[calc(var(--alto-nav-movil)+env(safe-area-inset-bottom)+1rem)] min-w-0 @min-[1224px]:max-w-[380px] @min-[1224px]:flex-[1_1_300px]">
               <DetalleDia
                 fecha={dia}
                 hoy={hoy}

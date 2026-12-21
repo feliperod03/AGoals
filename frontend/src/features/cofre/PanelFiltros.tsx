@@ -224,7 +224,7 @@ export function PanelFiltros(p: Props) {
               {PRESETS.map((preset) => {
                 const marcado = p.anclados.includes(preset.id)
                 return (
-                  <label key={preset.id} className="flex items-center gap-2 text-sm">
+                  <label key={preset.id} className={cn('flex items-center gap-2 text-sm', TACTIL)}>
                     <input
                       type="checkbox"
                       checked={marcado}

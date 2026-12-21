@@ -1,7 +1,7 @@
 import { useRef, useState, type RefObject } from 'react'
 
 import { Button } from '@/components/ui/button'
-import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogTitle } from '@/components/ui/dialog'
 import { ErrorDialogo } from '@/features/agenda/ErrorDialogo'
 import { useRecordatorioDeEvento } from '@/features/agenda/useRecordatorioDeEvento'
 import { formatearFechaHoraCorta, formatearRangoEvento } from '@/lib/fechas'
@@ -90,7 +90,7 @@ function Contenido({ evento, acciones, cancelar }: { evento: Evento; acciones: A
 
       <ErrorDialogo mensaje={acciones.errorBorrar} />
 
-      <div className="flex flex-wrap justify-end gap-2">
+      <DialogFooter>
         <Button ref={cancelar} type="button" variant="secondary" onClick={acciones.cancelarBorrado} disabled={pendiente}>
           Cancelar
         </Button>
@@ -103,7 +103,7 @@ function Contenido({ evento, acciones, cancelar }: { evento: Evento; acciones: A
         >
           {pendiente ? 'Borrando…' : alcance === 'siguientes' ? 'Borrar todos' : 'Borrar'}
         </Button>
-      </div>
+      </DialogFooter>
     </div>
   )
 }

@@ -7,6 +7,8 @@ import { Campo } from '@/components/Campo'
 import { ErrorEnLinea } from '@/components/Tarjeta'
 import { Button } from '@/components/ui/button'
 import { CAMPO } from '@/features/cofre/estilos'
+import { TACTIL } from '@/components/ui/tactil'
+import { cn } from '@/lib/utils'
 import { olvidarSalidaVoluntaria } from './limpiar'
 import { PantallaCargando } from './PantallaCargando'
 import { useLogin } from './useLogin'
@@ -89,14 +91,14 @@ function FormularioLogin() {
           id="login-recordarme"
           type="checkbox"
           aria-describedby="login-recordarme-ayuda"
-          className="mt-0.5 size-4 accent-acc max-sm:size-6"
+          className="mt-0.5 size-4 accent-acc max-sm:size-6 pointer-coarse:mt-2.5"
           {...register('recordarme')}
         />
         <div>
-          <label htmlFor="login-recordarme" className="text-sm font-medium">
+          <label htmlFor="login-recordarme" className={cn('flex items-center text-sm font-medium', TACTIL)}>
             Recordarme
           </label>
-          <p id="login-recordarme-ayuda" className="text-xs text-mut">
+          <p id="login-recordarme-ayuda" className="text-xs text-mut pointer-coarse:-mt-1.5">
             Mantener la sesión en este dispositivo durante 30 días
           </p>
         </div>

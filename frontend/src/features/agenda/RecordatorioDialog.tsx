@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react'
 
 import { Button } from '@/components/ui/button'
-import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogTitle } from '@/components/ui/dialog'
 import { aValorDatetimeLocal, descripcionRecordatorioYaEnviado, formatearFechaHoraCorta, mensajeEventoEmpieza } from '@/lib/fechas'
 import type { Evento } from '@/types/evento'
 import type { Recordatorio, RecordatorioRequest } from '@/types/recordatorio'
@@ -177,11 +177,11 @@ function ContenidoConsultado({ consulta, sujeto, titulo, base, valorNuevo, nota,
       </div>
       <ErrorDialogo mensaje={acciones.error} />
 
-      <div className="flex justify-end">
+      <DialogFooter>
         <Button ref={botonListo} type="button" variant="secondary" disabled={acciones.pendiente} onClick={alCerrar}>
           Listo
         </Button>
-      </div>
+      </DialogFooter>
     </div>
   )
 }
@@ -206,11 +206,11 @@ function ContenidoFila({
           <DialogTitle>Este recordatorio ya no existe</DialogTitle>
           <DialogDescription>Se borró o se envió desde otro lugar. La lista ya se actualizó.</DialogDescription>
         </div>
-        <div className="flex justify-end">
+        <DialogFooter>
           <Button type="button" onClick={alCerrar}>
             Cerrar
           </Button>
-        </div>
+        </DialogFooter>
       </div>
     )
   }
@@ -229,14 +229,14 @@ function ContenidoFila({
           {acciones.resultado}
         </div>
         <ErrorDialogo mensaje={acciones.error} />
-        <div className="flex flex-wrap justify-end gap-2">
+        <DialogFooter>
           <Button type="button" variant="secondary" disabled={acciones.pendiente} onClick={() => setConfirmando(false)}>
             Conservar
           </Button>
           <Button type="button" disabled={acciones.pendiente} onClick={() => acciones.borrar(existente.id, alCerrar)}>
             {acciones.pendiente ? 'Borrando…' : 'Borrar recordatorio'}
           </Button>
-        </div>
+        </DialogFooter>
       </div>
     )
   }
@@ -267,11 +267,11 @@ function ContenidoFila({
       </div>
       <ErrorDialogo mensaje={acciones.error} />
 
-      <div className="flex justify-end">
+      <DialogFooter>
         <Button type="button" variant="ghost" disabled={acciones.pendiente} onClick={alCerrar}>
           Cancelar
         </Button>
-      </div>
+      </DialogFooter>
     </div>
   )
 }
@@ -343,7 +343,7 @@ function Formulario({ base, valorInicial, descripcionInicial, bloqueado, etiquet
 
       <ErrorDialogo mensaje={errorLocal} />
 
-      <div className="flex flex-wrap justify-end gap-2">
+      <DialogFooter>
         {quitar && (
           <Button type="button" variant="ghost" aria-label={quitar.etiqueta} disabled={deshabilitado} onClick={quitar.alQuitar}>
             {quitar.texto ?? 'Quitar recordatorio'}
@@ -352,7 +352,7 @@ function Formulario({ base, valorInicial, descripcionInicial, bloqueado, etiquet
         <Button type="submit" disabled={deshabilitado}>
           {acciones.pendiente ? 'Guardando…' : etiquetaGuardar}
         </Button>
-      </div>
+      </DialogFooter>
     </form>
   )
 }

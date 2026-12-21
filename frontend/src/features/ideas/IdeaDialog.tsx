@@ -2,7 +2,7 @@ import { useMemo, useRef, useState, type MutableRefObject } from 'react'
 import { useForm } from 'react-hook-form'
 
 import { Button } from '@/components/ui/button'
-import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogTitle } from '@/components/ui/dialog'
 import { Campo } from '@/components/Campo'
 import { ErrorDialogo } from '@/features/agenda/ErrorDialogo'
 import { CAMPO } from '@/features/cofre/estilos'
@@ -162,14 +162,14 @@ function Formulario({
 
       <ErrorDialogo mensaje={acciones.errorGuardar} />
 
-      <div className="flex flex-wrap justify-end gap-2">
+      <DialogFooter>
         <Button type="button" variant="secondary" onClick={acciones.cerrarDialogo} disabled={bloqueado}>
           Cancelar
         </Button>
         <Button type="submit" disabled={bloqueado}>
           {bloqueado ? 'Guardando…' : 'Guardar'}
         </Button>
-      </div>
+      </DialogFooter>
     </form>
   )
 }

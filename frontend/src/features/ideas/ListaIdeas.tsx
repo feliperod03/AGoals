@@ -33,7 +33,6 @@ function FilaIdea({ idea, vinculo, acciones }: { idea: Idea; vinculo: string; ac
       <div className="flex items-start gap-3 py-3">
         <div className="flex min-w-0 flex-1 flex-col gap-1">
           <span className="font-medium break-words">{idea.titulo}</span>
-          {idea.descripcion && <p className="text-sm break-words whitespace-pre-line text-mut">{idea.descripcion}</p>}
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-mut">
             {/* Estado en texto además del ícono: no depende solo del color. */}
             <span className="inline-flex items-center gap-1">
@@ -41,6 +40,9 @@ function FilaIdea({ idea, vinculo, acciones }: { idea: Idea; vinculo: string; ac
               {concluida ? 'Concluida' : 'Planteada'}
             </span>
             <span>{vinculo}</span>
+          </div>
+          {idea.descripcion && <p className="text-sm break-words whitespace-pre-line text-mut">{idea.descripcion}</p>}
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-mut">
             <span>Creada el {formatearFechaCorta(idea.fechaCreacion)}</span>
             {concluida && idea.fechaCierre && <span>Cerrada el {formatearFechaCorta(idea.fechaCierre)}</span>}
           </div>

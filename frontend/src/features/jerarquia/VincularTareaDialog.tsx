@@ -3,7 +3,7 @@ import { useMemo, useState } from 'react'
 import { enfocarDespues } from '@/components/ui/focoRespaldo'
 import { BuscadorLista } from '@/components/BuscadorLista'
 import { Button } from '@/components/ui/button'
-import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogTitle } from '@/components/ui/dialog'
 import { ErrorDialogo } from '@/features/agenda/ErrorDialogo'
 import { useTodasLasTareas } from '@/features/agenda/useTodasLasTareas'
 import type { Tarea } from '@/types/tarea'
@@ -75,11 +75,11 @@ function Contenido({ tarea, vinculo, alCerrar }: { tarea: Tarea; vinculo: Return
 
       <ErrorDialogo mensaje={vinculo.error} />
 
-      <div className="flex justify-end">
+      <DialogFooter>
         <Button type="button" variant="secondary" disabled={vinculo.pendiente} onClick={alCerrar}>
           Listo
         </Button>
-      </div>
+      </DialogFooter>
     </div>
   )
 }

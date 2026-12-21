@@ -3,6 +3,7 @@ import { useState } from 'react'
 
 import { Button } from '@/components/ui/button'
 import { esAtrasada, esFutura, formatearDiaCorto, formatearDiaMes } from '@/lib/fechas'
+import { TACTIL } from '@/components/ui/tactil'
 import { cn } from '@/lib/utils'
 import type { Tarea, TareaRecomendada } from '@/types/tarea'
 import { PrioridadChip } from '@/components/PrioridadChip'
@@ -58,7 +59,7 @@ function Raiz({ raiz, hoy, proyectos, objetivos, pendiente, alAgendar }: Omit<Pr
               onChange={(e) => setIncluir(e.target.checked)}
               className={cn('size-4 accent-acc', FOCO)}
             />
-            <label htmlFor={idCheck}>
+            <label htmlFor={idCheck} className={cn('inline-flex items-center', TACTIL)}>
               Incluir {cantidad} {cantidad === 1 ? 'subtarea' : 'subtareas'}
               {' '}
               <span className="sr-only">de «{tarea.titulo}»</span>

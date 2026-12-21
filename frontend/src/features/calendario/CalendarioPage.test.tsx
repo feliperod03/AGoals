@@ -287,6 +287,13 @@ describe('CalendarioPage: scroll al panel (solo con clic)', () => {
     expect(scrollIntoView.mock.contexts[0]).toBe(screen.getByRole('complementary', { name: 'Detalle del día' }))
   })
 
+  it('el panel deja margen inferior (barra de navegación + zona segura) debajo de md, para no quedar tapado', () => {
+    montar()
+    const panel = screen.getByRole('complementary', { name: 'Detalle del día' })
+    expect(panel.className).toContain('max-md:scroll-mb-[calc(var(--alto-nav-movil)+env(safe-area-inset-bottom)+1rem)]')
+    expect(panel).toHaveClass('scroll-mb-4')
+  })
+
   it('un clic en el día que ya estaba seleccionado también lleva al panel', async () => {
     montar()
     await userEvent.click(celda(/martes 10 de noviembre/))

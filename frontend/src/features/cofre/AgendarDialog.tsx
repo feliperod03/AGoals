@@ -1,8 +1,10 @@
 import { useState } from 'react'
 
 import { Button } from '@/components/ui/button'
-import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogTitle } from '@/components/ui/dialog'
 import type { Tarea } from '@/types/tarea'
+import { TACTIL } from '@/components/ui/tactil'
+import { cn } from '@/lib/utils'
 
 interface Props {
   /** Tarea a agendar con sus subtareas candidatas; `null` = cerrado. */
@@ -33,7 +35,7 @@ function Contenido({ abierto, pendiente, error, alConfirmar, alCerrar }: Omit<Pr
         <DialogDescription>«{tarea.titulo}» pasará a la agenda de hoy.</DialogDescription>
       </div>
 
-      <label className="flex items-center gap-2 text-sm">
+      <label className={cn('flex items-center gap-2 text-sm', TACTIL)}>
         <input type="checkbox" checked={incluir} disabled={pendiente} onChange={(e) => setIncluir(e.target.checked)} />
         Incluir {candidatas} {candidatas === 1 ? 'subtarea' : 'subtareas'}
       </label>
@@ -44,14 +46,14 @@ function Contenido({ abierto, pendiente, error, alConfirmar, alCerrar }: Omit<Pr
         </p>
       )}
 
-      <div className="flex flex-wrap justify-end gap-2">
+      <DialogFooter>
         <Button type="button" variant="secondary" disabled={pendiente} onClick={alCerrar}>
           Cancelar
         </Button>
         <Button type="button" disabled={pendiente} onClick={() => alConfirmar(tarea, incluir)}>
           {pendiente ? 'Agendando…' : 'Agendar para hoy'}
         </Button>
-      </div>
+      </DialogFooter>
     </div>
   )
 }

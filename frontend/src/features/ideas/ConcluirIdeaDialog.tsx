@@ -1,7 +1,7 @@
 import { useState } from 'react'
 
 import { Button } from '@/components/ui/button'
-import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogTitle } from '@/components/ui/dialog'
 import { ErrorDialogo } from '@/features/agenda/ErrorDialogo'
 import { CAMPO } from '@/features/cofre/estilos'
 import type { AccionesIdeas } from './useAccionesIdeas'
@@ -51,14 +51,14 @@ function Contenido({ concluir }: { concluir: Concluir }) {
       </div>
 
       <ErrorDialogo mensaje={concluir.error} />
-      <div className="flex flex-wrap justify-end gap-2">
+      <DialogFooter>
         <Button type="button" variant="secondary" onClick={concluir.cancelar} disabled={concluir.pendiente}>
           Cancelar
         </Button>
         <Button type="submit" disabled={concluir.pendiente}>
           {concluir.pendiente ? 'Concluyendo…' : 'Concluir'}
         </Button>
-      </div>
+      </DialogFooter>
     </form>
   )
 }

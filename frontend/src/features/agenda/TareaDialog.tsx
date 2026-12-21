@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState, type MutableRefObject } from 'rea
 import { useForm, useWatch } from 'react-hook-form'
 
 import { Button } from '@/components/ui/button'
-import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogTitle } from '@/components/ui/dialog'
 import { Campo } from '@/components/Campo'
 import { mensajeGuardada, mensajeMadreCambiada, mensajeSubtareaAgregada } from '@/lib/fechas'
 import type { Tarea } from '@/types/tarea'
@@ -210,7 +210,7 @@ function Formulario({
         </p>
       )}
 
-      <div className="flex flex-wrap items-center justify-between gap-2">
+      <DialogFooter className="justify-between">
         {tarea ? <AccionesDeLaTarea tarea={tarea} acciones={acciones} bloqueado={guardar.isPending} /> : <span />}
         <div className="flex flex-wrap justify-end gap-2">
           <Button type="button" variant="secondary" onClick={alCerrar}>
@@ -220,7 +220,7 @@ function Formulario({
             {guardar.isPending ? 'Guardando…' : 'Guardar'}
           </Button>
         </div>
-      </div>
+      </DialogFooter>
     </form>
   )
 }

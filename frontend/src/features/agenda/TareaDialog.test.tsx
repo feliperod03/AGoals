@@ -636,3 +636,15 @@ describe('TareaDialog: errores y estado pendiente', () => {
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
   })
 })
+
+describe('TareaDialog: pie común (M1b)', () => {
+  it('«Cancelar» y «Guardar» están en el pie fijo del diálogo', async () => {
+    const user = userEvent.setup()
+    renderizar()
+    const d = await abrirNueva(user)
+    const pie = d.querySelector('[data-slot="dialog-footer"]') as HTMLElement
+    expect(pie).not.toBeNull()
+    expect(within(pie).getByRole('button', { name: 'Cancelar' })).toBeInTheDocument()
+    expect(within(pie).getByRole('button', { name: 'Guardar' })).toBeInTheDocument()
+  })
+})

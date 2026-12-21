@@ -3,7 +3,7 @@ import { useState } from 'react'
 import { useForm, useWatch } from 'react-hook-form'
 
 import { Button } from '@/components/ui/button'
-import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogTitle } from '@/components/ui/dialog'
 import { Campo } from '@/components/Campo'
 import { ErrorDialogo } from '@/features/agenda/ErrorDialogo'
 import { yaPaso, type ConsultaRecordatorio } from '@/features/agenda/recordatorioForm'
@@ -531,7 +531,7 @@ function Formulario({ evento, iniciales, acciones, consulta }: FormularioProps &
 
       <ErrorDialogo mensaje={acciones.errorGuardar} />
 
-      <div className="flex flex-wrap items-center justify-between gap-2">
+      <DialogFooter className="justify-between">
         {evento ? (
           <Button type="button" variant="destructive" onClick={() => acciones.pedirBorrado(evento)} disabled={bloqueado}>
             Borrar evento
@@ -547,7 +547,7 @@ function Formulario({ evento, iniciales, acciones, consulta }: FormularioProps &
             {acciones.guardando ? 'Guardando…' : repite ? 'Crear serie' : siguientes ? 'Guardar todos' : 'Guardar'}
           </Button>
         </div>
-      </div>
+      </DialogFooter>
     </form>
   )
 }

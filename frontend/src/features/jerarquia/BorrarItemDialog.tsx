@@ -1,7 +1,7 @@
 import { useState } from 'react'
 
 import { Button } from '@/components/ui/button'
-import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogTitle } from '@/components/ui/dialog'
 import { ErrorDialogo } from '@/features/agenda/ErrorDialogo'
 import type { CategoriaBorrado, Eleccion, Elecciones } from '@/types/impactoBorrado'
 import { avisoRescatados, categoriasVisibles, eleccionDe, notaContador, parametrosDe, partesBorradas, resumenBorrado, textoFila } from './borrado'
@@ -109,14 +109,14 @@ function ContenidoBorrado<T extends ItemJerarquico, R>({
       )}
 
       <ErrorDialogo mensaje={borrado.error} />
-      <div className="flex flex-wrap justify-end gap-2">
+      <DialogFooter>
         <Button type="button" variant="secondary" onClick={borrado.cancelar} disabled={borrado.pendiente}>
           Cancelar
         </Button>
         <Button type="button" variant="destructive" onClick={confirmar} disabled={borrado.pendiente || !actualizada}>
           {borrado.pendiente ? 'Borrando…' : 'Borrar'}
         </Button>
-      </div>
+      </DialogFooter>
     </div>
   )
 }

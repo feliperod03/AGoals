@@ -1,5 +1,5 @@
 import { Button } from '@/components/ui/button'
-import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogTitle } from '@/components/ui/dialog'
 import { VincularTareaDialog } from '@/features/jerarquia/VincularTareaDialog'
 import { ErrorDialogo } from './ErrorDialogo'
 import { ConfirmarBorradoDialog } from './ConfirmarBorradoDialog'
@@ -40,14 +40,14 @@ export function DialogosAcciones({ acciones, hoy }: { acciones: Acciones; hoy: s
                 <DialogDescription>Esta tarea tiene un recordatorio sin enviar. ¿Lo borramos también?</DialogDescription>
               </div>
               <ErrorDialogo mensaje={pregunta.error} />
-              <div className="flex flex-wrap justify-end gap-2">
+              <DialogFooter>
                 <Button type="button" variant="secondary" onClick={pregunta.conservar} disabled={pregunta.pendiente}>
                   Conservarlo
                 </Button>
                 <Button type="button" onClick={pregunta.borrar} disabled={pregunta.pendiente}>
                   {pregunta.pendiente ? 'Borrando…' : 'Borrar recordatorio'}
                 </Button>
-              </div>
+              </DialogFooter>
             </div>
           )}
         </DialogContent>

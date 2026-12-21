@@ -83,6 +83,7 @@ export function Layout() {
         </div>
         <nav
           aria-label="Secciones"
+          data-nav-movil
           className="flex gap-1 md:flex-col md:overflow-x-auto md:p-4 md:[scrollbar-width:none] max-md:fixed max-md:inset-x-0 max-md:bottom-0 max-md:z-40 max-md:grid max-md:h-[calc(var(--alto-nav-movil)+env(safe-area-inset-bottom))] max-md:grid-cols-6 max-md:items-stretch max-md:border-t max-md:border-line max-md:bg-side max-md:px-0.5 max-md:pt-1.5 max-md:pb-[calc(0.375rem+env(safe-area-inset-bottom))] max-md:pr-[calc(0.125rem+env(safe-area-inset-right))] max-md:pl-[calc(0.125rem+env(safe-area-inset-left))]"
         >
           {SECCIONES.map(({ ruta, texto, icono: Icono }) => (

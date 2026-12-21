@@ -51,6 +51,36 @@ describe('IdeasPage: lectura', () => {
     expect(within(screen.getByText('Viajar').closest('li')!).getByText('Suelta')).toBeInTheDocument()
   })
 
+  it('el orden de cada fila es: título, estado y vínculo, descripción, fechas y conclusión', async () => {
+    const user = userEvent.setup()
+    renderizarIdeas()
+    await screen.findByText('Viajar')
+    await user.selectOptions(screen.getByLabelText('Estado'), 'todas')
+    const fila = (await screen.findByText('Pintar la sala')).closest('li')!
+    const antes = (a: HTMLElement, b: HTMLElement) => expect(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    const titulo = within(fila).getByText('Pintar la sala')
+    const estado = within(fila).getByText('Concluida')
+    const vinculo = within(fila).getByText('Objetivo: Salud')
+    const creada = within(fila).getByText(/^Creada el/)
+    const cerrada = within(fila).getByText(/^Cerrada el/)
+    const conclusion = within(fila).getByText('Quedó lindo', { exact: false })
+    antes(titulo, estado)
+    antes(estado, vinculo)
+    antes(vinculo, creada)
+    antes(creada, cerrada)
+    antes(cerrada, conclusion)
+  })
+
+  it('con descripción, el estado y el vínculo van ANTES de ella y las fechas DESPUÉS', async () => {
+    renderizarIdeas()
+    const fila = (await screen.findByText('Aprender a cantar')).closest('li')!
+    const antes = (a: HTMLElement, b: HTMLElement) => expect(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    const descripcion = within(fila).getByText('En un coro')
+    antes(within(fila).getByText('Planteada'), descripcion)
+    antes(within(fila).getByText('Proyecto: Casa'), descripcion)
+    antes(descripcion, within(fila).getByText(/^Creada el/))
+  })
+
   it('las concluidas muestran fecha de cierre, objetivo y la conclusión', async () => {
     const user = userEvent.setup()
     renderizarIdeas()

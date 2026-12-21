@@ -1,7 +1,7 @@
 import { useState } from 'react'
 
 import { Button } from '@/components/ui/button'
-import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogTitle } from '@/components/ui/dialog'
 import {
   aValorDatetimeLocal,
   diasEntre,
@@ -14,6 +14,8 @@ import {
   sumarDias,
 } from '@/lib/fechas'
 import type { Tarea } from '@/types/tarea'
+import { TACTIL } from '@/components/ui/tactil'
+import { cn } from '@/lib/utils'
 import { ErrorDialogo } from './ErrorDialogo'
 import { yaPaso } from './recordatorioForm'
 import { useRecordatorioDeTarea } from './useRecordatorioDeTarea'
@@ -68,7 +70,7 @@ function Selector({ tarea, error, cancelar, acciones, hoy }: { tarea: Tarea; err
 
       {hayQueMover && (
         <div className="flex flex-col gap-1 rounded-xl border border-input px-3 py-2">
-          <label className="flex items-start gap-2 text-sm">
+          <label className={cn('flex items-start gap-2 text-sm', TACTIL)}>
             <input
               type="checkbox"
               className="mt-1"
@@ -148,11 +150,11 @@ function Selector({ tarea, error, cancelar, acciones, hoy }: { tarea: Tarea; err
 
       <ErrorDialogo mensaje={error} />
 
-      <div className="flex justify-end">
+      <DialogFooter>
         <Button type="button" variant="ghost" disabled={acciones.pendiente} onClick={cancelar}>
           Cancelar
         </Button>
-      </div>
+      </DialogFooter>
     </div>
   )
 }

@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest'
 import { Button, buttonVariants } from './button'
 import { claseChip } from './chip'
 import { TACTIL, TACTIL_CUADRADO } from './tactil'
+import { AgendarDialog } from '@/features/cofre/AgendarDialog'
 
 // M1a (H-40): el mínimo táctil de 44 px vive en un solo lugar (`tactil.ts`) y las primitivas lo heredan.
 // jsdom no evalúa `@media (pointer: coarse)`: aquí se comprueban las clases; las medidas reales, con Playwright.
@@ -37,5 +38,22 @@ describe('mínimo táctil', () => {
     expect(claseChip(true)).toContain('pointer-coarse:min-h-11')
     expect(claseChip(true)).toContain('bg-acc')
     expect(claseChip(false, 'disabled:opacity-60')).toContain('disabled:opacity-60')
+  })
+})
+
+// M1b: las casillas con etiqueta llegan a 44 px en táctil (la etiqueta es lo que se toca).
+describe('casillas con etiqueta (M1b)', () => {
+  it('«Incluir subtareas» de Agendar para hoy', () => {
+    render(
+      <AgendarDialog
+        abierto={{ tarea: { id: 1, titulo: 'Mudanza' } as never, candidatas: 2 }}
+        pendiente={false}
+        error={null}
+        alConfirmar={() => undefined}
+        alCerrar={() => undefined}
+      />,
+    )
+    const casilla = screen.getByRole('checkbox', { name: /Incluir 2 subtareas/ })
+    expect(casilla.closest('label')).toHaveClass('pointer-coarse:min-h-11')
   })
 })

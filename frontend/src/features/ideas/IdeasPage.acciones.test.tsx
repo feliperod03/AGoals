@@ -679,3 +679,13 @@ describe('IdeasPage: foco tras acciones (H-25)', () => {
     expect(document.querySelector('[data-menu-idea="1"]')).not.toHaveFocus()
   })
 })
+
+describe('IdeasPage: pie común (M1b)', () => {
+  it('el diálogo de «Nueva idea» lleva «Cancelar» y «Guardar» en el pie fijo', async () => {
+    const { user } = await iniciar()
+    await abrirCrear(user)
+    const pie = screen.getByRole('dialog').querySelector('[data-slot="dialog-footer"]') as HTMLElement
+    expect(pie).not.toBeNull()
+    expect(within(pie).getByRole('button', { name: 'Cancelar' })).toBeInTheDocument()
+  })
+})

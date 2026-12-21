@@ -152,3 +152,17 @@
     }
   }
 }
+
+/*
+  M1b: con `interactive-widget=resizes-content` (index.html) el teclado de Android achica la ventana y la barra inferior
+  de navegación (fixed) subiría hasta quedar encima de él, comiéndose ~64 px de los pocos que quedan. Mientras haya un
+  campo que abre el teclado enfocado, se oculta. Solo móvil (< md) y puntero táctil; las fechas y horas no abren teclado.
+  Si el teclado se cierra con «atrás» el campo sigue enfocado y la barra vuelve al tocar fuera.
+*/
+@media (max-width: 47.99rem) and (pointer: coarse) {
+  body:has(
+    :is(input:not([type='checkbox'], [type='radio'], [type='date'], [type='time'], [type='datetime-local'], [type='month'], [type='week'], [type='range'], [type='button'], [type='submit'], [type='file'], [type='color']), textarea, [contenteditable='true']):focus
+  ) [data-nav-movil] {
+    display: none;
+  }
+}

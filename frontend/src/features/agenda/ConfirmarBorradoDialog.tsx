@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 
 import { Button } from '@/components/ui/button'
-import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogTitle } from '@/components/ui/dialog'
 import { cn } from '@/lib/utils'
 import type { ModoSubtareas, Tarea } from '@/types/tarea'
 import { descendientesDe } from './descendientes'
@@ -95,7 +95,7 @@ function Contenido({ borrado }: { borrado: Borrado }) {
       )}
 
       <ErrorDialogo mensaje={borrado.error} />
-      <div className="flex flex-wrap justify-end gap-2">
+      <DialogFooter>
         <Button type="button" variant="secondary" onClick={borrado.cancelar} disabled={borrado.pendiente}>
           Cancelar
         </Button>
@@ -107,7 +107,7 @@ function Contenido({ borrado }: { borrado: Borrado }) {
         >
           {etiquetaConfirmar}
         </Button>
-      </div>
+      </DialogFooter>
     </div>
   )
 }

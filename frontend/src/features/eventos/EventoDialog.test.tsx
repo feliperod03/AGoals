@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { useRef } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -396,5 +396,15 @@ describe('EventoDialog: foco al campo con error (H-32)', () => {
     await user.click(screen.getByRole('button', { name: 'Guardar' }))
     await screen.findByText('El título es obligatorio')
     expect(campo('Título')).toHaveFocus()
+  })
+})
+
+describe('EventoDialog: pie común (M1b)', () => {
+  it('«Cancelar» y «Guardar» están en el pie fijo del diálogo', async () => {
+    await montar({ iniciales: valoresParaHueco('2026-12-15', 9 * 60) })
+    const pie = screen.getByRole('dialog').querySelector('[data-slot="dialog-footer"]') as HTMLElement
+    expect(pie).not.toBeNull()
+    expect(within(pie).getByRole('button', { name: 'Cancelar' })).toBeInTheDocument()
+    expect(within(pie).getByRole('button', { name: 'Guardar' })).toBeInTheDocument()
   })
 })

@@ -1,5 +1,5 @@
 import { Button } from '@/components/ui/button'
-import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogTitle } from '@/components/ui/dialog'
 import { ErrorDialogo } from '@/features/agenda/ErrorDialogo'
 import type { AccionesIdeas } from './useAccionesIdeas'
 
@@ -16,14 +16,14 @@ export function BorrarIdeaDialog({ acciones }: { acciones: AccionesIdeas }) {
               <DialogDescription>¿Borrar la idea «{borrado.idea.titulo}»? Es definitivo: no se puede deshacer.</DialogDescription>
             </div>
             <ErrorDialogo mensaje={borrado.error} />
-            <div className="flex flex-wrap justify-end gap-2">
+            <DialogFooter>
               <Button type="button" variant="secondary" onClick={borrado.cancelar} disabled={borrado.pendiente}>
                 Cancelar
               </Button>
               <Button type="button" variant="destructive" onClick={borrado.confirmar} disabled={borrado.pendiente}>
                 {borrado.pendiente ? 'Borrando…' : 'Borrar'}
               </Button>
-            </div>
+            </DialogFooter>
           </div>
         )}
       </DialogContent>

@@ -25,6 +25,13 @@ function renderizar(ruta = '/') {
   )
 }
 
+describe('Layout: barra inferior (M1b)', () => {
+  it('la navegación lleva data-nav-movil: el CSS la oculta en móvil mientras se escribe (teclado virtual)', () => {
+    renderizar()
+    expect(screen.getByRole('navigation', { name: 'Secciones' })).toHaveAttribute('data-nav-movil')
+  })
+})
+
 beforeEach(() => {
   vi.stubGlobal('matchMedia', () => ({ matches: false, addEventListener: () => undefined, removeEventListener: () => undefined }))
 })

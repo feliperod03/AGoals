@@ -48,6 +48,11 @@ beforeEach(() => {
 })
 
 describe('LoginPage', () => {
+  it('la etiqueta «Recordarme» llega a 44 px en táctil (M1b)', () => {
+    renderizar()
+    expect(screen.getByText('Recordarme')).toHaveClass('pointer-coarse:min-h-11')
+  })
+
   it('muestra el formulario con labels, autocomplete y «Recordarme» marcada por defecto', () => {
     renderizar()
     expect(screen.getByRole('heading', { name: 'Entrar', level: 1 })).toBeInTheDocument()

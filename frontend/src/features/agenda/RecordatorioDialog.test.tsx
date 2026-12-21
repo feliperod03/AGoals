@@ -66,6 +66,15 @@ beforeEach(() => {
   })
 })
 
+describe('Recordatorio: pie común (M1b)', () => {
+  it('«Crear recordatorio» está en el pie fijo del diálogo', async () => {
+    renderizar(deTarea())
+    const d = await dialogoTarea()
+    const crear = await within(d).findByRole('button', { name: 'Crear recordatorio' })
+    expect(crear.closest('[data-slot="dialog-footer"]')).not.toBeNull()
+  })
+})
+
 describe('Recordatorio: objetivos táctiles (H5)', () => {
   it('«Crear recordatorio» llega a 44 px en móvil', async () => {
     renderizar(deTarea())

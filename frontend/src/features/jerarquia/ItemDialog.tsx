@@ -2,7 +2,7 @@ import { useMemo, useRef, useState, type MutableRefObject } from 'react'
 import { useForm } from 'react-hook-form'
 
 import { Button } from '@/components/ui/button'
-import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogTitle } from '@/components/ui/dialog'
 import { Campo } from '@/components/Campo'
 import { CAMPO } from '@/features/cofre/estilos'
 import { candidatosPadre, opcionesObjetivo } from './candidatosPadre'
@@ -173,14 +173,14 @@ function Formulario<T extends ItemJerarquico, R>({
         </p>
       )}
 
-      <div className="flex flex-wrap justify-end gap-2">
+      <DialogFooter>
         <Button type="button" variant="secondary" onClick={alCerrar}>
           Cancelar
         </Button>
         <Button type="submit" disabled={guardar.isPending}>
           {guardar.isPending ? 'Guardando…' : 'Guardar'}
         </Button>
-      </div>
+      </DialogFooter>
     </form>
   )
 }
