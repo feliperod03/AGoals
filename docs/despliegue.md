@@ -49,6 +49,13 @@ nuevo tiene que seguir sirviendo al frontend viejo durante el rato entre los dos
 3. Las vistas previas (otras ramas) no tienen variables: `/api` no llega al backend. Es lo esperado.
 4. **Cambiar una variable de Vercel no afecta al despliegue en curso:** hace falta un despliegue nuevo (Deployments →
    el último de Production → ⋯ → Redeploy).
+5. **PWA (desde M2):** la app instalada no se actualiza sola. Tras el push aparece «Hay una versión nueva» y se toca
+   «Actualizar». Para verificar un despliegue que tocó el service worker:
+   ```powershell
+   curl.exe -sI https://agoals.vercel.app/sw.js                 # 200, JavaScript, cache-control: public, max-age=0, must-revalidate
+   curl.exe -sI https://agoals.vercel.app/manifest.webmanifest  # 200, mismo cache-control
+   curl.exe -s  https://agoals.vercel.app/api/auth/yo           # 401 en JSON (nunca index.html)
+   ```
 
 ### Volver atrás
 | Qué | Cómo | Ojo |
@@ -57,6 +64,18 @@ nuevo tiene que seguir sirviendo al frontend viejo durante el rato entre los dos
 | Backend, a una imagen anterior con los secretos actuales | `gcloud run deploy agoals-backend --region=us-east4 --image=us-east4-docker.pkg.dev/agoals/agoals/backend:<hash viejo>` | Solo cambia la imagen: el resto de la configuración (secretos incluidos) se toma de la revisión actual. Etiquetas disponibles: `gcloud artifacts docker images list us-east4-docker.pkg.dev/agoals/agoals --include-tags` (quedan 3) |
 | Frontend | En Vercel, proyecto `agoals` → Instant Rollback | En Hobby solo al despliegue de Production **inmediatamente anterior**. Después del rollback Vercel deja de publicar los push nuevos en Production hasta que se deshaga el rollback (promover un despliegue) |
 | Datos | Sección 3.2 | — |
+| Service worker roto (PWA) | Sección 1b | **Instant Rollback NO alcanza** con el SW: el despliegue anterior a M2 no tiene `/sw.js` y el navegador se queda con el roto |
+
+### 1b. Service worker roto (emergencia de la PWA)
+1. **Camino principal:** en `frontend/vite.config.ts`, dentro de `VitePWA({...})`, agregar `selfDestroying: true` sin
+   cambiar nada más (mismo `sw.js`), commit y push. El SW nuevo se instala, se desregistra y borra las cachés; en el
+   celular basta abrir la app con conexión una o dos veces.
+2. **En el celular, sin build:** Chrome → ⋮ → Configuración → Configuración de sitios → Todos los sitios →
+   `agoals.vercel.app` → «Borrar y restablecer» (o desinstalar la app). Hay que volver a iniciar sesión.
+3. Para volver a la PWA: quitar `selfDestroying` y desplegar.
+
+**Instalar la app:** en Android, Chrome → ⋮ → «Instalar app» (elegir «Instalar», no «Crear acceso directo»); en la PC,
+el ícono de instalar de la barra de direcciones de Chrome o Edge. Instalada, se abre sin la barra del navegador.
 
 ## 2. Rotar el secreto de origen
 

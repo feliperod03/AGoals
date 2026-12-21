@@ -52,6 +52,8 @@ Cada rebanada termina con tests pasando, revisión del diff y un commit.
    - **Criterio para pasar a la fase 1** ←: dos semanas usando producción desde la PC y el celular sin incidentes.
 14. **Móvil y PWA** (adelantada el 20/12: Felipe viaja ese fin de semana con su Android y el viaje es la prueba real; se saltó el período de dos semanas):
    - **M1a Navegación móvil y objetivos táctiles** (hecha, `43e1c9b`, 20/12): barra inferior fija con las 6 secciones debajo de `md` (un solo `<nav>`, solo CSS), encabezado móvil de una fila y mínimo de 44 px por tipo de puntero (`pointer-coarse:`) definido en `components/ui/tactil.ts` y aplicado en `Button`, menús, diálogos, chips y campos. 1804 tests de frontend. Resuelve H-39 y, en lo central, H-40.
-   - **M2 PWA instalable** ← (con `vite-plugin-pwa`, aprobada el 20/12): manifest, íconos, interfaz en caché (nunca `/api`), pantalla de «despertando el servidor» y aviso de versión nueva.
+   - **M2 PWA instalable** (hecha, `7c2ec58`, 21/12; instalada en el Android de Felipe): `vite-plugin-pwa` 2.0.0, service worker solo con la interfaz (nunca `/api`), manifest e íconos «AG», aviso «Hay una versión nueva» con «Actualizar», «Despertando el servidor…» y «Sin conexión».
+   - **M1b Pulido móvil** ← (antes del viaje; último despliegue el jueves 24/12): H-41 (pie fijo en diálogos), H-42/H-29 (detalle del día en móvil) y el orden de la fila de Ideas.
+   - **M4a Lectura sin conexión** (opcional antes del viaje, solo si M1b sale bien).
    - Después: M4 lectura sin conexión y M5 escritura sin conexión con sincronización y conflictos (cada una con su conversación de diseño); avisos con la app cerrada (M3), a decidir.
 15. **Cercanos, versión liviana** (recortada el 18/12; solo si alguno quiere usarla, con cuenta en el mismo despliegue): script para crear usuarios más V5 con el índice sobre `lower(email)`, zonas horarias si alguien de Colombia la usa y respaldo automático.
