@@ -1,6 +1,6 @@
 # AGoals: decisiones de diseño del frontend (rebanadas 8 y 9)
 
-> Fijadas el 7/11/2026; actualizadas el 20/12/2026 (hecho hasta 5c, 8.3c y los Pulidos 2 y 3; eventos recurrentes completos; login completo (backend L1a `6a2ec6e`, L1b `56fb197`, L2 `57c33da`; frontend F1 `2147306`); despliegue en curso: P0 hecha, D1 `a7cb6d5` y D2 `eeb1053`; ver el orden de rebanadas). Complementa a `agoals-brief.md`; si se contradicen, avisar.
+> Fijadas el 7/11/2026; actualizadas el 20/12/2026 (hecho hasta 5c, 8.3c y los Pulidos 2 y 3; eventos recurrentes completos; login completo (backend L1a `6a2ec6e`, L1b `56fb197`, L2 `57c33da`; frontend F1 `2147306`); despliegue en curso: P0 hecha, D1 `a7cb6d5`, D2 `eeb1053` y D3 `dd81ce5` (en `agoals.vercel.app`); ver el orden de rebanadas). Complementa a `agoals-brief.md`; si se contradicen, avisar.
 
 ## Stack
 - Vite + React + **TypeScript (strict)**.
@@ -18,7 +18,7 @@
 
 ## Conexión con el backend
 - Proxy de desarrollo de Vite: `server.proxy['/api'] -> http://localhost:8080`. El frontend usa rutas relativas. No hay CORS ni cambios en Spring.
-- En producción (decidido el 19/11): Vercel sirve los estáticos y reenvía `/api/*` al backend de Cloud Run con `routes` en `frontend/vercel.json` (mismo dominio, sin CORS); `routes` no se mezcla con `rewrites` ni `headers` y agrega la cabecera secreta de origen. Plan en `claude/plan-despliegue.md` del proyecto.
+- En producción (D3 `dd81ce5`, en `https://agoals.vercel.app`): `frontend/vercel.json` reenvía `/api/(.*)` al backend de Cloud Run con `routes` (destino `${AGOALS_BACKEND_URL}`, cabecera `x-agoals-origen` con `set` desde `$AGOALS_SECRETO_ORIGEN`, sin caché: `respectOriginCacheControl: false` y `x-vercel-enable-rewrite-caching: 0`) y `rewrites` manda el resto a `/index.html` excluyendo `/api` con un lookahead. Mismo dominio, sin CORS; las dos variables, solo en Production (Preview no llega al backend). Detalle en `CLAUDE.md` («D3») y en `claude/plan-despliegue.md` del proyecto.
 - Query params siempre con `URLSearchParams` (el `+` del desfase horario).
 - Fechas con desfase: helper propio (`2026-11-10T15:00:00-03:00`), nunca `toISOString()` (da UTC). `hoy()`, `ahora()` y `rangoDelDia()` (00:00 a 00:00 del día siguiente) en `lib/fechas.ts`.
 
@@ -224,7 +224,7 @@ Sobre el backend L1a/L1b/L2 (contrato en el brief y `CLAUDE.md`). Sin dependenci
 - Pulido 2: 2a `eed9465`; 2b `fea13c6`, `6666020`; 2c `c56d5ad`, `f9ec6bc`.
 - Pulido 3 Revisión de usabilidad: hecha (p2d `69d5fcf`, p3a `646228b`, p3b `0bd4cf1`, p3c `df3310c`). 1534 tests de frontend (97 archivos).
 - Eventos recurrentes (completos): backend `5417722` (845 tests de backend); frontend A `f5a79cb` y B `3e5749a` (1704 tests de frontend, 102 archivos).
-- Login y multiusuario (17/11; detalle en el brief y `CLAUDE.md`): completo: backend L1a `6a2ec6e`, L1b `56fb197`, L2 `57c33da`; frontend F1 `2147306` (1791 tests, 109 archivos). Despliegue (plan en `claude/plan-despliegue.md`): P0 hecha (20/12), D1 backend listo para producción `a7cb6d5` y D2 backend en Cloud Run `eeb1053` (sin cambios de frontend); sigue D3 ← (`frontend/vercel.json`, `<nombre>.vercel.app`; el proxy debe mandar `Content-Length` en los POST sin cuerpo, como el logout) y D4, luego móvil y PWA y la beta con cercanos.
+- Login y multiusuario (17/11; detalle en el brief y `CLAUDE.md`): completo: backend L1a `6a2ec6e`, L1b `56fb197`, L2 `57c33da`; frontend F1 `2147306` (1791 tests, 109 archivos). Despliegue (plan en `claude/plan-despliegue.md`): P0 hecha (20/12), D1 backend listo para producción `a7cb6d5`, D2 backend en Cloud Run `eeb1053` y D3 frontend en Vercel `dd81ce5` (solo `frontend/vercel.json`; `api/client.ts` sin cambios: las escrituras sin cuerpo pasan el proxy sin 411); sigue D4 ← (cierre), luego móvil y PWA y la beta con cercanos.
 - Opcional: 9f Vista de día (ver «Pulido 2»).
 
 Sesiones con Sonnet; `/clear` entre rebanadas. Escritorio primero, móvil después (layout responsive desde el inicio, PWA más adelante).
