@@ -1,6 +1,6 @@
 # AGoals: decisiones de diseño del frontend (rebanadas 8 y 9)
 
-> Fijadas el 7/11/2026; actualizadas el 20/12/2026 (hecho hasta 5c, 8.3c y los Pulidos 2 y 3; eventos recurrentes completos; login completo (backend L1a `6a2ec6e`, L1b `56fb197`, L2 `57c33da`; frontend F1 `2147306`); fase 0 del despliegue cerrada: P0, D1 `a7cb6d5`, D2 `eeb1053`, D3 `dd81ce5` (en `agoals.vercel.app`) y D4 `617a541` (`docs/despliegue.md`); fase 1: M1a `43e1c9b` (navegación móvil y 44 px), M2 `7c2ec58` (PWA) y M1b `ad67653` (pulido móvil); ver el orden de rebanadas). Complementa a `agoals-brief.md`; si se contradicen, avisar.
+> Fijadas el 7/11/2026; actualizadas el 21/12/2026 (hecho hasta 5c, 8.3c y los Pulidos 2 y 3; eventos recurrentes completos; login completo (backend L1a `6a2ec6e`, L1b `56fb197`, L2 `57c33da`; frontend F1 `2147306`); fase 0 del despliegue cerrada: P0, D1 `a7cb6d5`, D2 `eeb1053`, D3 `dd81ce5` (en `agoals.vercel.app`) y D4 `617a541` (`docs/despliegue.md`); fase 1: M1a `43e1c9b` (navegación móvil y 44 px), M2 `7c2ec58` (PWA) y M1b `ad67653` (pulido móvil); lista de Felipe: T1 `dd01c52` (tareas puntuales); ver el orden de rebanadas). Complementa a `agoals-brief.md`; si se contradicen, avisar.
 
 ## Stack
 - Vite + React + **TypeScript (strict)**.
@@ -99,9 +99,7 @@ Página `/ideas`. Solo frontend, sin dependencias nuevas. Contrato (sin cambios)
 - **Capas:** `ideas/` importa de `jerarquia/`, `agenda/` y `cofre/estilos`; ninguno de ellos importa de `ideas/`.
 
 ## Ideas ligadas en el detalle (8.4d; commit `8c447ca`)
-Tarjeta «Ideas ligadas» de **solo lectura** en el detalle de proyectos y objetivos. Solo frontend, sin dependencias ni cambios de `api/`, `types/` o `PaginaDetalle`.
-- **Qué muestra:** ideas con vínculo DIRECTO (no las de los hijos), planteadas y concluidas, recientes primero; filas de solo lectura (título, estado, fecha, conclusión); límite 5 (`LIMITE_IDEAS_LIGADAS`) con «+N más» y «Ver todas en Ideas» (`/ideas?proyecto=N` o `?objetivo=N`; `IdeasPage` lo toma de `filtrosDesdeQuery` solo al montar). El error de la lista va dentro de la tarjeta.
-- **Dónde vive:** `features/ideas/IdeasLigadas.tsx` + `ligadas.ts`; `ProyectoPage` y `ObjetivoPage` la montan en `secciones` (así `jerarquia/` no importa de `ideas/`); datos de `useIdeas`.
+Tarjeta de **solo lectura** en el detalle de proyectos y objetivos (`ideas/IdeasLigadas.tsx` + `ligadas.ts`, montada por `ProyectoPage`/`ObjetivoPage` en `secciones`, así `jerarquia/` no importa de `ideas/`): ideas con vínculo DIRECTO, planteadas y concluidas, recientes primero; máximo 5 (`LIMITE_IDEAS_LIGADAS`) con «+N más» y «Ver todas en Ideas» (`/ideas?proyecto=N` o `?objetivo=N`, leído por `filtrosDesdeQuery` al montar).
 
 ## Aviso de recordatorios vencidos (8.5a; commit `76719fd`)
 Solo frontend, sin dependencias nuevas. Contrato (sin cambios): `GET /api/recordatorios/vencidos?ahora=` devuelve los no enviados con `fechaHora <= ahora` (por fecha e id, sin mirar el estado de la tarea) y `PATCH /api/recordatorios/{id}/marcar-enviado` (sin cuerpo, idempotente, 404 si no existe).
@@ -171,7 +169,7 @@ Solo frontend, sin dependencias.
 
 ## Pulido 3: revisión de usabilidad y sus arreglos (p2d `69d5fcf`; p3a `646228b`; p3b `0bd4cf1`; p3c `df3310c`)
 Solo frontend, sin dependencias, backend ni migraciones. p2d: limpieza de 3 líneas en `VincularTareaDialog`. Tests: p3a 1449 (95 archivos), p3b 1504 (96), p3c 1534 (97); lint, build y `scripts/smoke-test.ps1` OK; manuales con Playwright (`.playwright-mcp/informe-p3a|p3b|p3c.md`).
-- **Revisión (15/11):** `docs/casos-de-uso.md` (20 casos, C01–C20; datos `ZZ-uso`) recorridos por claudito con Playwright: 42 hallazgos en `.playwright-mcp/hallazgos-uso.md` (H-01…H-42): 0 altos, 11 medios, 31 bajos (usabilidad 20, foco 10, texto 5, visual 3, móvil 4).
+- **Revisión (15/11):** `docs/casos-de-uso.md` (20 casos, C01–C20; datos `ZZ-uso`), recorridos con Playwright: 42 hallazgos (H-01…H-42; 0 altos, 11 medios) en `.playwright-mcp/hallazgos-uso.md`.
 - **p3a:** H-02, H-05 a H-09 y H-13: avisos «para hoy / para mañana», aviso del recordatorio conservado, hora por defecto 09:00 pasada → próxima hora entera, «Marcar como cancelada». `ui/focoRespaldo.ts` (`enfocarRespaldo`) lleva el foco al `<h1 data-foco-respaldo tabIndex=-1>` cuando se pierde.
 - **p3b (15 hallazgos):** `focoRespaldo.ts` suma `vecinoDe` y `enfocarDespues` (reintenta ~0,5 s; si no, cae al `h1`); el foco se mueve en el `onSuccess`, nunca ante un error. Foco: H-16, 20, 21, 25, 32, 33, 37 y H-07; textos: H-15, 17, 23, 24, 28, 35; H-38 overlay `dark:bg-black/60`.
 - **p3c (4 hallazgos):** H-30 la semana abre en la zona útil (`minutoInicialSemana`); H-36 banner de vencidos `sticky top-0 z-30` con scroll y `--alto-vencidos` en `<html>`; H-34 cambio de mes al guardar un evento fuera del mes; H-31 `title` y `text-ellipsis`.
@@ -218,18 +216,23 @@ Solo frontend; `vite-plugin-pwa` 2.0.0 (desarrollo, aprobada el 20/12). Instalad
 - **Vercel:** `headers` con `max-age=0, must-revalidate` para `sw.js`, el manifest e `index.html`. Emergencia (SW roto): desplegar con `selfDestroying: true`; un Instant Rollback NO alcanza (ver `docs/despliegue.md`).
 
 ## Pulido móvil (M1b; commit `ad67653`)
-Solo frontend, sin dependencias. 1841 tests (115 archivos). Probado por Felipe en su Android el 21/12.
-- **`DialogFooter`** (`dialog.tsx`, `data-slot="dialog-footer"`): pie `sticky` con `bg-card` y `bottom`/márgenes negativos iguales al relleno (sticky mide desde el contenido); filo y aire solo en táctil. Lo usan 14 diálogos (no Subtarea, AgregarProyecto ni Recomendación); `pieComun.test.tsx` lo exige. `DialogContent` suma `scroll-pb-24`. Resuelve H-41.
-- **Teclado:** `interactive-widget=resizes-content` en el meta viewport (revertir = quitar esa parte); la barra inferior (`data-nav-movil`) se oculta con CSS mientras un campo que abre teclado tiene el foco (< md y táctil).
-- **H-42/H-29:** el toque ya desplazaba; la barra inferior tapaba el panel. «Detalle del día» lleva `scroll-margin-bottom` con el alto de la barra.
-- **Ideas:** fila = título → estado y vínculo → descripción → fechas → conclusión. **Casillas** a 44 px en táctil (accesos rápidos, Agendar, Posponer, recomendación, «Recordarme»); faltan las de eventos.
+Solo frontend, sin dependencias. 1841 tests (115 archivos). Probado en el Android de Felipe el 21/12.
+- **`DialogFooter`** (`dialog.tsx`, `data-slot="dialog-footer"`): pie `sticky` con `bg-card` y `bottom`/márgenes negativos iguales al relleno (sticky mide desde el contenido) en 14 diálogos; `pieComun.test.tsx` lo exige; `DialogContent` con `scroll-pb-24` (H-41).
+- **Teclado:** `interactive-widget=resizes-content` en el meta viewport (revertir = quitar esa parte) y la barra inferior (`data-nav-movil`) oculta por CSS con un campo de texto enfocado (< md y táctil). **H-42/H-29:** la barra tapaba el panel; «Detalle del día» lleva `scroll-margin-bottom`.
+- Fila de Ideas en otro orden; casillas a 44 px en táctil (faltan las de eventos).
+
+## Tareas puntuales (T1; commit `dd01c52`)
+Solo frontend, sin dependencias. 1881 tests (115 archivos). Una tarea con `horaInicio` y sin `horaFin` ES puntual: sin campo nuevo (el backend ya lo aceptaba).
+- **Lógica (`agenda/horario.ts`):** se quitó `DURACION_POR_DEFECTO_MIN` (los 30 min inventados); `finDeTarea` sin fin = inicio; `esPuntual`, `etiquetaPuntual` («Tarea, a las 17:00, …») y `Bloque.puntual`. En `distribuirSolapes` y `calcularRango` (acotado a 0–24) una puntual ocupa `inicio ± MARGEN_PUNTUAL_MIN` (15).
+- **Dibujo (`agenda/MarcaPuntual.tsx`):** línea discontinua a lo ancho, detrás de los bloques, más punto hueco y píldora (hora, estado, prioridad, título); se distingue de «ahora». En Hoy es un botón (44 px en táctil) que abre la edición; en la semana no es control, como las demás tareas ahí. «17:00» y «a las 17:00» en `calendario.ts`. `TareaDialog`: nota «Sin hora de fin: queda como un momento puntual.» (`Campo` suma `ayuda`); `textosTarea.ts` comparte los textos de estado y prioridad.
+- **Límites:** la línea es tenue en oscuro; «ahora» pasa por delante de una puntual que coincide; en columnas angostas de la semana solo se ve la hora.
 
 ## Orden de rebanadas
 - Hechas (con su commit): 8.0 `07c1c25`; 8.1 `e9ba44d`; 8.2a `58d3df1`; 8.2b `fadac2b`; 8.3 `f2d0052`; 8.2c `2a78695`; refactor previo al cofre `1e3256f`; 8.3b Cofre `a33fcce`; 8.2d `ceab9d9`; 5d (backend) `dc6c3c1`; 8.2e `be0913b`; 8.2f `f195a8b`; 8.2g `c6afad8`; Pulido 1 (P1a `1642c9a`, P1b `4ff8cc8`); 8.4a `a388d07`; 8.4a2 `0655bf0`; 5e (backend) `f17aa98` (semántica en el brief); 5f (backend) `43ecec5`; 8.4a3 `9fd2703`; 8.4b `0417230`; 8.4c `3548350`; 8.4d `8c447ca`; 8.5a `76719fd`; 8.5b `2780858`; 8.5c `e7aa911`; 9a `26c36bd`; 9b `7f10dce`; 9c `ffa1562`; 9d `1da4b2e`; 9e `d949a6b` (con ella queda completa la fase 9); 5c (backend) + 8.3c `c3ff1dc` y `7a3dd9e`.
 - Pulido 2: 2a `eed9465`; 2b `fea13c6`, `6666020`; 2c `c56d5ad`, `f9ec6bc`.
 - Pulido 3 Revisión de usabilidad: hecha (p2d `69d5fcf`, p3a `646228b`, p3b `0bd4cf1`, p3c `df3310c`). 1534 tests de frontend (97 archivos).
 - Eventos recurrentes (completos): backend `5417722` (845 tests de backend); frontend A `f5a79cb` y B `3e5749a` (1704 tests de frontend, 102 archivos).
-- Login y multiusuario (17/11; detalle en el brief y `CLAUDE.md`): completo: backend L1a `6a2ec6e`, L1b `56fb197`, L2 `57c33da`; frontend F1 `2147306` (1791 tests, 109 archivos). Despliegue (plan en `claude/plan-despliegue.md`): P0 hecha (20/12), D1 backend listo para producción `a7cb6d5`, D2 backend en Cloud Run `eeb1053` y D3 frontend en Vercel `dd81ce5` (solo `frontend/vercel.json`; `api/client.ts` sin cambios: las escrituras sin cuerpo pasan el proxy sin 411) y D4 cierre `617a541` (`docs/despliegue.md`: operación, rotación del secreto, respaldos y revisión mensual); fase 1 adelantada (el viaje de Felipe es la prueba en el teléfono): M1a navegación móvil `43e1c9b`, M2 PWA `7c2ec58` y M1b pulido móvil `ad67653`; sigue ← a decidir antes del jueves 24/12 (M4a lectura sin conexión o la lista de Felipe), luego offline (M4 lectura, M5 escritura) y la beta con cercanos.
+- Login y multiusuario (17/11; detalle en el brief y `CLAUDE.md`): completo: backend L1a `6a2ec6e`, L1b `56fb197`, L2 `57c33da`; frontend F1 `2147306` (1791 tests, 109 archivos). Despliegue (plan en `claude/plan-despliegue.md`): P0 hecha (20/12), D1 backend listo para producción `a7cb6d5`, D2 backend en Cloud Run `eeb1053` y D3 frontend en Vercel `dd81ce5` y D4 cierre `617a541` (`docs/despliegue.md`); fase 1 adelantada (el viaje de Felipe es la prueba en el teléfono): M1a navegación móvil `43e1c9b`, M2 PWA `7c2ec58` y M1b pulido móvil `ad67653`; lista de Felipe (21/12): T1 tareas puntuales `dd01c52`; siguen ← I1 idea como hoja, C1 deslizar en el calendario e I2 vincular ideas desde proyecto/objetivo (decisiones en el brief; el jueves 24/12 solo arreglos), luego offline (M4 lectura, M5 escritura) y la beta con cercanos.
 - Opcional: 9f Vista de día (ver «Pulido 2»).
 
 Sesiones con Sonnet; `/clear` entre rebanadas. Escritorio primero, móvil después (layout responsive desde el inicio, PWA más adelante).
@@ -275,4 +278,5 @@ Boceto de referencia: canvas "AGoals — Pantalla Hoy (claro y oscuro)" en claud
   - `useCofre` y `useRecomendacion` siguen con la consulta directa de `['proyectos']`/`['objetivos']` (2c los dejó fuera a propósito); pasarlos a `useListasVinculo` si se toca alguno.
   - Foco a `body` cuando la acción elimina el control usado: el Pulido 3 lo cubrió en Hoy, Cofre, Ideas, vínculos y recordatorios; revisar el resto al tocarlo. El retorno desde «⋯» depende de que el diálogo se monte en el mismo ciclo que el `onSelect`.
   - Hallazgos de usabilidad pendientes, móvil y «Entendido todos»: ver Pulido 3. Lo móvil que sigue pendiente, en «Móvil (M1a)».
-- **Descartado (12/11):** selector de hora propio (basta el input nativo); % de progreso en objetivos (exige un endpoint); hora del aviso parametrizable; crear un evento con su recordatorio en un paso (dos llamadas no atómicas); campana de recordatorio en el calendario; el literal «N» del interruptor de 8.3c (corregido luego en p3b); la tarjeta «Próximos» limitada a 3 (intencional).
+  - Suite lenta (~400 s) con timeouts intermitentes bajo carga (SubtareaDialog en M1b; AccionesTarea e IdeasPage en T1): probar reusar jsdom (`pool: 'vmThreads'` o `isolate: false`).
+- **Descartado (12/11):** selector de hora propio, % de progreso en objetivos, hora del aviso parametrizable, evento y recordatorio en un paso, campana de recordatorio en el calendario y ampliar la tarjeta «Próximos» (3, intencional). **21/12:** widgets de Android (exigen app nativa).
