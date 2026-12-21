@@ -86,3 +86,14 @@ describe('menú «⋯» + diálogo: foco', () => {
     expect(screen.getByRole('button', { name: 'Acciones' })).not.toHaveFocus()
   })
 })
+
+describe('mínimo táctil (M1a)', () => {
+  it('los ítems del menú y la X «Cerrar» del diálogo llevan el mínimo de 44 px en táctil', async () => {
+    render(<Ejemplo />)
+    const user = userEvent.setup()
+    await user.click(screen.getByRole('button', { name: 'Acciones' }))
+    for (const item of screen.getAllByRole('menuitem')) expect(item).toHaveClass('pointer-coarse:min-h-11')
+    await user.click(screen.getByRole('menuitem', { name: 'Editar' }))
+    expect(await screen.findByRole('button', { name: 'Cerrar' })).toHaveClass('pointer-coarse:min-h-11', 'pointer-coarse:min-w-11')
+  })
+})

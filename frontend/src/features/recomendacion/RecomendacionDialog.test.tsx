@@ -141,7 +141,7 @@ describe('RecomendacionDialog: lista', () => {
   it('los botones «Agendar» llegan a 44 px en móvil (H5)', async () => {
     renderizar()
     await screen.findByRole('checkbox', { name: /Incluir 2 subtareas/ })
-    for (const boton of screen.getAllByRole('button', { name: /^Agendar/ })) expect(boton).toHaveClass('max-sm:h-11')
+    for (const boton of screen.getAllByRole('button', { name: /^Agendar/ })) expect(boton).toHaveClass('pointer-coarse:min-h-11')
   })
 
   it('muestra el estado de carga y luego el vacío', async () => {

@@ -19,7 +19,7 @@ interface Valores {
   recordarme: boolean
 }
 
-const ENTRADA = `w-full ${CAMPO} h-10 max-sm:h-11`
+const ENTRADA = `w-full ${CAMPO} h-10`
 
 function FormularioLogin() {
   const login = useLogin()
@@ -104,7 +104,7 @@ function FormularioLogin() {
 
       {login.error && <ErrorEnLinea mensaje={login.error.message} />}
 
-      <Button ref={botonEntrar} type="submit" disabled={login.isPending} className="w-full max-sm:h-11">
+      <Button ref={botonEntrar} type="submit" disabled={login.isPending} className="w-full">
         {login.isPending ? 'Entrando…' : 'Entrar'}
       </Button>
     </form>

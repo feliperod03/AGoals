@@ -5,6 +5,7 @@ import * as React from 'react'
 import { cn } from '@/lib/utils'
 import { enfocarRespaldo } from './focoRespaldo'
 import { tomarDisparador } from './retornoFoco'
+import { TACTIL_CUADRADO } from './tactil'
 
 // Dialog al estilo shadcn sobre Radix: Radix se ocupa del foco dentro (queda atrapado), de Escape y de
 // los roles ARIA. Devolver el foco al cerrar lo hacemos nosotros: sin un `Trigger` de Radix (los
@@ -50,7 +51,10 @@ function ContenidoAbierto({ className, children, onCloseAutoFocus, ...props }: R
         {children}
         <DialogPrimitive.Close
           aria-label="Cerrar"
-          className="absolute top-3 right-3 inline-flex size-9 items-center justify-center rounded-full text-mut hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+          className={cn(
+            'absolute top-3 right-3 inline-flex size-9 items-center justify-center rounded-full text-mut hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none',
+            TACTIL_CUADRADO,
+          )}
         >
           <X className="size-4" aria-hidden="true" />
         </DialogPrimitive.Close>

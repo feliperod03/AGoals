@@ -79,7 +79,7 @@ describe('DetalleDia (9c)', () => {
 
   it('«Agregar evento» llega a 44 px en móvil (H5)', () => {
     montar()
-    expect(screen.getByRole('button', { name: 'Agregar evento el martes 15 de diciembre' })).toHaveClass('max-sm:h-11')
+    expect(screen.getByRole('button', { name: 'Agregar evento el martes 15 de diciembre' })).toHaveClass('pointer-coarse:min-h-11')
   })
 
   it('sin acciones queda como en 9a: sin botones y con todo legible', () => {

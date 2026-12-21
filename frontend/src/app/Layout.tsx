@@ -2,6 +2,7 @@ import { Archive, CalendarDays, FolderKanban, Lightbulb, LogOut, Monitor, Moon, 
 import { NavLink, Outlet } from 'react-router-dom'
 
 import { AvisoVencidos } from '@/features/agenda/AvisoVencidos'
+import { TACTIL } from '@/components/ui/tactil'
 import { useSalir } from '@/features/sesion/useSalir'
 import { useSesion } from '@/features/sesion/useSesion'
 import { cn } from '@/lib/utils'
@@ -33,7 +34,7 @@ function BotonTema() {
       type="button"
       onClick={ciclar}
       aria-label={`Tema: ${texto}. Cambiar a ${TEMAS[siguientePreferencia(preferencia)].texto}`}
-      className="ml-auto flex items-center gap-2 rounded-full px-3 py-1.5 text-xs font-medium text-mut transition-colors hover:bg-line/60 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none max-md:h-11"
+      className={`ml-auto flex items-center gap-2 rounded-full px-3 py-1.5 text-xs font-medium text-mut transition-colors hover:bg-line/60 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none ${TACTIL}`}
     >
       <Icono className="size-4" aria-hidden="true" />
       {texto}
@@ -47,15 +48,16 @@ function CuentaYSalir() {
   const salir = useSalir()
   const nombre = usuario?.nombreUsuario || usuario?.email
   return (
-    <div className="flex items-center gap-2 border-t border-line px-5 py-2 md:mt-auto md:py-4">
-      <span title={usuario?.email} className="min-w-0 flex-1 truncate text-xs text-mut">
+    <div className="flex items-center gap-2 border-t border-line px-5 py-2 max-md:shrink-0 max-md:border-t-0 max-md:py-0 max-md:pr-3 max-md:pl-0 md:mt-auto md:py-4">
+      {/* Debajo de md no cabe junto a Tema y Salir: queda oculto y el correo sigue en el `title`. */}
+      <span title={usuario?.email} className="min-w-0 flex-1 truncate text-xs text-mut max-md:hidden">
         {nombre}
       </span>
       <button
         type="button"
         onClick={() => salir.mutate()}
         disabled={salir.isPending}
-        className="flex shrink-0 items-center gap-2 rounded-full px-3 py-1.5 text-xs font-medium text-mut transition-colors hover:bg-line/60 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:opacity-50 max-md:h-11"
+        className={`flex shrink-0 items-center gap-2 rounded-full px-3 py-1.5 text-xs font-medium text-mut transition-colors hover:bg-line/60 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:opacity-50 ${TACTIL}`}
       >
         <LogOut className="size-4" aria-hidden="true" />
         {salir.isPending ? 'Saliendo…' : 'Salir'}
@@ -65,19 +67,24 @@ function CuentaYSalir() {
 }
 
 /**
- * Marco de la app. Responsive solo con CSS: en pantallas anchas (md+) la barra es
- * una columna fija a la izquierda; en pantallas angostas pasa a ser una franja
- * horizontal arriba (con scroll si no cabe), sin menú desplegable.
+ * Marco de la app. Responsive solo con CSS y con un único `<nav>` en el DOM: en pantallas anchas (md+) la barra es
+ * una columna fija a la izquierda; debajo de md, el encabezado (AGoals · Tema · Salir) es una fila arriba y la
+ * navegación pasa a una barra inferior fija con las seis secciones (ícono + etiqueta), alcanzable con el pulgar.
+ * `main` y el `Aviso` reservan su alto (`--alto-nav-movil` + zona segura) para no quedar tapados; z-40, bajo los
+ * diálogos y menús (z-50).
  */
 export function Layout() {
   return (
-    <div className="flex min-h-screen flex-col md:flex-row">
-      <aside className="border-b border-line bg-side md:sticky md:top-0 md:flex md:h-screen md:w-60 md:shrink-0 md:flex-col md:border-r md:border-b-0">
-        <div className="flex items-center gap-3 px-5 pt-4 md:pt-6">
+    <div className="flex min-h-screen flex-col pr-[env(safe-area-inset-right)] pl-[env(safe-area-inset-left)] md:flex-row">
+      <aside className="border-b border-line bg-side max-md:flex max-md:items-center md:sticky md:top-0 md:flex md:h-screen md:w-60 md:shrink-0 md:flex-col md:border-r md:border-b-0">
+        <div className="flex items-center gap-3 px-5 pt-4 max-md:min-w-0 max-md:flex-1 max-md:px-4 max-md:py-1 md:pt-6">
           <span className="font-serif text-2xl font-semibold text-tx">AGoals</span>
           <BotonTema />
         </div>
-        <nav aria-label="Secciones" className="flex gap-1 overflow-x-auto p-3 [scrollbar-width:none] md:flex-col md:p-4">
+        <nav
+          aria-label="Secciones"
+          className="flex gap-1 md:flex-col md:overflow-x-auto md:p-4 md:[scrollbar-width:none] max-md:fixed max-md:inset-x-0 max-md:bottom-0 max-md:z-40 max-md:grid max-md:h-[calc(var(--alto-nav-movil)+env(safe-area-inset-bottom))] max-md:grid-cols-6 max-md:items-stretch max-md:border-t max-md:border-line max-md:bg-side max-md:px-0.5 max-md:pt-1.5 max-md:pb-[calc(0.375rem+env(safe-area-inset-bottom))] max-md:pr-[calc(0.125rem+env(safe-area-inset-right))] max-md:pl-[calc(0.125rem+env(safe-area-inset-left))]"
+        >
           {SECCIONES.map(({ ruta, texto, icono: Icono }) => (
             <NavLink
               key={ruta}
@@ -86,6 +93,9 @@ export function Layout() {
               className={({ isActive }) =>
                 cn(
                   'flex shrink-0 items-center gap-3 rounded-full px-4 py-2 text-sm font-medium whitespace-nowrap transition-colors',
+                  TACTIL,
+                  'max-md:min-w-0 max-md:flex-col max-md:justify-center max-md:gap-0.5 max-md:rounded-2xl max-md:px-0 max-md:py-1 max-md:text-[10.5px] max-md:leading-tight max-md:tracking-tight',
+                  isActive ? 'max-md:font-semibold' : '',
                   isActive ? 'bg-acc text-acc-tx' : 'text-tx hover:bg-line/60',
                 )
               }
@@ -93,7 +103,7 @@ export function Layout() {
               {({ isActive }) => (
                 <>
                   <Icono className={cn('size-4', isActive ? 'text-acc-tx' : 'text-gold')} aria-hidden="true" />
-                  {texto}
+                  <span className="max-md:max-w-full max-md:truncate">{texto}</span>
                 </>
               )}
             </NavLink>
@@ -102,7 +112,7 @@ export function Layout() {
         <CuentaYSalir />
       </aside>
 
-      <main className="min-w-0 flex-1 px-4 py-6 md:px-10 md:py-8">
+      <main className="min-w-0 flex-1 px-4 py-6 max-md:pb-[calc(var(--alto-nav-movil)+env(safe-area-inset-bottom)+1.5rem)] md:px-10 md:py-8">
         <AvisoVencidos />
         <Outlet />
       </main>

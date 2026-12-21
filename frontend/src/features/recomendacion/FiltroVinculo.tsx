@@ -1,6 +1,8 @@
 import { X } from 'lucide-react'
 import { useState } from 'react'
 
+import { claseChip } from '@/components/ui/chip'
+import { TACTIL_CUADRADO } from '@/components/ui/tactil'
 import { normalizarTexto } from '@/lib/texto'
 import { cn } from '@/lib/utils'
 import type { FiltroVinculo as Filtro } from './useRecomendacion'
@@ -21,7 +23,6 @@ interface Props {
 }
 
 const FOCO = 'focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none'
-const BOTON = 'rounded-full border px-3 py-1 text-sm disabled:opacity-60'
 
 /**
  * Filtro por vínculo directo: Todos / Proyecto / Objetivo. Al elegir un tipo se busca por nombre en una
@@ -43,7 +44,7 @@ export function FiltroVinculo({ filtro, alCambiar, proyectos, objetivos, error, 
     alCambiar(null)
   }
 
-  const boton = (activo: boolean) => cn(BOTON, FOCO, activo ? 'border-acc bg-acc text-acc-tx' : 'border-line bg-card hover:bg-muted')
+  const boton = (activo: boolean) => claseChip(activo, 'disabled:opacity-60')
 
   return (
     <div className="flex flex-col gap-2">
@@ -76,7 +77,7 @@ export function FiltroVinculo({ filtro, alCambiar, proyectos, objetivos, error, 
             aria-label={`Quitar filtro «${elegida?.nombre ?? filtro.id}»`}
             disabled={deshabilitado}
             onClick={() => elegirTipo(null)}
-            className={cn('inline-flex size-6 items-center justify-center rounded-full hover:bg-line', FOCO)}
+            className={cn('inline-flex size-6 items-center justify-center rounded-full hover:bg-line', TACTIL_CUADRADO, FOCO)}
           >
             <X className="size-4" aria-hidden="true" />
           </button>

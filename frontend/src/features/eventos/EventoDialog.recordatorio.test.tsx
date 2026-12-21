@@ -142,7 +142,7 @@ describe('EventoDialog: botón «Recordatorio…»', () => {
   it('no es de tamaño `sm` (32 px) y en móvil llega a 44 px', async () => {
     await montar(true)
     const boton = await screen.findByRole('button', { name: 'Recordatorio…' })
-    expect(boton).toHaveClass('h-10', 'max-sm:h-11')
+    expect(boton).toHaveClass('h-10', 'pointer-coarse:min-h-11')
     expect(boton).not.toHaveClass('h-8')
   })
 })

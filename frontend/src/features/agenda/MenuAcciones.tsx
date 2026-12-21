@@ -1,6 +1,7 @@
 import { Ellipsis } from 'lucide-react'
 
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
+import { TACTIL_CUADRADO } from '@/components/ui/tactil'
 import { cn } from '@/lib/utils'
 import type { Tarea } from '@/types/tarea'
 import { esTareaAbierta, puedePosponer } from './formularioTarea'
@@ -16,7 +17,7 @@ export function MenuAcciones({ tarea, acciones, alAgendar }: { tarea: Tarea; acc
       <DropdownMenuTrigger
         aria-label={`Acciones de «${tarea.titulo}»`}
         disabled={acciones.pendiente}
-        className={cn('inline-flex size-9 shrink-0 items-center justify-center rounded-full text-mut hover:bg-muted disabled:opacity-60', FOCO)}
+        className={cn('inline-flex size-9 shrink-0 items-center justify-center rounded-full text-mut hover:bg-muted disabled:opacity-60', TACTIL_CUADRADO, FOCO)}
       >
         <Ellipsis className="size-5" aria-hidden="true" />
       </DropdownMenuTrigger>

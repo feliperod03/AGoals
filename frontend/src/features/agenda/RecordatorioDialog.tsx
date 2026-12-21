@@ -145,7 +145,7 @@ function ContenidoConsultado({ consulta, sujeto, titulo, base, valorNuevo, nota,
           <p role="alert" className="rounded-xl border border-alta px-3 py-2 text-sm text-tx">
             {TEXTOS[sujeto].fallo}
           </p>
-          <Button className="max-sm:h-11" type="button" variant="secondary" size="sm" onClick={reintentar}>
+          <Button type="button" variant="secondary" size="sm" onClick={reintentar}>
             Reintentar
           </Button>
         </div>
@@ -178,7 +178,7 @@ function ContenidoConsultado({ consulta, sujeto, titulo, base, valorNuevo, nota,
       <ErrorDialogo mensaje={acciones.error} />
 
       <div className="flex justify-end">
-        <Button ref={botonListo} className="max-sm:h-11" type="button" variant="secondary" disabled={acciones.pendiente} onClick={alCerrar}>
+        <Button ref={botonListo} type="button" variant="secondary" disabled={acciones.pendiente} onClick={alCerrar}>
           Listo
         </Button>
       </div>
@@ -207,7 +207,7 @@ function ContenidoFila({
           <DialogDescription>Se borró o se envió desde otro lugar. La lista ya se actualizó.</DialogDescription>
         </div>
         <div className="flex justify-end">
-          <Button className="max-sm:h-11" type="button" onClick={alCerrar}>
+          <Button type="button" onClick={alCerrar}>
             Cerrar
           </Button>
         </div>
@@ -230,10 +230,10 @@ function ContenidoFila({
         </div>
         <ErrorDialogo mensaje={acciones.error} />
         <div className="flex flex-wrap justify-end gap-2">
-          <Button className="max-sm:h-11" type="button" variant="secondary" disabled={acciones.pendiente} onClick={() => setConfirmando(false)}>
+          <Button type="button" variant="secondary" disabled={acciones.pendiente} onClick={() => setConfirmando(false)}>
             Conservar
           </Button>
-          <Button className="max-sm:h-11" type="button" disabled={acciones.pendiente} onClick={() => acciones.borrar(existente.id, alCerrar)}>
+          <Button type="button" disabled={acciones.pendiente} onClick={() => acciones.borrar(existente.id, alCerrar)}>
             {acciones.pendiente ? 'Borrando…' : 'Borrar recordatorio'}
           </Button>
         </div>
@@ -268,7 +268,7 @@ function ContenidoFila({
       <ErrorDialogo mensaje={acciones.error} />
 
       <div className="flex justify-end">
-        <Button className="max-sm:h-11" type="button" variant="ghost" disabled={acciones.pendiente} onClick={alCerrar}>
+        <Button type="button" variant="ghost" disabled={acciones.pendiente} onClick={alCerrar}>
           Cancelar
         </Button>
       </div>
@@ -345,11 +345,11 @@ function Formulario({ base, valorInicial, descripcionInicial, bloqueado, etiquet
 
       <div className="flex flex-wrap justify-end gap-2">
         {quitar && (
-          <Button className="max-sm:h-11" type="button" variant="ghost" aria-label={quitar.etiqueta} disabled={deshabilitado} onClick={quitar.alQuitar}>
+          <Button type="button" variant="ghost" aria-label={quitar.etiqueta} disabled={deshabilitado} onClick={quitar.alQuitar}>
             {quitar.texto ?? 'Quitar recordatorio'}
           </Button>
         )}
-        <Button className="max-sm:h-11" type="submit" disabled={deshabilitado}>
+        <Button type="submit" disabled={deshabilitado}>
           {acciones.pendiente ? 'Guardando…' : etiquetaGuardar}
         </Button>
       </div>

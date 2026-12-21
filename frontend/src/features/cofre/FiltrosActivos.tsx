@@ -1,5 +1,6 @@
 import { X } from 'lucide-react'
 
+import { TACTIL_CUADRADO } from '@/components/ui/tactil'
 import { cn } from '@/lib/utils'
 import { FOCO } from './estilos'
 import type { FiltroActivo } from './filtros'
@@ -22,7 +23,7 @@ export function FiltrosActivos({ chips, alQuitar }: Props) {
             type="button"
             aria-label={`Quitar filtro: ${chip.texto}`}
             onClick={() => alQuitar(chip, i)}
-            className={cn('inline-flex size-6 items-center justify-center rounded-full text-mut hover:bg-muted hover:text-tx', FOCO)}
+            className={cn('inline-flex size-6 items-center justify-center rounded-full text-mut hover:bg-muted hover:text-tx', TACTIL_CUADRADO, FOCO)}
           >
             <X className="size-3.5" aria-hidden="true" />
           </button>

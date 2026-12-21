@@ -2,6 +2,8 @@ import { ArrowDownUp, ChevronDown } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 
 import { Button } from '@/components/ui/button'
+import { claseChip } from '@/components/ui/chip'
+import { TACTIL } from '@/components/ui/tactil'
 import { cn } from '@/lib/utils'
 import { CAMPO, FOCO } from './estilos'
 import { FiltroVinculoCofre } from './FiltroVinculoCofre'
@@ -54,8 +56,7 @@ const ORDENES: { valor: OrdenCofre; texto: string }[] = [
   { valor: 'antiguedad', texto: 'Antigüedad' },
 ]
 
-const boton = (activo: boolean) =>
-  cn('rounded-full border px-3 py-1 text-sm', FOCO, activo ? 'border-acc bg-acc text-acc-tx' : 'border-line bg-card hover:bg-muted')
+const boton = (activo: boolean) => claseChip(activo)
 
 /** Búsqueda, accesos rápidos, orden y "Más filtros" (filtros completos y elección de accesos rápidos). */
 export function PanelFiltros(p: Props) {
@@ -129,7 +130,7 @@ export function PanelFiltros(p: Props) {
           aria-expanded={abierto}
           aria-controls="cofre-mas-filtros"
           onClick={() => setAbierto(!abierto)}
-          className={cn('inline-flex items-center gap-1 rounded-full px-3 py-1 text-sm text-mut hover:bg-muted', FOCO)}
+          className={cn('inline-flex items-center gap-1 rounded-full px-3 py-1 text-sm text-mut hover:bg-muted', TACTIL, FOCO)}
         >
           Más filtros{chips.length > 0 && ` (${chips.length})`}
           <ChevronDown className={cn('size-4 transition-transform', abierto && 'rotate-180')} aria-hidden="true" />

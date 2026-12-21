@@ -1,3 +1,4 @@
+import { TACTIL } from '@/components/ui/tactil'
 import { cn } from '@/lib/utils'
 import type { Vista } from './calendario'
 
@@ -19,7 +20,7 @@ export function SelectorVista({ vista, alCambiar }: { vista: Vista; alCambiar: (
             aria-pressed={activa}
             onClick={() => alCambiar(opcion.vista)}
             className={cn(
-              'rounded-full px-3.5 py-1.5 text-sm font-medium transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none',
+              'rounded-full px-3.5 py-1.5 text-sm font-medium transition-colors', TACTIL, 'focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none',
               activa ? 'bg-acc text-acc-tx' : 'text-tx hover:bg-line/60',
             )}
           >

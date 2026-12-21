@@ -2,6 +2,7 @@ import { X } from 'lucide-react'
 import type { FocusEvent } from 'react'
 
 import { cn } from '@/lib/utils'
+import { TACTIL_CUADRADO } from './ui/tactil'
 
 interface Props {
   mensaje: string
@@ -15,7 +16,8 @@ interface Props {
 }
 
 /**
- * Aviso de confirmación flotante (abajo a la derecha; abajo y centrado en pantallas angostas).
+ * Aviso de confirmación flotante (abajo a la derecha; abajo y centrado en pantallas angostas). Debajo de md queda
+ * SOBRE la barra inferior de navegación (`--alto-nav-movil` + zona segura), no detrás.
  *
  * La región viva (`role="status"`) está SIEMPRE en el DOM, aunque vacía, y solo cambia su texto: una región
  * que aparece junto con su contenido no se anuncia. Es la única de la página; el botón «×» queda fuera de ella.
@@ -30,7 +32,7 @@ export function Aviso({ mensaje, saliendo, persistente = false, alCerrar, alPaus
   }
 
   return (
-    <div className="pointer-events-none fixed right-4 bottom-4 z-[60] max-sm:inset-x-4 max-sm:flex max-sm:justify-center">
+    <div className="pointer-events-none fixed right-4 bottom-4 z-[60] max-sm:inset-x-4 max-sm:flex max-sm:justify-center max-md:bottom-[calc(var(--alto-nav-movil)+env(safe-area-inset-bottom)+1rem)]">
       <div
         data-estado={saliendo ? 'saliendo' : 'visible'}
         data-persistente={mensaje && persistente ? 'true' : undefined}
@@ -59,7 +61,10 @@ export function Aviso({ mensaje, saliendo, persistente = false, alCerrar, alPaus
             type="button"
             aria-label="Cerrar aviso"
             onClick={alCerrar}
-            className="inline-flex size-7 shrink-0 items-center justify-center rounded-full text-mut hover:bg-muted hover:text-tx focus-visible:outline-2 focus-visible:outline-offset-2"
+            className={cn(
+              'inline-flex size-7 shrink-0 items-center justify-center rounded-full text-mut hover:bg-muted hover:text-tx focus-visible:outline-2 focus-visible:outline-offset-2',
+              TACTIL_CUADRADO,
+            )}
           >
             <X className="size-4" aria-hidden="true" />
           </button>

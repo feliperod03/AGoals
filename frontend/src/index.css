@@ -35,6 +35,8 @@
   /* Controles nativos (íconos de fecha y hora, scroll, desplegables, «x» del buscador) en el esquema del tema. */
   color-scheme: light;
   --radius: 1.125rem; /* ~18 px */
+  /* Alto de la barra inferior de navegación (solo móvil, < md); `main` y el `Aviso` lo usan para no quedar tapados. */
+  --alto-nav-movil: 4rem;
   --sombra-card: 0 1px 2px rgb(43 36 24 / 0.06), 0 4px 14px rgb(43 36 24 / 0.07);
 }
 
@@ -136,5 +138,17 @@
   :focus-visible {
     outline: 2px solid var(--acc);
     outline-offset: 2px;
+  }
+
+  /*
+   * Mínimo táctil de 44 px también para los campos (M1a, H-40): una sola regla en vez de tocar ~70 campos.
+   * Va por tipo de puntero (ver components/ui/tactil.ts). Las casillas y los radios quedan fuera: se agrandan
+   * con su etiqueta, no con el control.
+   */
+  @media (pointer: coarse) {
+    input:not([type='checkbox'], [type='radio'], [type='range'], [type='hidden']),
+    select {
+      min-height: 2.75rem;
+    }
   }
 }

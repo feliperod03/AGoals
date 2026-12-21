@@ -1,3 +1,4 @@
+import { TACTIL } from '@/components/ui/tactil'
 import { cn } from '@/lib/utils'
 import { HORIZONTES, type Horizonte } from './useRecomendacion'
 
@@ -15,7 +16,7 @@ const FOCO = 'focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline
 export function HorizonteFuturas({ horizonte, alEncender, alElegir, deshabilitado }: Props) {
   return (
     <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-      <label htmlFor="incluir-futuras" className="inline-flex items-center gap-2 text-sm max-sm:min-h-11">
+      <label htmlFor="incluir-futuras" className={cn('inline-flex items-center gap-2 text-sm', TACTIL)}>
         <input
           id="incluir-futuras"
           type="checkbox"
@@ -33,7 +34,7 @@ export function HorizonteFuturas({ horizonte, alEncender, alElegir, deshabilitad
           value={horizonte}
           disabled={deshabilitado}
           onChange={(e) => alElegir(Number(e.target.value) as Horizonte)}
-          className={cn('h-10 rounded-xl border border-input bg-background px-3 text-sm text-tx max-sm:h-11', FOCO)}
+          className={cn('h-10 rounded-xl border border-input bg-background px-3 text-sm text-tx', FOCO)}
         >
           {HORIZONTES.map((n) => (
             <option key={n} value={n}>

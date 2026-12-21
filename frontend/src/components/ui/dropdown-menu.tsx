@@ -3,6 +3,7 @@ import * as React from 'react'
 
 import { cn } from '@/lib/utils'
 import { recordarDisparador } from './retornoFoco'
+import { TACTIL } from './tactil'
 
 // Menú desplegable al estilo shadcn sobre Radix: Radix se ocupa del teclado (flechas, Home/End,
 // Escape), del foco (vuelve al botón al cerrar) y de los roles ARIA (menu / menuitem).
@@ -61,6 +62,7 @@ function DropdownMenuItem({ className, onSelect, ...props }: React.ComponentProp
     <DropdownMenuPrimitive.Item
       className={cn(
         'flex cursor-default items-center gap-2 rounded-lg px-3 py-2 text-sm outline-none select-none data-[disabled]:pointer-events-none data-[disabled]:opacity-50 data-[highlighted]:bg-muted [&_svg]:size-4 [&_svg]:shrink-0',
+        TACTIL,
         className,
       )}
       onSelect={(e) => {

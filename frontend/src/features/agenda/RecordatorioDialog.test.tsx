@@ -70,7 +70,7 @@ describe('Recordatorio: objetivos táctiles (H5)', () => {
   it('«Crear recordatorio» llega a 44 px en móvil', async () => {
     renderizar(deTarea())
     const d = await dialogoTarea()
-    expect(await within(d).findByRole('button', { name: 'Crear recordatorio' })).toHaveClass('max-sm:h-11')
+    expect(await within(d).findByRole('button', { name: 'Crear recordatorio' })).toHaveClass('pointer-coarse:min-h-11')
   })
 })
 

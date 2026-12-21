@@ -477,7 +477,7 @@ function Formulario({ evento, iniciales, acciones, consulta }: FormularioProps &
               <p className="text-xs text-tx">
                 No se pudo comprobar el recordatorio de este evento. Marca o desmarca la casilla para elegir qué pasa con los recordatorios de los siguientes.
               </p>
-              <Button type="button" variant="secondary" className="max-sm:h-11" onClick={consulta.reintentar} disabled={bloqueado}>
+              <Button type="button" variant="secondary" onClick={consulta.reintentar} disabled={bloqueado}>
                 Reintentar
               </Button>
             </div>
@@ -520,7 +520,7 @@ function Formulario({ evento, iniciales, acciones, consulta }: FormularioProps &
         <Button
           type="button"
           variant="secondary"
-          className="max-w-full max-sm:h-11 max-sm:w-full sm:self-start"
+          className="max-w-full max-sm:w-full sm:self-start"
           title={etiquetaRecordatorio(consulta)}
           onClick={() => acciones.pedirRecordatorio(evento)}
           disabled={bloqueado}

@@ -1,6 +1,8 @@
 import { Ellipsis } from 'lucide-react'
 
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
+import { TACTIL_CUADRADO } from '@/components/ui/tactil'
+import { cn } from '@/lib/utils'
 import type { ItemJerarquico } from './tipos'
 import type { AccionesJerarquia } from './useAccionesJerarquia'
 
@@ -11,7 +13,7 @@ export function MenuAccionesItem<T extends ItemJerarquico>({ item, acciones }: {
       <DropdownMenuTrigger
         aria-label={`Acciones de «${item.nombre}»`}
         disabled={acciones.pendiente}
-        className="inline-flex size-9 shrink-0 items-center justify-center rounded-full text-mut hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:opacity-60"
+        className={cn('inline-flex size-9 shrink-0 items-center justify-center rounded-full text-mut hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:opacity-60', TACTIL_CUADRADO)}
       >
         <Ellipsis className="size-5" aria-hidden="true" />
       </DropdownMenuTrigger>

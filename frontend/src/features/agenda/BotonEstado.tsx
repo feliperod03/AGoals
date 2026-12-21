@@ -1,4 +1,5 @@
 import { cn } from '@/lib/utils'
+import { TACTIL_CUADRADO } from '@/components/ui/tactil'
 import type { Tarea } from '@/types/tarea'
 import { EstadoIcono } from './EstadoIcono'
 import type { Acciones } from './useAccionesTarea'
@@ -21,7 +22,7 @@ export function BotonEstado({ tarea, acciones }: { tarea: Tarea; acciones: Accio
       aria-label={etiqueta}
       disabled={cancelada || acciones.pendiente}
       onClick={() => acciones.ejecutar(hecha ? 'reabrir' : 'hecha', tarea)}
-      className={cn('inline-flex size-9 shrink-0 items-center justify-center rounded-full hover:bg-muted disabled:pointer-events-none disabled:opacity-60', FOCO)}
+      className={cn('inline-flex size-9 shrink-0 items-center justify-center rounded-full hover:bg-muted disabled:pointer-events-none disabled:opacity-60', TACTIL_CUADRADO, FOCO)}
     >
       <EstadoIcono estado={tarea.estado} />
     </button>
