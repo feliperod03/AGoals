@@ -57,8 +57,8 @@ Cada rebanada termina con tests pasando, revisión del diff y un commit.
    - **Lista de Felipe** (21/12; solo frontend, sin desplegar backend antes del viaje):
      - **T1 Tareas puntuales** (hecha, `dd01c52`, 21/12): una tarea con hora de inicio y sin fin se dibuja como marca (línea y píldora) en Hoy y en la semana, no como bloque de 30 min. 1881 tests de frontend.
      - **I1a Idea como hoja, tanda A** (hecha, `d832e38`, 21/12): pantalla `/ideas/:id` con título, estado, vínculo y fecha arriba y la descripción como bloc de notas con guardado automático, borrador local y aviso si la idea cambió en otro dispositivo; lista compacta con dos renglones de adelanto y filtros en la URL. 2029 tests de frontend.
-     - ← **I1b Idea como hoja, tanda B**: «Nueva idea» abre la hoja vacía, atajo «Nueva idea» del ícono, retiro de `IdeaDialog` y comprobación del servidor cuando la hoja quedó quieta en el PC.
-     - **C1 Deslizar en el calendario** (mes y semana) e **I2 Vincular ideas** desde el detalle de proyectos y objetivos.
+     - **I1b Idea como hoja, tanda B** (hecha, `7d88725`, 21/12): «Nueva idea» abre la hoja vacía y se crea sola al tener título, atajo «Nueva idea» del ícono, sin `IdeaDialog`, y una hoja quieta vuelve a mirar el servidor antes de guardar. 2039 tests de frontend.
+     - ← **C1 Deslizar en el calendario** (mes y semana) e **I2 Vincular ideas** desde el detalle de proyectos y objetivos.
      - Jueves 24/12: solo pruebas y arreglos. Descartado por ahora: widgets de Android (exigen una app nativa). M4a pasa a después del viaje.
    - Después: M4 lectura sin conexión y M5 escritura sin conexión con sincronización y conflictos (cada una con su conversación de diseño); avisos con la app cerrada (M3), a decidir.
 15. **Cercanos, versión liviana** (recortada el 18/12; solo si alguno quiere usarla, con cuenta en el mismo despliegue): script para crear usuarios más V5 con el índice sobre `lower(email)`, zonas horarias si alguien de Colombia la usa y respaldo automático.

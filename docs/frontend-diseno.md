@@ -1,6 +1,6 @@
 # AGoals: decisiones de diseño del frontend (rebanadas 8 y 9)
 
-> Fijadas el 7/11/2026; actualizadas el 21/12/2026 (hecho hasta 5c, 8.3c y los Pulidos 2 y 3; eventos recurrentes completos; login completo (backend L1a `6a2ec6e`, L1b `56fb197`, L2 `57c33da`; frontend F1 `2147306`); fase 0 del despliegue cerrada: P0, D1 `a7cb6d5`, D2 `eeb1053`, D3 `dd81ce5` (en `agoals.vercel.app`) y D4 `617a541` (`docs/despliegue.md`); fase 1: M1a `43e1c9b` (navegación móvil y 44 px), M2 `7c2ec58` (PWA) y M1b `ad67653` (pulido móvil); lista de Felipe: T1 `dd01c52` (tareas puntuales) e I1a `d832e38` (idea como hoja, tanda A); ver el orden de rebanadas). Complementa a `agoals-brief.md`; si se contradicen, avisar.
+> Fijadas el 7/11/2026; actualizadas el 21/12/2026 (hecho hasta 5c, 8.3c y los Pulidos 2 y 3; eventos recurrentes completos; login completo (backend L1a `6a2ec6e`, L1b `56fb197`, L2 `57c33da`; frontend F1 `2147306`); fase 0 del despliegue cerrada: P0, D1 `a7cb6d5`, D2 `eeb1053`, D3 `dd81ce5` (en `agoals.vercel.app`) y D4 `617a541` (`docs/despliegue.md`); fase 1: M1a `43e1c9b` (navegación móvil y 44 px), M2 `7c2ec58` (PWA) y M1b `ad67653` (pulido móvil); lista de Felipe: T1 `dd01c52` (tareas puntuales) e I1 (idea como hoja: `d832e38`, `7d88725`); ver el orden de rebanadas). Complementa a `agoals-brief.md`; si se contradicen, avisar.
 
 ## Stack
 - Vite + React + **TypeScript (strict)**.
@@ -71,7 +71,7 @@ Inventario de **todas** las tareas, sin cambios de backend (`GET /api/tareas`; f
 ## Aviso flotante y color-scheme (P1a; commit `1642c9a`)
 - `components/Aviso.tsx` reemplaza el texto plano de Hoy y Cofre: burbuja abajo a la derecha (abajo y centrada en pantallas angostas) con entrada y salida cortas (`motion-safe:`), se cierra sola (6 s, salida de 200 ms por temporizador, no por `transitionend`), con "×", y se pausa con el mouse o el foco. Un aviso nuevo reemplaza al anterior.
 - La región `role="status"` es única por página y siempre está en el DOM; los diálogos conservan la suya (Radix deja la página con `aria-hidden`). Queda sobre el overlay (`z-[60]`); el "×" frena `pointerdown` para no cerrar el diálogo modal.
-- `color-scheme: light` en `:root` y `dark` en `.dark` (`index.css`): íconos de fecha y hora, scroll y desplegables nativos se ven bien en modo oscuro.
+- `color-scheme` claro/oscuro en `index.css` para los controles nativos.
 
 ## Proyectos y objetivos (8.4a `a388d07`; 8.4a2 `0655bf0`; 8.4a3 `9fd2703`)
 Páginas `/proyectos`, `/proyectos/:id`, `/objetivos` y `/objetivos/:id`. Comparten `features/jerarquia/` (config por tipo `CONFIG_PROYECTO`/`CONFIG_OBJETIVO`, tipo estructural `ItemJerarquico`); `proyectos/` y `objetivos/` solo tienen los envoltorios y lo propio de cada uno. Sin cambios de backend ni dependencias.
@@ -86,16 +86,15 @@ Páginas `/proyectos`, `/proyectos/:id`, `/objetivos` y `/objetivos/:id`. Compar
 Solo frontend, sin dependencias nuevas. Contrato (sin cambios): `PUT /api/proyectos/{id}/tareas/{tareaId}` y `PUT /api/objetivos/{id}/tareas/{tareaId}` (sin cuerpo, 200 con la `Tarea`) **reemplazan sin avisar** el vínculo anterior de ese tipo y no validan estados; los `DELETE` dan 204 (404 si falta el proyecto/objetivo o la tarea; 400 si la tarea no pertenece). Proyecto y objetivo son vínculos independientes. El PUT de edición de la tarea nunca manda `proyectoId`/`objetivoId` (un test lo fija).
 - **`useVincularTarea`** (`jerarquia/`): una mutación por instancia con guard `useRef`; éxito invalida `['agenda']` y `['tareas']`; 400/404 refrescan (y en 404 la lista de su tipo) y el buscador sigue abierto con el mensaje.
 - **`VincularTareaDialog`** («Proyecto y objetivo de «X»»): dos campos independientes (Cambiar / Quitar), cada cambio inmediato, un solo buscador abierto. Si la lista de su tipo carga o falla, el campo queda deshabilitado: nunca PUT/DELETE a ciegas. Listas de `useProyectos()`/`useObjetivos()` (`useListasVinculo.ts`); candidatos: abiertos más el vigente.
-- **Entradas:** ítem «Proyecto y objetivo…» del `MenuAcciones` (Hoy y Cofre); botón en `TareaDialog` (abre ENCIMA; única vía para las tareas de la planificación por horas); y `TareasLigadas` en el detalle: «Quitar» por tarea y «Vincular una existente» (solo con el proyecto/objetivo abierto; si tiene otro, «se moverá»). Estado en `useAccionesTarea` (`pedirVinculo`, `vinculo`), montado una vez en `DialogosAcciones`.
+- **Entradas:** ítem «Proyecto y objetivo…» del `MenuAcciones`; botón en `TareaDialog` (abre ENCIMA; única vía para las tareas planificadas); y `TareasLigadas` en el detalle: «Quitar» y «Vincular una existente» (solo con el proyecto/objetivo abierto). Estado en `useAccionesTarea`, montado una vez en `DialogosAcciones`.
 - **Regla de capas:** `agenda/` importa de `jerarquia/` (`DialogosAcciones` → `VincularTareaDialog`) y `jerarquia/` ya importaba de `agenda/`. No hay ciclo mientras ningún archivo de `jerarquia/` importe `useAccionesTarea`, `DialogosAcciones`, `MenuAcciones` ni `TareaDialog`.
 
 ## Ideas (8.4c; commit `3548350`)
 Página `/ideas`. Solo frontend, sin dependencias nuevas. Contrato (sin cambios): el PUT **reemplaza todo** (título, descripción, vínculo y conclusión) y no cambia el estado; `concluir` acepta `{conclusion}` opcional (vacío o ausente conserva la anterior; ya concluida = 409); `reabrir` es idempotente y conserva la conclusión; proyecto y objetivo a la vez = 400; borrar = 204 directo.
 - **Datos:** `GET /api/ideas` completo, clave `['ideas']` (`useIdeas`); filtro y orden en el cliente, sin persistir (los filtros del backend no se usan). Los nombres del vínculo salen de `['proyectos']` y `['objetivos']` (con la lista sin cargar, «n.º N»).
 - **Filtros (AND; en la URL desde I1a):** estado (Planteadas por defecto / Concluidas / Todas), vínculo (Todas / Sueltas / De un proyecto / De un objetivo, cualquiera o uno concreto; entran los cerrados) y búsqueda sin tildes en título y descripción. **Orden:** más recientes primero; una concluida, por `fechaCierre`; desempate por id descendente.
-- **Fila:** compacta desde I1a (ver «Idea como hoja»).
-- **`IdeaDialog`** (desde I1a solo crea; se retira en I1b): el vínculo vive como UN par `{tipo, id}`: imposible mandar proyecto y objetivo a la vez; si la lista del tipo carga o falla, nunca un vínculo a ciegas. **La conclusión solo se edita si la idea ya tiene una o está concluida.** `ConcluirIdeaDialog` (sin texto no se manda cuerpo), reabrir directo con aviso y `BorrarIdeaDialog`.
-- **`useAccionesIdeas`:** un guard `useRef` liberado en `onSettled`; toda mutación invalida `['ideas']`; 404/409 la refrescan y un 400 al guardar, además, proyectos y objetivos. `invalidarTrasBorrado` también invalida `['ideas']` (clave literal, para que `jerarquia/` no importe de `ideas/`).
+- **Diálogos:** `IdeaDialog` se retiró en I1b (crear y editar es la hoja). «Ligada a» (`CampoVinculoIdea`) guarda el vínculo como UN par `{tipo, id}`: imposible mandar proyecto y objetivo a la vez; con la lista cargando o fallida, nunca a ciegas. La conclusión solo se edita si la idea ya tiene una o está concluida. `ConcluirIdeaDialog` (sin texto no se manda cuerpo) y `BorrarIdeaDialog`.
+- **`useAccionesIdeas`** (concluir, reabrir y borrar desde la lista): un guard `useRef` liberado en `onSettled`; toda mutación invalida `['ideas']` y 404/409 la refrescan. `invalidarTrasBorrado` también la invalida (clave literal, para que `jerarquia/` no importe de `ideas/`).
 - **Capas:** `ideas/` importa de `jerarquia/`, `agenda/` y `cofre/estilos`; ninguno de ellos importa de `ideas/`.
 
 ## Ideas ligadas en el detalle (8.4d; commit `8c447ca`)
@@ -137,7 +136,7 @@ Solo frontend, sin dependencias nuevas ni backend. Mismo `/calendario`. `distrib
 - **URL:** el mes sigue igual (`?mes=&dia=`); la semana es `?vista=semana&dia=YYYY-MM-DD` (`dia` inválido o ausente = hoy; `vista` desconocida = mes). El selector «Mes | Semana» hace push y lleva el día elegido en los dos sentidos; ‹ ›, «Hoy» y el teclado que sale de la semana hacen push, mover el día dentro hace replace. «Hoy» hace replace si la URL no cambia (`mismaBusqueda`).
 - **Datos:** un solo `useEventosEnRango` con el rango de la vista y el `elementosPorDia` de 9a. `repartirDia`: a la franja «Sin hora» van las tareas sin hora y los eventos de 24 h o más; el resto, a la línea de tiempo, cortado en la medianoche. Un tramo 00:00–24:00 de un día se lee «Todo el día».
 - **Grilla (≥ 560 px):** eje de 56 px; encabezado `sticky`; franja «Sin hora» de alto común; rango = unión de la semana (08–21 o más, `PX_POR_HORA_SEMANA` = 48); línea de ahora solo en hoy; bloques con container query. Evento = rectángulo (recto donde lo corta la medianoche), tarea = píldora.
-- **Accesibilidad:** cada día es un `role="group"` (no `grid`) con `etiquetaDia`; solo los 7 encabezados son controles, con roving tabindex (← →, Inicio/Fin, RePág/AvPág). Desde 9c los bloques de evento son botones. Sin panel de detalle en la semana.
+- **Accesibilidad:** cada día es un `role="group"` con `etiquetaDia`; los 7 encabezados son controles con roving tabindex. Desde 9c los bloques de evento son botones. Sin panel de detalle en la semana.
 - **< 560 px:** `ListaSemana` (7 secciones con `FilaDetalle` de 9a). Las dos variantes están en el DOM y una se oculta por container query (los tests usan `within`).
 
 ## Eventos: crear, editar y borrar (9c; commit `ffa1562`)
@@ -151,7 +150,7 @@ Solo frontend, sin dependencias ni backend. Carpeta `features/eventos/` (`formul
 
 ## Recordatorios de evento (9d; commit `1da4b2e`)
 - Reusa `RecordatorioDialog` (8.5b) con el destino `{ tipo: 'evento', evento }` (el evento GUARDADO). Única entrada: «Recordatorio…» en `EventoDialog`, solo en edición, abierto ENCIMA (lo escrito se conserva); la etiqueta muestra el aviso existente («Recordatorio: <fecha>»). 40 px (44 en móvil).
-- `ContenidoTarea` y `ContenidoEvento` envuelven a `ContenidoConsultado` (`ConsultaRecordatorio` es el tipo común de los dos hooks). Estado en `useAccionesEvento`, montaje en `DialogosEvento`, foco de vuelta a `disparadorRecordatorio`.
+- `ContenidoTarea` y `ContenidoEvento` envuelven a `ContenidoConsultado`; estado en `useAccionesEvento`, foco de vuelta a `disparadorRecordatorio`.
 - **Hora por defecto** (`valorInicialEvento`): `MINUTOS_AVISO_EVENTO` = 60 min antes; de días completos, su primer día a las 09:00.
 - **Capas:** `eventos/` importa de `agenda/`; nunca al revés.
 
@@ -170,7 +169,7 @@ Solo frontend, sin dependencias.
 ## Pulido 3: revisión de usabilidad y sus arreglos (p2d `69d5fcf`; p3a `646228b`; p3b `0bd4cf1`; p3c `df3310c`)
 Solo frontend, sin dependencias, backend ni migraciones. Informes en `.playwright-mcp/informe-p3a|p3b|p3c.md`.
 - **Revisión (15/11):** `docs/casos-de-uso.md` (20 casos, C01–C20; datos `ZZ-uso`), recorridos con Playwright: 42 hallazgos (H-01…H-42; 0 altos, 11 medios) en `.playwright-mcp/hallazgos-uso.md`.
-- **p3a:** H-02, H-05 a H-09 y H-13: avisos «para hoy / para mañana», aviso del recordatorio conservado, hora por defecto 09:00 pasada → próxima hora entera, «Marcar como cancelada». `ui/focoRespaldo.ts` (`enfocarRespaldo`) lleva el foco al `<h1 data-foco-respaldo tabIndex=-1>` cuando se pierde.
+- **p3a:** H-02, H-05 a H-09 y H-13 (avisos y hora por defecto). `ui/focoRespaldo.ts` (`enfocarRespaldo`) lleva el foco al `<h1 data-foco-respaldo tabIndex=-1>` cuando se pierde.
 - **p3b (15 hallazgos de foco y texto):** `focoRespaldo.ts` suma `vecinoDe` y `enfocarDespues` (reintenta ~0,5 s; si no, cae al `h1`); el foco se mueve en el `onSuccess`, nunca ante un error.
 - **p3c (4 hallazgos):** H-30 la semana abre en la zona útil (`minutoInicialSemana`); H-36 banner de vencidos `sticky top-0 z-30` con scroll y `--alto-vencidos` en `<html>`; H-34 cambio de mes al guardar un evento fuera del mes; H-31 `title` y `text-ellipsis`.
 - **Se mantienen por decisión:** subtarea sin fecha va al Cofre (H-10); «Subtarea de» solo si la madre queda fuera de la lista (H-11); búsqueda y accesos rápidos sin chips (H-12).
@@ -206,7 +205,7 @@ Sobre el backend L1a/L1b/L2 (contrato en el brief y `CLAUDE.md`). Sin dependenci
 Solo frontend, sin dependencias. 1804 tests (111 archivos). Resuelve H-39 y, en lo central, H-40.
 - **Navegación:** debajo de `md`, el mismo `<nav aria-label="Secciones">` pasa a ser una barra inferior fija (`grid-cols-6`, ícono + etiqueta, `z-40`, alto `--alto-nav-movil` + `env(safe-area-inset-bottom)`). El encabezado móvil es una fila (AGoals · Tema · Salir) y el nombre de usuario queda oculto (solo `title`). `main` y el `Aviso` reservan el alto de la barra; `index.html` lleva `viewport-fit=cover`.
 - **44 px por tipo de puntero, no por ancho:** `components/ui/tactil.ts` (`TACTIL` = `pointer-coarse:min-h-11`; `TACTIL_CUADRADO` suma `min-w-11`) en `Button`, `DropdownMenuItem`, la X de `dialog.tsx` y los controles hechos a mano; `chip.ts` (`claseChip`); regla `@media (pointer: coarse)` en `index.css` para `input` y `select`. Con mouse no cambia nada.
-- **Pendientes:** bloques cortos de Hoy y celdas del calendario (alto por duración), zona segura real; `chip.ts` repite la constante de foco (tercera copia). Las casillas, H-41 y H-42/H-29 se hicieron en M1b.
+- **Pendientes:** bloques cortos de Hoy y celdas del calendario, zona segura real; `chip.ts` repite la constante de foco (tercera copia).
 
 ## PWA instalable (M2; commit `7c2ec58`)
 Solo frontend; `vite-plugin-pwa` 2.0.0 (desarrollo, aprobada el 20/12). Instalada en el Android de Felipe el 21/12.
@@ -219,7 +218,7 @@ Solo frontend; `vite-plugin-pwa` 2.0.0 (desarrollo, aprobada el 20/12). Instalad
 Solo frontend, sin dependencias. 1841 tests (115 archivos). Probado en el Android de Felipe el 21/12.
 - **`DialogFooter`** (`dialog.tsx`, `data-slot="dialog-footer"`): pie `sticky` con `bg-card` y `bottom`/márgenes negativos iguales al relleno (sticky mide desde el contenido) en 14 diálogos; `pieComun.test.tsx` lo exige; `DialogContent` con `scroll-pb-24` (H-41).
 - **Teclado:** `interactive-widget=resizes-content` en el meta viewport (revertir = quitar esa parte) y la barra inferior (`data-nav-movil`) oculta por CSS con un campo de texto enfocado (< md y táctil). **H-42/H-29:** la barra tapaba el panel; «Detalle del día» lleva `scroll-margin-bottom`.
-- Fila de Ideas en otro orden; casillas a 44 px en táctil (faltan las de eventos).
+- Casillas a 44 px en táctil (faltan las de eventos).
 
 ## Tareas puntuales (T1; commit `dd01c52`)
 Solo frontend, sin dependencias. 1881 tests (115 archivos). Una tarea con `horaInicio` y sin `horaFin` ES puntual: sin campo nuevo (el backend ya lo aceptaba).
@@ -227,22 +226,23 @@ Solo frontend, sin dependencias. 1881 tests (115 archivos). Una tarea con `horaI
 - **Dibujo (`agenda/MarcaPuntual.tsx`):** línea discontinua a lo ancho, detrás de los bloques, más punto hueco y píldora (hora, estado, prioridad, título); se distingue de «ahora». En Hoy es un botón (44 px en táctil) que abre la edición; en la semana no es control, como las demás tareas ahí. «17:00» y «a las 17:00» en `calendario.ts`. `TareaDialog`: nota «Sin hora de fin: queda como un momento puntual.» (`Campo` suma `ayuda`); `textosTarea.ts` comparte los textos de estado y prioridad.
 - **Límites:** la línea es tenue en oscuro; «ahora» pasa por delante de una puntual que coincide; en columnas angostas de la semana solo se ve la hora.
 
-## Idea como hoja, tanda A (I1a; commit `d832e38`)
-Solo frontend, sin dependencias. 2029 tests (125 archivos). Ruta `/ideas/:id`: título editable, estado, vínculo y fecha, «⋯» (Ligada a, Concluir/Reabrir, Borrar), descripción como bloc de notas sin recortar y conclusión debajo. En el celular ocupa toda la pantalla (CSS con `[data-hoja-idea]`; el banner de vencidos sigue arriba).
+## Idea como hoja (I1a `d832e38`; I1b `7d88725`)
+Solo frontend, sin dependencias. 2039 tests (125 archivos). Ruta `/ideas/:id`: título editable, estado, vínculo y fecha, «⋯» (Ligada a, Concluir/Reabrir, Borrar), descripción como bloc de notas sin recortar y conclusión debajo. En el celular ocupa toda la pantalla (CSS con `[data-hoja-idea]`; el banner de vencidos sigue arriba).
 - **`ideas/autoguardado.ts` (sin React):** un controlador por usuario e idea en un registro que sobrevive al desmontaje. PUT ~1 s tras la última tecla, siempre con los cinco campos, uno en vuelo; ninguna respuesta pisa lo escrito. Título vacío: se conserva el último válido. 404: «Guardarla como idea nueva».
-- **Ningún PUT sin GET fresco** al abrir, tras un fallo de red o 5xx y al volver a primer plano (`requiereGet`). `fusion.ts` compara por campo ancestro, local y servidor: si el MISMO campo cambió en los dos lados, `ConflictoBorrador` muestra ambas versiones y elige la persona. El último cuerpo sin confirmar se recuerda para no ver un conflicto falso.
+- **Ningún PUT sin GET fresco** al abrir, tras un fallo de red o 5xx, al volver a primer plano o la conexión, y al escribir en una hoja limpia con más de 30 s sin respuesta del servidor (`requiereGet`, `REVALIDAR_TRAS_MS`). `fusion.ts` compara por campo ancestro, local y servidor: si el MISMO campo cambió en los dos lados, `ConflictoBorrador` muestra ambas versiones y elige la persona. El último cuerpo sin confirmar se recuerda para no ver un conflicto falso.
 - **`borrador.ts`:** copia en `localStorage['agoals:idea-borrador:<usuario>:<id>']` hasta que el servidor confirma ese texto; la fila de la lista dice «Sin guardar».
 - **Salidas:** `lib/antesDeSalir.ts` (lo esperan «Salir» y «Actualizar», máx. 5 s), `visibilitychange`, `pagehide`, `online` y `beforeunload` solo con cambios. Con `BrowserRouter` no hay `useBlocker` ni `ScrollRestoration`.
 - **Caché:** `setQueryData(['ideas'])` con cada respuesta; solo si la hoja ya se cerró se cancela e invalida una vez. Las acciones de la lista pasan por el controlador vivo, si lo hay.
 - **Lista:** fila compacta enlazada (dos renglones de adelanto, sin conclusión), filtros y búsqueda en la URL con `replace` (`filtrosUrl.ts`; H-26), y scroll y foco al volver con Atrás.
-- **Límites:** sin fecha de modificación en el backend no se sabe qué versión es más nueva; una hoja que queda visible en el PC no vuelve a mirar el servidor antes de seguir guardando (se corrige en I1b); con ~180 KB de texto cada tecla tarda ~0,6 s.
+- **Idea nueva (I1b):** `/ideas/nueva` es la misma hoja con un controlador sin id: UN solo POST en cuanto hay título; al salir con texto y sin título, el título es la primera línea (`tituloDerivado`); vacía, nada. Al crearse, `navigate(replace)` a `/ideas/<id>` sin desmontar (la `key` viaja en `state.hojaDe`: foco y teclado quedan); si ya se salió, termina en segundo plano. El borrador es `nueva-<token>`; solo se ofrece («Seguir con ella» / «Descartarla») si no tiene un controlador vivo (`nuevaIdea.ts`), nunca se envía solo. Atajo «Nueva idea» en `manifest.shortcuts`.
+- **Límites:** sin fecha de modificación en el backend no se sabe qué versión es más nueva; si se pierde la respuesta del POST la idea puede duplicarse; con ~180 KB de texto cada tecla tarda ~0,6 s.
 
 ## Orden de rebanadas
 - Hechas (con su commit): 8.0 `07c1c25`; 8.1 `e9ba44d`; 8.2a `58d3df1`; 8.2b `fadac2b`; 8.3 `f2d0052`; 8.2c `2a78695`; refactor previo al cofre `1e3256f`; 8.3b Cofre `a33fcce`; 8.2d `ceab9d9`; 5d (backend) `dc6c3c1`; 8.2e `be0913b`; 8.2f `f195a8b`; 8.2g `c6afad8`; Pulido 1 (P1a `1642c9a`, P1b `4ff8cc8`); 8.4a `a388d07`; 8.4a2 `0655bf0`; 5e (backend) `f17aa98` (semántica en el brief); 5f (backend) `43ecec5`; 8.4a3 `9fd2703`; 8.4b `0417230`; 8.4c `3548350`; 8.4d `8c447ca`; 8.5a `76719fd`; 8.5b `2780858`; 8.5c `e7aa911`; 9a `26c36bd`; 9b `7f10dce`; 9c `ffa1562`; 9d `1da4b2e`; 9e `d949a6b` (con ella queda completa la fase 9); 5c (backend) + 8.3c `c3ff1dc` y `7a3dd9e`.
 - Pulido 2: 2a `eed9465`; 2b `fea13c6`, `6666020`; 2c `c56d5ad`, `f9ec6bc`.
 - Pulido 3 Revisión de usabilidad: hecha (p2d `69d5fcf`, p3a `646228b`, p3b `0bd4cf1`, p3c `df3310c`). 1534 tests de frontend (97 archivos).
 - Eventos recurrentes (completos): backend `5417722` (845 tests de backend); frontend A `f5a79cb` y B `3e5749a` (1704 tests de frontend, 102 archivos).
-- Login y multiusuario (17/11; detalle en el brief y `CLAUDE.md`): completo: backend L1a `6a2ec6e`, L1b `56fb197`, L2 `57c33da`; frontend F1 `2147306` (1791 tests, 109 archivos). Despliegue (plan en `claude/plan-despliegue.md`): P0 hecha (20/12), D1 backend listo para producción `a7cb6d5`, D2 backend en Cloud Run `eeb1053` y D3 frontend en Vercel `dd81ce5` y D4 cierre `617a541` (`docs/despliegue.md`); fase 1 adelantada (el viaje de Felipe es la prueba en el teléfono): M1a navegación móvil `43e1c9b`, M2 PWA `7c2ec58` y M1b pulido móvil `ad67653`; lista de Felipe (21/12): T1 tareas puntuales `dd01c52` e I1a idea como hoja `d832e38`; siguen ← I1b (hoja nueva, atajo del ícono y retiro de `IdeaDialog`), C1 deslizar en el calendario e I2 vincular ideas desde proyecto/objetivo (decisiones en el brief; el jueves 24/12 solo arreglos), luego offline (M4 lectura, M5 escritura) y la beta con cercanos.
+- Login y multiusuario (17/11; detalle en el brief y `CLAUDE.md`): completo: backend L1a `6a2ec6e`, L1b `56fb197`, L2 `57c33da`; frontend F1 `2147306` (1791 tests, 109 archivos). Despliegue (plan en `claude/plan-despliegue.md`): P0 hecha (20/12), D1 backend listo para producción `a7cb6d5`, D2 backend en Cloud Run `eeb1053` y D3 frontend en Vercel `dd81ce5` y D4 cierre `617a541` (`docs/despliegue.md`); fase 1 adelantada (el viaje de Felipe es la prueba en el teléfono): M1a navegación móvil `43e1c9b`, M2 PWA `7c2ec58` y M1b pulido móvil `ad67653`; lista de Felipe (21/12): T1 tareas puntuales `dd01c52` e I1 idea como hoja `d832e38` y `7d88725`; siguen ← C1 deslizar en el calendario e I2 vincular ideas desde proyecto/objetivo (decisiones en el brief; el jueves 24/12 solo arreglos), luego offline (M4 lectura, M5 escritura) y la beta con cercanos.
 - Opcional: 9f Vista de día (ver «Pulido 2»).
 
 Sesiones con Sonnet; `/clear` entre rebanadas. Escritorio primero, móvil después (layout responsive desde el inicio, PWA más adelante).
