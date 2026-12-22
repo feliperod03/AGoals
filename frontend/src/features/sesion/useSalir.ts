@@ -2,6 +2,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from 'react-router-dom'
 
 import { logout } from '@/api/auth'
+import { ejecutarAntesDeSalir } from '@/lib/antesDeSalir'
 import { cerrarSesionLocal, marcarSalidaVoluntaria } from './limpiar'
 
 /**
@@ -13,7 +14,11 @@ export function useSalir() {
   const navigate = useNavigate()
 
   return useMutation({
-    mutationFn: logout,
+    // Lo que esté por guardarse (la hoja de una idea) termina antes de cerrar la sesión; si no puede, queda en el borrador.
+    mutationFn: async () => {
+      await ejecutarAntesDeSalir()
+      return logout()
+    },
     onSettled: () => {
       marcarSalidaVoluntaria()
       navigate('/login', { replace: true })

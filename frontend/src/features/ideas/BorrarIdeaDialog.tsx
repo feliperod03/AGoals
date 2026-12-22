@@ -3,9 +3,10 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogTitle } f
 import { ErrorDialogo } from '@/features/agenda/ErrorDialogo'
 import type { AccionesIdeas } from './useAccionesIdeas'
 
+export type BorradoIdea = NonNullable<AccionesIdeas['borrado']>
+
 /** Confirmación simple de borrado: una idea no tiene dependientes, así que es un DELETE sin parámetros. */
-export function BorrarIdeaDialog({ acciones }: { acciones: AccionesIdeas }) {
-  const borrado = acciones.borrado
+export function BorrarIdeaDialog({ borrado }: { borrado: BorradoIdea | null }) {
   return (
     <Dialog open={borrado !== null} onOpenChange={(open) => !open && !borrado?.pendiente && borrado?.cancelar()}>
       <DialogContent>

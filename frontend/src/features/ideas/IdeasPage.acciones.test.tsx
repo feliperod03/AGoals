@@ -203,110 +203,7 @@ describe('IdeasPage: crear', () => {
   })
 })
 
-describe('IdeasPage: editar', () => {
-  it('edita una idea suelta y manda los cinco campos', async () => {
-    const { user } = await iniciar()
-    const dialogo = await abrirMenu(user, 'Primera', 'Editar')
-    expect(within(dialogo).getByRole('heading', { name: 'Editar idea' })).toBeInTheDocument()
-    const titulo = within(dialogo).getByLabelText('Título')
-    await user.clear(titulo)
-    await user.type(titulo, 'Primera editada')
-    await user.click(within(dialogo).getByRole('button', { name: 'Guardar' }))
-
-    await waitFor(() => expect(actualizarIdea).toHaveBeenCalledTimes(1))
-    expect(actualizarIdea).toHaveBeenCalledWith(1, { titulo: 'Primera editada', descripcion: null, proyectoId: null, objetivoId: null, conclusion: null })
-    await waitFor(() => expect(aviso()).toHaveTextContent('Idea «Primera editada» guardada'))
-    expect(await screen.findByRole('button', { name: 'Acciones de «Primera editada»' })).toBeInTheDocument()
-  })
-
-  it('REGRESIÓN: una idea reabierta conserva su conclusión y su vínculo en el PUT aunque solo cambie el título', async () => {
-    const { user } = await iniciar()
-    const dialogo = await abrirMenu(user, 'Reabierta', 'Editar')
-    // La conclusión se ve y se puede editar porque la idea ya tiene una.
-    expect(within(dialogo).getByLabelText('Conclusión')).toHaveValue('Salió bien')
-    const titulo = within(dialogo).getByLabelText('Título')
-    await user.clear(titulo)
-    await user.type(titulo, 'Reabierta v2')
-    await user.click(within(dialogo).getByRole('button', { name: 'Guardar' }))
-
-    await waitFor(() => expect(actualizarIdea).toHaveBeenCalledTimes(1))
-    expect(actualizarIdea).toHaveBeenCalledWith(2, { titulo: 'Reabierta v2', descripcion: null, proyectoId: 5, objetivoId: null, conclusion: 'Salió bien' })
-  })
-
-  it('una idea planteada sin conclusión no muestra el campo y manda conclusion null', async () => {
-    const { user } = await iniciar()
-    const dialogo = await abrirMenu(user, 'Primera', 'Editar')
-    expect(within(dialogo).queryByLabelText('Conclusión')).not.toBeInTheDocument()
-    await user.click(within(dialogo).getByRole('button', { name: 'Guardar' }))
-    await waitFor(() => expect(actualizarIdea).toHaveBeenCalledTimes(1))
-    expect(vi.mocked(actualizarIdea).mock.calls[0]?.[1].conclusion).toBeNull()
-  })
-
-  it('una idea concluida permite cambiar o vaciar la conclusión; el PUT no cambia su estado', async () => {
-    const { user } = await iniciar()
-    await verTodas(user)
-    const dialogo = await abrirMenu(user, 'Cerrada', 'Editar')
-    const conclusion = within(dialogo).getByLabelText('Conclusión')
-    expect(conclusion).toHaveValue('Vieja')
-    await user.clear(conclusion)
-    await user.click(within(dialogo).getByRole('button', { name: 'Guardar' }))
-    await waitFor(() => expect(actualizarIdea).toHaveBeenCalledTimes(1))
-    expect(actualizarIdea).toHaveBeenCalledWith(3, { titulo: 'Cerrada', descripcion: null, proyectoId: null, objetivoId: 8, conclusion: null })
-    expect(Object.keys(vi.mocked(actualizarIdea).mock.calls[0]?.[1] ?? {}).sort()).toEqual(['conclusion', 'descripcion', 'objetivoId', 'proyectoId', 'titulo'])
-  })
-
-  it('pasar de un proyecto a un objetivo manda solo el objetivo', async () => {
-    const { user } = await iniciar()
-    const dialogo = await abrirMenu(user, 'Reabierta', 'Editar')
-    expect(within(dialogo).getByTestId('vinculo-actual')).toHaveTextContent('«Casa»')
-    await elegirVinculo(user, dialogo, 'Objetivo', 'Viajes')
-    await user.click(within(dialogo).getByRole('button', { name: 'Guardar' }))
-    await waitFor(() => expect(actualizarIdea).toHaveBeenCalledTimes(1))
-    expect(actualizarIdea).toHaveBeenCalledWith(2, expect.objectContaining({ proyectoId: null, objetivoId: 9, conclusion: 'Salió bien' }))
-  })
-
-  it('soltar el vínculo con «Ninguno» manda los dos en null', async () => {
-    const { user } = await iniciar()
-    const dialogo = await abrirMenu(user, 'Reabierta', 'Editar')
-    await user.click(within(dialogo).getByRole('radio', { name: 'Ninguno' }))
-    await user.click(within(dialogo).getByRole('button', { name: 'Guardar' }))
-    await waitFor(() => expect(actualizarIdea).toHaveBeenCalledTimes(1))
-    expect(actualizarIdea).toHaveBeenCalledWith(2, expect.objectContaining({ proyectoId: null, objetivoId: null }))
-  })
-
-  it('Cancelar cierra sin llamar a la API', async () => {
-    const { user } = await iniciar()
-    const dialogo = await abrirMenu(user, 'Primera', 'Editar')
-    await user.click(within(dialogo).getByRole('button', { name: 'Cancelar' }))
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
-    expect(actualizarIdea).not.toHaveBeenCalled()
-  })
-})
-
 describe('IdeasPage: errores al guardar', () => {
-  it('400 (vínculo inexistente): el diálogo queda abierto con el mensaje y se refrescan las listas', async () => {
-    vi.mocked(actualizarIdea).mockRejectedValue(new ApiError(400, 'El proyecto no existe: 5'))
-    const { user } = await iniciar()
-    const dialogo = await abrirMenu(user, 'Reabierta', 'Editar')
-    const antes = vi.mocked(getProyectos).mock.calls.length
-    await user.click(within(dialogo).getByRole('button', { name: 'Guardar' }))
-    expect(await within(dialogo).findByRole('alert')).toHaveTextContent('El proyecto no existe: 5')
-    expect(screen.getByRole('dialog')).toBeInTheDocument()
-    await waitFor(() => expect(vi.mocked(getProyectos).mock.calls.length).toBeGreaterThan(antes))
-  })
-
-  it('404 (borrada en otra pestaña): mensaje en el diálogo y la lista se refresca', async () => {
-    vi.mocked(actualizarIdea).mockImplementation(async () => {
-      datos = datos.filter((d) => d.id !== 1)
-      throw new ApiError(404, 'No existe la idea 1')
-    })
-    const { user } = await iniciar()
-    const dialogo = await abrirMenu(user, 'Primera', 'Editar')
-    await user.click(within(dialogo).getByRole('button', { name: 'Guardar' }))
-    expect(await within(dialogo).findByRole('alert')).toHaveTextContent('No existe la idea 1')
-    expect(screen.getByRole('dialog')).toBeInTheDocument()
-    await waitFor(() => expect(titulos()).not.toContain('Primera'))
-  })
 
   it('fallo de red: mensaje legible y el diálogo conserva lo escrito', async () => {
     vi.mocked(crearIdea).mockRejectedValue(new ApiError(0, 'No se pudo conectar con el servidor. Revisa que el backend esté en marcha.'))
@@ -353,28 +250,6 @@ describe('IdeasPage: proyectos y objetivos cargando o fallidos', () => {
     expect(within(dialogo).getByRole('radio', { name: 'Proyecto' })).toBeDisabled()
     expect(within(dialogo).getByRole('radio', { name: 'Objetivo' })).toBeDisabled()
     expect(within(dialogo).getByText(/Cargando proyectos…/)).toBeInTheDocument()
-  })
-
-  it('al editar una idea ligada con la lista fallida, el vínculo no se puede tocar y el PUT reenvía el original', async () => {
-    vi.mocked(getProyectos).mockRejectedValue(new ApiError(0, 'sin conexión'))
-    const { user } = await iniciar()
-    const dialogo = await abrirMenu(user, 'Reabierta', 'Editar')
-    await waitFor(() => expect(within(dialogo).getByRole('button', { name: 'Cambiar' })).toBeDisabled())
-    expect(within(dialogo).getByRole('radio', { name: 'Ninguno' })).toBeDisabled()
-    expect(within(dialogo).getByRole('radio', { name: 'Objetivo' })).toBeDisabled()
-    // Sin lista no hay nombre: se rotula con el número.
-    expect(within(dialogo).getByTestId('vinculo-actual')).toHaveTextContent('«n.º 5»')
-    expect(within(dialogo).getByText(/Se conserva el vínculo actual/)).toBeInTheDocument()
-    await user.click(within(dialogo).getByRole('button', { name: 'Guardar' }))
-    await waitFor(() => expect(actualizarIdea).toHaveBeenCalledTimes(1))
-    expect(actualizarIdea).toHaveBeenCalledWith(2, expect.objectContaining({ proyectoId: 5, objetivoId: null }))
-  })
-
-  it('al editar una idea ligada mientras la lista carga, «Cambiar» está deshabilitado', async () => {
-    vi.mocked(getProyectos).mockImplementation(NUNCA)
-    const { user } = await iniciar()
-    const dialogo = await abrirMenu(user, 'Reabierta', 'Editar')
-    expect(within(dialogo).getByRole('button', { name: 'Cambiar' })).toBeDisabled()
   })
 })
 
@@ -479,7 +354,6 @@ describe('IdeasPage: reabrir', () => {
     await verTodas(user)
     const fila = (await screen.findByText('Cerrada')).closest('li')!
     await waitFor(() => expect(within(fila).getByText('Planteada')).toBeInTheDocument())
-    expect(fila).toHaveTextContent('Conclusión anterior: Vieja')
   })
 
   it('404: el error se ve en la página y la lista se refresca', async () => {
@@ -576,13 +450,6 @@ describe('IdeasPage: borrar', () => {
 })
 
 describe('IdeasPage: foco desde el menú «⋯»', () => {
-  it('al cerrar «Editar» con Escape, el foco vuelve al «⋯» de esa fila', async () => {
-    const { user } = await iniciar()
-    await abrirMenu(user, 'Primera', 'Editar')
-    await user.keyboard('{Escape}')
-    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
-    await waitFor(() => expect(screen.getByRole('button', { name: 'Acciones de «Primera»' })).toHaveFocus())
-  })
 
   it('al cerrar «Concluir» con «Cancelar», el foco vuelve al «⋯» de esa fila', async () => {
     const { user } = await iniciar()
@@ -609,29 +476,10 @@ describe('IdeasPage: avisos y rótulos (H-23, H-24)', () => {
     // Con el filtro «Concluidas» la lista queda vacía: el estado vacío sugiere adónde fue.
     expect(await screen.findByText(/Las que reabras vuelven a «Planteadas»/)).toBeInTheDocument()
   })
-
-  it('una idea planteada con conclusión previa la rotula «Conclusión anterior»; una concluida, «Conclusión»', async () => {
-    const { user } = await iniciar()
-    const reabierta = (await screen.findByText('Reabierta')).closest('li')!
-    expect(reabierta).toHaveTextContent('Conclusión anterior: Salió bien')
-    await verTodas(user)
-    const cerrada = (await screen.findByText('Cerrada')).closest('li')!
-    expect(cerrada).toHaveTextContent('Conclusión: Vieja')
-    expect(cerrada).not.toHaveTextContent('Conclusión anterior')
-  })
 })
 
 describe('IdeasPage: foco tras acciones (H-25)', () => {
   const menu = (t: string) => screen.getByRole('button', { name: `Acciones de «${t}»` })
-
-  it('tras editar, el foco vuelve al «⋯» de la misma fila', async () => {
-    const { user } = await iniciar()
-    const dialogo = await abrirMenu(user, 'Primera', 'Editar')
-    await user.click(within(dialogo).getByRole('button', { name: 'Guardar' }))
-    await waitFor(() => expect(aviso()).toHaveTextContent('Idea «Primera» guardada'))
-    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
-    await waitFor(() => expect(menu('Primera')).toHaveFocus())
-  })
 
   it('tras concluir (la fila sale de «Planteadas»), el foco pasa al «⋯» de la fila siguiente', async () => {
     const { user } = await iniciar()

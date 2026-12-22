@@ -1,13 +1,14 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { render, screen } from '@testing-library/react'
+import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, useLocation } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { logout } from '@/api/auth'
 import { ApiError, get } from '@/api/client'
-import { getIdeas } from '@/api/ideas'
+import { getIdea, getIdeas } from '@/api/ideas'
 import { getRecordatoriosVencidos } from '@/api/recordatorios'
+import { registrarAntesDeSalir } from '@/lib/antesDeSalir'
 import { conSesion, USUARIO_PRUEBA } from '@/test/sesion'
 import type { Usuario } from '@/types/usuario'
 import { App } from './App'
@@ -42,6 +43,7 @@ vi.mock('@/api/objetivos', () => ({
 }))
 vi.mock('@/api/ideas', () => ({
   getIdeas: vi.fn().mockResolvedValue([]),
+  getIdea: vi.fn(),
   crearIdea: vi.fn(),
   actualizarIdea: vi.fn(),
   concluirIdea: vi.fn(),
@@ -143,6 +145,26 @@ describe('App', () => {
     renderizar('/ideas')
     expect(await screen.findByRole('heading', { name: 'Ideas', level: 1 })).toBeInTheDocument()
     expect(await screen.findByText('Aún no tienes ideas.')).toBeInTheDocument()
+  })
+
+  it('la ruta /ideas/:id abre la hoja de esa idea dentro del Layout (con la barra de navegación)', async () => {
+    vi.mocked(getIdea).mockResolvedValue({ id: 7, titulo: 'Una idea', descripcion: 'texto', estado: 'PLANTEADA', conclusion: null, proyectoId: null, objetivoId: null, fechaCreacion: '2026-11-01T10:00:00-03:00', fechaCierre: null })
+    renderizar('/ideas/7')
+    expect(await screen.findByLabelText('Título')).toHaveValue('Una idea')
+    expect(getIdea).toHaveBeenCalledWith(7)
+    expect(screen.getByRole('navigation', { name: 'Secciones' })).toBeInTheDocument()
+    expect(document.querySelector('[data-hoja-idea]')).not.toBeNull()
+  })
+
+  it('/ideas/abc es «no encontrada», con enlace a Ideas', async () => {
+    renderizar('/ideas/abc')
+    expect(await screen.findByRole('heading', { name: 'No encontramos esta idea' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Ir a Ideas' })).toHaveAttribute('href', '/ideas')
+  })
+
+  it('sin sesión, abrir /ideas/7 lleva a /login con la hoja como destino al volver', async () => {
+    renderizar('/ideas/7', null)
+    await waitFor(() => expect(screen.getByTestId('url')).toHaveTextContent('/login?volver=%2Fideas%2F7'))
   })
 
   it('navega a Ideas desde la barra lateral', async () => {
@@ -266,6 +288,21 @@ describe('sesión: Salir', () => {
     expect(queryClient.getQueryData(['sesion'])).toBeNull()
     expect(queryClient.getQueryData(['zz-otro-usuario'])).toBeUndefined()
     expect(queryClient.getQueryData(['ideas'])).toBeUndefined()
+  })
+
+  it('«Salir» espera a lo que esté por guardarse (la hoja de una idea) antes de cerrar la sesión', async () => {
+    const user = userEvent.setup()
+    let terminar!: () => void
+    const baja = registrarAntesDeSalir(() => new Promise<void>((r) => (terminar = r)))
+    renderizar('/ideas')
+    await screen.findByText('Aún no tienes ideas.')
+    await user.click(screen.getByRole('button', { name: 'Salir' }))
+    await new Promise((r) => setTimeout(r, 20))
+    expect(logout).not.toHaveBeenCalled()
+    terminar()
+    expect(await screen.findByRole('heading', { name: 'Entrar', level: 1 })).toBeInTheDocument()
+    expect(logout).toHaveBeenCalledTimes(1)
+    baja()
   })
 
   it('si el logout falla igual limpia y va a /login', async () => {

@@ -6,11 +6,11 @@ import { ErrorDialogo } from '@/features/agenda/ErrorDialogo'
 import { CAMPO } from '@/features/cofre/estilos'
 import type { AccionesIdeas } from './useAccionesIdeas'
 
-type Concluir = NonNullable<AccionesIdeas['concluir']>
+export type ConcluirIdea = NonNullable<AccionesIdeas['concluir']>
+type Concluir = ConcluirIdea
 
 /** Concluir una idea con una conclusión opcional. Vacía conserva la anterior (si la hay). */
-export function ConcluirIdeaDialog({ acciones }: { acciones: AccionesIdeas }) {
-  const concluir = acciones.concluir
+export function ConcluirIdeaDialog({ concluir }: { concluir: ConcluirIdea | null }) {
   return (
     <Dialog open={concluir !== null} onOpenChange={(open) => !open && !concluir?.pendiente && concluir?.cancelar()}>
       <DialogContent>{concluir && <Contenido key={concluir.idea.id} concluir={concluir} />}</DialogContent>

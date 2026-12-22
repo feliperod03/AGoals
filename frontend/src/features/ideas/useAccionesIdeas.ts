@@ -3,15 +3,14 @@ import { useRef, useState } from 'react'
 
 import { ApiError } from '@/api/client'
 import { enfocarDespues, vecinoDe } from '@/components/ui/focoRespaldo'
-import { actualizarIdea, borrarIdea, concluirIdea, crearIdea, reabrirIdea } from '@/api/ideas'
-import { mensajeIdeaBorrada, mensajeIdeaConcluida, mensajeIdeaCreada, mensajeIdeaGuardada, mensajeIdeaReabierta } from '@/lib/fechas'
+import { borrarIdea, concluirIdea, crearIdea, reabrirIdea } from '@/api/ideas'
+import { CLAVE_SESION } from '@/features/sesion/limpiar'
+import type { Usuario } from '@/types/usuario'
+import { controladorVivo, type ResultadoAccion } from './autoguardado'
+import { borrarBorrador } from './borrador'
+import { mensajeIdeaBorrada, mensajeIdeaConcluida, mensajeIdeaCreada, mensajeIdeaReabierta } from '@/lib/fechas'
 import type { Idea, IdeaRequest } from '@/types/idea'
 import { CLAVE_IDEAS } from './useIdeas'
-
-/** `{}` = diálogo para crear; `{ idea }` = para editar. */
-export interface EstadoIdeaDialog {
-  idea?: Idea
-}
 
 /** Un diálogo de confirmación (concluir o borrar) con su error y su mutación en curso. */
 export interface ConfirmacionIdea {
@@ -23,12 +22,11 @@ export interface ConfirmacionIdea {
 }
 
 export interface AccionesIdeas {
-  dialogo: EstadoIdeaDialog | null
+  /** El diálogo de crear está abierto (editar se hace en la hoja, `/ideas/:id`). */
+  dialogo: boolean
   abrirCrear: () => void
-  abrirEditar: (idea: Idea) => void
   cerrarDialogo: () => void
-  /** Crea (sin `idea`) o reemplaza (con `idea`) con el cuerpo completo. */
-  guardar: (request: IdeaRequest, idea?: Idea) => void
+  guardar: (request: IdeaRequest) => void
   errorGuardar: string | null
   guardando: boolean
   concluir: (ConfirmacionIdea & { confirmar: (conclusion: string) => void }) | null
@@ -59,7 +57,17 @@ function enfocarFilaDe(id: number) {
 }
 
 /**
- * Acciones sobre ideas: crear/editar, concluir, reabrir y borrar. Una sola mutación a la vez: el guard es un
+ * Concluir, reabrir y borrar desde la LISTA: si esa idea tiene un controlador de autoguardado vivo (la hoja se cerró
+ * con un PUT en vuelo o con cambios por enviar), la acción pasa por él: espera a lo pendiente y la respuesta pasa a ser
+ * su base, así que un PUT tardío ya no puede borrar la conclusión. Sin controlador, va directo.
+ */
+function resultado<T>(r: ResultadoAccion<T>): T {
+  if (r.ok) return r.valor
+  throw r.error ?? new Error(r.mensaje)
+}
+
+/**
+ * Acciones sobre ideas: crear, concluir, reabrir y borrar. Una sola mutación a la vez: el guard es un
  * `useRef` (no `isPending`, que se actualiza en el siguiente render y dejaría pasar un doble clic) y se libera en
  * `onSettled`, o sea cuando terminó también el refresco posterior. Toda mutación invalida `['ideas']`.
  *
@@ -69,7 +77,11 @@ function enfocarFilaDe(id: number) {
  */
 export function useAccionesIdeas({ alMensaje }: Opciones): AccionesIdeas {
   const queryClient = useQueryClient()
-  const [dialogo, setDialogo] = useState<EstadoIdeaDialog | null>(null)
+  const vivo = (id: number) => {
+    const usuarioId = queryClient.getQueryData<Usuario | null>(CLAVE_SESION)?.id
+    return usuarioId === undefined ? undefined : controladorVivo(usuarioId, id)
+  }
+  const [dialogo, setDialogo] = useState(false)
   const [aConcluir, setAConcluir] = useState<Idea | null>(null)
   const [aBorrar, setABorrar] = useState<Idea | null>(null)
   const [errorReabrir, setErrorReabrir] = useState<string | null>(null)
@@ -92,10 +104,10 @@ export function useAccionesIdeas({ alMensaje }: Opciones): AccionesIdeas {
   }
 
   const guardar = useMutation({
-    mutationFn: ({ id, request }: { id?: number; request: IdeaRequest }) => (id === undefined ? crearIdea(request) : actualizarIdea(id, request)),
-    onSuccess: async (_, { id, request }) => {
-      setDialogo(null)
-      alMensaje(id === undefined ? mensajeIdeaCreada(request.titulo) : mensajeIdeaGuardada(request.titulo))
+    mutationFn: (request: IdeaRequest) => crearIdea(request),
+    onSuccess: async (_, request) => {
+      setDialogo(false)
+      alMensaje(mensajeIdeaCreada(request.titulo))
       await invalidarIdeas()
     },
     onError: (e) => alFallar(e, true),
@@ -103,7 +115,11 @@ export function useAccionesIdeas({ alMensaje }: Opciones): AccionesIdeas {
   })
 
   const concluir = useMutation({
-    mutationFn: ({ idea, conclusion }: { idea: Idea; conclusion: string }) => concluirIdea(idea.id, conclusion.trim() || undefined),
+    mutationFn: async ({ idea, conclusion }: { idea: Idea; conclusion: string }) => {
+      const llamar = () => concluirIdea(idea.id, conclusion.trim() || undefined)
+      const ctl = vivo(idea.id)
+      return ctl ? resultado(await ctl.accionIdea(llamar)) : llamar()
+    },
     onSuccess: async (_, { idea }) => {
       setAConcluir(null)
       alMensaje(mensajeIdeaConcluida(idea.titulo))
@@ -114,7 +130,11 @@ export function useAccionesIdeas({ alMensaje }: Opciones): AccionesIdeas {
   })
 
   const reabrir = useMutation({
-    mutationFn: (idea: Idea) => reabrirIdea(idea.id),
+    mutationFn: async (idea: Idea) => {
+      const llamar = () => reabrirIdea(idea.id)
+      const ctl = vivo(idea.id)
+      return ctl ? resultado(await ctl.accionIdea(llamar)) : llamar()
+    },
     onSuccess: async (_, idea) => {
       alMensaje(mensajeIdeaReabierta(idea.titulo))
       await invalidarIdeas()
@@ -127,7 +147,17 @@ export function useAccionesIdeas({ alMensaje }: Opciones): AccionesIdeas {
   })
 
   const borrar = useMutation({
-    mutationFn: (idea: Idea) => borrarIdea(idea.id),
+    mutationFn: async (idea: Idea) => {
+      const ctl = vivo(idea.id)
+      if (ctl) {
+        resultado(await ctl.borrar(() => borrarIdea(idea.id)))
+        return
+      }
+      await borrarIdea(idea.id)
+      // Sin controlador, un borrador local de una idea que ya no existe quedaría marcando «Sin guardar» para siempre.
+      const usuarioId = queryClient.getQueryData<Usuario | null>(CLAVE_SESION)?.id
+      if (usuarioId !== undefined) borrarBorrador(usuarioId, idea.id)
+    },
     onSuccess: async (_, idea) => {
       setABorrar(null)
       alMensaje(mensajeIdeaBorrada(idea.titulo))
@@ -150,19 +180,11 @@ export function useAccionesIdeas({ alMensaje }: Opciones): AccionesIdeas {
     dialogo,
     abrirCrear: () => {
       guardar.reset()
-      setDialogo({})
+      setDialogo(true)
     },
-    abrirEditar: (idea) => {
-      guardar.reset()
-      setDialogo({ idea })
-    },
-    cerrarDialogo: () => setDialogo(null),
-    guardar: (request, idea) =>
-      lanzar(() => {
-        // Solo al editar: al crear, el foco ya vuelve a «Nueva idea».
-        const despues = idea ? enfocarFilaDe(idea.id) : undefined
-        guardar.mutate({ id: idea?.id, request }, { onSuccess: () => despues?.() })
-      }),
+    cerrarDialogo: () => setDialogo(false),
+    // Al crear, el foco ya vuelve a «Nueva idea».
+    guardar: (request) => lanzar(() => guardar.mutate(request)),
     errorGuardar: guardar.error?.message ?? null,
     guardando: guardar.isPending,
     concluir: aConcluir

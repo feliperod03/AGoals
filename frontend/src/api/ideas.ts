@@ -6,6 +6,11 @@ export function getIdeas(): Promise<Idea[]> {
   return get<Idea[]>('/api/ideas')
 }
 
+/** Una idea, fresca del servidor (404 si no existe o es de otro usuario). */
+export function getIdea(id: number): Promise<Idea> {
+  return get<Idea>(`/api/ideas/${id}`)
+}
+
 export function crearIdea(request: IdeaRequest): Promise<Idea> {
   return post<Idea>('/api/ideas', request)
 }

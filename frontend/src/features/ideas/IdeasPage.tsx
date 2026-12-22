@@ -1,6 +1,7 @@
 import { Plus } from 'lucide-react'
-import { useMemo, useState } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { useQueryClient } from '@tanstack/react-query'
+import { useEffect, useMemo, useState } from 'react'
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 
 import { Aviso } from '@/components/Aviso'
 import { ErrorEnLinea, Tarjeta, TextoVacio } from '@/components/Tarjeta'
@@ -8,26 +9,57 @@ import { Button } from '@/components/ui/button'
 import { useMensajeTemporal } from '@/features/agenda/useMensajeTemporal'
 import { CONFIG_OBJETIVO, CONFIG_PROYECTO } from '@/features/jerarquia/config'
 import { useListaJerarquia } from '@/features/jerarquia/useListaJerarquia'
+import { CLAVE_SESION } from '@/features/sesion/limpiar'
+import type { Usuario } from '@/types/usuario'
 import { DialogosIdeas } from './DialogosIdeas'
-import { filtrarIdeas, filtrosDesdeQuery, ordenarIdeas, textoVacioIdeas, type FiltrosIdeas as Filtros } from './filtros'
+import { idsConBorrador } from './borrador'
+import { filtrarIdeas, ordenarIdeas, textoVacioIdeas, type FiltrosIdeas as Filtros } from './filtros'
+import { filtrosAQuery, filtrosDesdeQuery } from './filtrosUrl'
 import { FiltrosIdeas } from './FiltrosIdeas'
 import { ListaIdeas } from './ListaIdeas'
 import { useAccionesIdeas } from './useAccionesIdeas'
 import { useIdeas } from './useIdeas'
+import { useScrollDeLista } from './useScrollDeLista'
 
-/** Página Ideas (8.4c): lista con filtros, crear / editar / concluir / reabrir / borrar y aviso flotante. */
+/**
+ * Página Ideas: lista compacta con filtros (en la URL, con `replace`: recargar o volver con «Atrás» deja la misma vista),
+ * crear / concluir / reabrir / borrar y aviso flotante. Editar es abrir la hoja (`/ideas/:id`).
+ */
 export function IdeasPage() {
   const ideas = useIdeas()
   // Las mismas consultas del Cofre y de Proyectos/Objetivos (comparten caché): nombres del vínculo y candidatos.
   const proyectos = useListaJerarquia(CONFIG_PROYECTO)
   const objetivos = useListaJerarquia(CONFIG_OBJETIVO)
-  // El enlace «Ver todas» de los detalles llega con `?proyecto=N` / `?objetivo=N`: solo se lee al montar.
-  const [params] = useSearchParams()
-  const [filtros, setFiltros] = useState<Filtros>(() => filtrosDesdeQuery(params))
+  // Los filtros viven en la URL. La búsqueda, además, en un estado propio: un campo controlado por la URL (que el
+  // router actualiza en una transición) podría quedar atrasado respecto de lo que se teclea y mover el cursor.
+  const [params, setParams] = useSearchParams()
+  const [busqueda, setBusqueda] = useState(() => params.get('q') ?? '')
+  const filtros = useMemo<Filtros>(() => ({ ...filtrosDesdeQuery(params), busqueda }), [params, busqueda])
+  const cambiarFiltros = (nuevos: Filtros) => {
+    setBusqueda(nuevos.busqueda)
+    setParams(filtrosAQuery(nuevos), { replace: true })
+  }
   const confirmacion = useMensajeTemporal()
   const acciones = useAccionesIdeas({ alMensaje: confirmacion.mostrar })
 
+  // Aviso que deja la hoja al borrar una idea (llega en el estado de la navegación; se limpia para que no se repita).
+  const ubicacion = useLocation()
+  const navigate = useNavigate()
+  const avisoDeLaHoja = (ubicacion.state as { aviso?: string } | null)?.aviso
+  const { mostrar } = confirmacion
+  useEffect(() => {
+    if (!avisoDeLaHoja) return
+    mostrar(avisoDeLaHoja)
+    navigate({ pathname: ubicacion.pathname, search: ubicacion.search }, { replace: true, state: null })
+  }, [avisoDeLaHoja, mostrar, navigate, ubicacion.pathname, ubicacion.search])
+
+  // Filas con un borrador sin guardar en este dispositivo (se lee la sesión sin suscribirse: ya está cargada).
+  const queryClient = useQueryClient()
+  const usuarioId = queryClient.getQueryData<Usuario | null>(CLAVE_SESION)?.id
+  const conBorrador = useMemo(() => (usuarioId === undefined || !ideas.data ? new Set<number>() : idsConBorrador(usuarioId)), [usuarioId, ideas.data])
+
   const visibles = useMemo(() => (ideas.data ? ordenarIdeas(filtrarIdeas(ideas.data, filtros)) : undefined), [ideas.data, filtros])
+  const guardarScroll = useScrollDeLista(visibles !== undefined)
   const listaProyectos = { lista: proyectos.data, error: proyectos.isError }
   const listaObjetivos = { lista: objetivos.data, error: objetivos.isError }
 
@@ -53,7 +85,7 @@ export function IdeasPage() {
 
       <Tarjeta titulo="Ideas">
         <div className="mb-4">
-          <FiltrosIdeas filtros={filtros} alCambiar={setFiltros} proyectos={listaProyectos} objetivos={listaObjetivos} />
+          <FiltrosIdeas filtros={filtros} alCambiar={cambiarFiltros} proyectos={listaProyectos} objetivos={listaObjetivos} />
         </div>
 
         {ideas.isPending && <TextoVacio>Cargando ideas…</TextoVacio>}
@@ -75,7 +107,7 @@ export function IdeasPage() {
             <p className="mb-2 text-sm text-mut">
               {visibles.length} {visibles.length === 1 ? 'idea' : 'ideas'}
             </p>
-            <ListaIdeas ideas={visibles} proyectos={proyectos.data} objetivos={objetivos.data} acciones={acciones} />
+            <ListaIdeas ideas={visibles} proyectos={proyectos.data} objetivos={objetivos.data} acciones={acciones} conBorrador={conBorrador} alAbrir={guardarScroll} />
           </>
         )}
       </Tarjeta>

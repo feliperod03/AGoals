@@ -1,6 +1,7 @@
 import { useRegisterSW } from 'virtual:pwa-register/react'
 
 import { Button } from '@/components/ui/button'
+import { ejecutarAntesDeSalir } from '@/lib/antesDeSalir'
 
 /** Cada cuánto se busca una versión nueva con la app abierta (ms). */
 const CADA_MS = 60 * 60 * 1000
@@ -30,7 +31,13 @@ export function AvisoVersionNueva() {
       className="flex items-center justify-between gap-3 border-b border-line bg-card px-4 py-2 text-sm text-tx"
     >
       <p>Hay una versión nueva</p>
-      <Button size="sm" onClick={() => void updateServiceWorker(true)}>
+      <Button
+        size="sm"
+        onClick={() => {
+          // «Actualizar» recarga la página: antes se termina de guardar lo pendiente (el borrador queda si no se puede).
+          void ejecutarAntesDeSalir().then(() => updateServiceWorker(true))
+        }}
+      >
         Actualizar
       </Button>
     </section>

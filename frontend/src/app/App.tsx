@@ -3,6 +3,7 @@ import { Route, Routes } from 'react-router-dom'
 import { CalendarioPage } from '@/features/calendario/CalendarioPage'
 import { CofrePage } from '@/features/cofre/CofrePage'
 import { HoyPage } from '@/features/agenda/HoyPage'
+import { HojaIdeaPage } from '@/features/ideas/HojaIdeaPage'
 import { IdeasPage } from '@/features/ideas/IdeasPage'
 import { ObjetivoPage } from '@/features/objetivos/ObjetivoPage'
 import { ObjetivosPage } from '@/features/objetivos/ObjetivosPage'
@@ -37,6 +38,7 @@ export function App() {
           <Route path="objetivos" element={<ObjetivosPage />} />
           <Route path="objetivos/:id" element={<ObjetivoPage />} />
           <Route path="ideas" element={<IdeasPage />} />
+          <Route path="ideas/:id" element={<HojaIdeaPage />} />
           <Route path="*" element={<Proximamente titulo="No encontrada" />} />
         </Route>
       </Routes>

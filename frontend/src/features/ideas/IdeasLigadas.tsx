@@ -18,8 +18,8 @@ interface Props {
 const ENLACE = 'rounded-sm underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none'
 
 /**
- * Ideas ligadas directamente a un proyecto u objetivo (8.4d), solo lectura: sin crear, editar, concluir ni borrar
- * (eso se hace en `/ideas`). Sale de `useIdeas` (`['ideas']`), así que cualquier cambio hecho en Ideas se ve aquí.
+ * Ideas ligadas directamente a un proyecto u objetivo (8.4d): cada título abre la hoja de la idea (`/ideas/:id`); sin crear,
+ * concluir ni borrar aquí (eso se hace en `/ideas`). Sale de `useIdeas` (`['ideas']`), así que cualquier cambio hecho en Ideas se ve aquí.
  * Vive en `ideas/` para que `jerarquia/` no importe de `ideas/`; las páginas de detalle la pasan como sección.
  */
 export function IdeasLigadas({ campo, id }: Props) {
@@ -60,7 +60,10 @@ function Fila({ idea }: { idea: Idea }) {
   const Icono = concluida ? CircleCheck : Lightbulb
   return (
     <li className="border-b border-line py-3 last:border-b-0">
-      <span className="font-medium break-words">{idea.titulo}</span>
+      {/* La fila abre la hoja de la idea (sin `desdeLista`: «← Ideas» lleva a la lista, no atrás hacia este detalle). */}
+      <Link to={`/ideas/${idea.id}`} className="inline-block rounded-sm font-medium break-words underline-offset-2 hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none pointer-coarse:min-h-11 pointer-coarse:py-2">
+        {idea.titulo}
+      </Link>
       <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-mut">
         {/* Estado en texto además del ícono: no depende solo del color. */}
         <span className="inline-flex items-center gap-1">

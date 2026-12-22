@@ -6,7 +6,7 @@ import { cn } from '@/lib/utils'
 import type { Idea } from '@/types/idea'
 import type { AccionesIdeas } from './useAccionesIdeas'
 
-/** Menú «Acciones de «título»» de una fila: Editar, Concluir (planteadas), Reabrir (concluidas) y Borrar. */
+/** Menú «Acciones de «título»» de una fila: Concluir (planteadas), Reabrir (concluidas) y Borrar. Editar es abrir la hoja. */
 export function MenuAccionesIdea({ idea, acciones }: { idea: Idea; acciones: AccionesIdeas }) {
   return (
     <DropdownMenu>
@@ -19,7 +19,6 @@ export function MenuAccionesIdea({ idea, acciones }: { idea: Idea; acciones: Acc
         <Ellipsis className="size-5" aria-hidden="true" />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">
-        <DropdownMenuItem onSelect={() => acciones.abrirEditar(idea)}>Editar</DropdownMenuItem>
         {idea.estado === 'PLANTEADA' && <DropdownMenuItem onSelect={() => acciones.pedirConcluir(idea)}>Concluir</DropdownMenuItem>}
         {idea.estado === 'CONCLUIDA' && <DropdownMenuItem onSelect={() => acciones.reabrir(idea)}>Reabrir</DropdownMenuItem>}
         <DropdownMenuItem onSelect={() => acciones.pedirBorrado(idea)}>Borrar</DropdownMenuItem>

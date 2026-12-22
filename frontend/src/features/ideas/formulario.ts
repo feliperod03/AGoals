@@ -45,7 +45,8 @@ export function aRequestIdea(valores: ValoresIdea, original?: Idea): IdeaRequest
   const conclusion = conclusionEditable(original) ? valores.conclusion.trim() || null : (original?.conclusion ?? null)
   return {
     titulo: valores.titulo.trim(),
-    descripcion: valores.descripcion.trim() || null,
+    // Un bloc de notas no se recorta (sangrías, saltos finales): solo «todo espacios» cuenta como vacía.
+    descripcion: valores.descripcion.trim() === '' ? null : valores.descripcion,
     proyectoId: valores.tipoVinculo === 'proyecto' ? id : null,
     objetivoId: valores.tipoVinculo === 'objetivo' ? id : null,
     conclusion,

@@ -43,7 +43,7 @@ describe('IdeasLigadas', () => {
     expect(screen.getByText(/Cerrada el 5 nov 2026/)).toBeInTheDocument()
     expect(screen.getByText(/Sale caro, se descarta/)).toBeInTheDocument()
     // Más recientes primero: la concluida (cierre 5 nov) antes que la planteada (1 nov).
-    const titulos = screen.getAllByRole('listitem').map((li) => li.querySelector('span')?.textContent)
+    const titulos = screen.getAllByRole('listitem').map((li) => li.querySelector('a')?.textContent)
     expect(titulos).toEqual(['Cambiar el piso', 'Pintar la sala'])
   })
 
@@ -55,6 +55,13 @@ describe('IdeasLigadas', () => {
     expect(screen.queryByRole('button')).not.toBeInTheDocument()
     expect(screen.queryByText(/Nueva idea|Concluir|Editar|Borrar|Reabrir/)).not.toBeInTheDocument()
     expect(screen.queryByText(/^\+\d+ más$/)).not.toBeInTheDocument()
+  })
+
+  it('el título de cada fila es un enlace a la hoja de esa idea', async () => {
+    vi.mocked(getIdeas).mockResolvedValue([idea({ id: 12, titulo: 'Una', proyectoId: 1 }), idea({ id: 13, titulo: 'Otra', proyectoId: 1 })])
+    renderizar('proyectoId', 1)
+    expect(await screen.findByRole('link', { name: 'Una' })).toHaveAttribute('href', '/ideas/12')
+    expect(screen.getByRole('link', { name: 'Otra' })).toHaveAttribute('href', '/ideas/13')
   })
 
   it('con más de 5: muestra 5 y «+N más» apunta al mismo destino', async () => {

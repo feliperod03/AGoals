@@ -51,7 +51,7 @@ describe('IdeasPage: lectura', () => {
     expect(within(screen.getByText('Viajar').closest('li')!).getByText('Suelta')).toBeInTheDocument()
   })
 
-  it('el orden de cada fila es: título, estado y vínculo, descripción, fechas y conclusión', async () => {
+  it('el orden de cada fila es: título, estado, vínculo y una sola fecha; sin la conclusión', async () => {
     const user = userEvent.setup()
     renderizarIdeas()
     await screen.findByText('Viajar')
@@ -61,27 +61,26 @@ describe('IdeasPage: lectura', () => {
     const titulo = within(fila).getByText('Pintar la sala')
     const estado = within(fila).getByText('Concluida')
     const vinculo = within(fila).getByText('Objetivo: Salud')
-    const creada = within(fila).getByText(/^Creada el/)
     const cerrada = within(fila).getByText(/^Cerrada el/)
-    const conclusion = within(fila).getByText('Quedó lindo', { exact: false })
     antes(titulo, estado)
     antes(estado, vinculo)
-    antes(vinculo, creada)
-    antes(creada, cerrada)
-    antes(cerrada, conclusion)
+    antes(vinculo, cerrada)
+    // Una concluida muestra solo cuándo se cerró, y la conclusión se ve en la hoja, no en la lista.
+    expect(within(fila).queryByText(/^Creada el/)).not.toBeInTheDocument()
+    expect(fila).not.toHaveTextContent('Quedó lindo')
   })
 
-  it('con descripción, el estado y el vínculo van ANTES de ella y las fechas DESPUÉS', async () => {
+  it('con descripción, el estado, el vínculo y la fecha van ANTES del adelanto', async () => {
     renderizarIdeas()
     const fila = (await screen.findByText('Aprender a cantar')).closest('li')!
     const antes = (a: HTMLElement, b: HTMLElement) => expect(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     const descripcion = within(fila).getByText('En un coro')
     antes(within(fila).getByText('Planteada'), descripcion)
     antes(within(fila).getByText('Proyecto: Casa'), descripcion)
-    antes(descripcion, within(fila).getByText(/^Creada el/))
+    antes(within(fila).getByText(/^Creada el/), descripcion)
   })
 
-  it('las concluidas muestran fecha de cierre, objetivo y la conclusión', async () => {
+  it('las concluidas muestran fecha de cierre y objetivo; la conclusión no sale en la lista', async () => {
     const user = userEvent.setup()
     renderizarIdeas()
     await screen.findByText('Viajar')
@@ -91,7 +90,28 @@ describe('IdeasPage: lectura', () => {
     expect(within(fila).getByText('Concluida')).toBeInTheDocument()
     expect(within(fila).getByText('Objetivo: Salud')).toBeInTheDocument()
     expect(within(fila).getByText('Cerrada el 8 nov 2026')).toBeInTheDocument()
-    expect(fila).toHaveTextContent('Conclusión: Quedó lindo')
+    expect(fila).not.toHaveTextContent('Conclusión')
+  })
+
+  it('cada fila es un enlace a la hoja de esa idea', async () => {
+    renderizarIdeas()
+    const fila = (await screen.findByText('Aprender a cantar')).closest('li')!
+    expect(within(fila).getByRole('link')).toHaveAttribute('href', '/ideas/1')
+    expect(within(fila).getByRole('link')).toHaveTextContent('Aprender a cantar')
+    // El menú «⋯» es hermano del enlace, no está adentro: abrirlo no navega.
+    expect(within(fila).getByRole('link')).not.toContainElement(within(fila).getByRole('button', { name: /^Acciones de/ }))
+  })
+
+  it('el adelanto de la descripción se limita a dos renglones, pero la búsqueda mira la descripción completa', async () => {
+    const larga = `${'palabra '.repeat(80)}al final aparece el kiwi`
+    vi.mocked(getIdeas).mockResolvedValue([idea({ id: 9, titulo: 'Con texto largo', descripcion: larga }), ...IDEAS])
+    const user = userEvent.setup()
+    renderizarIdeas()
+    const fila = (await screen.findByText('Con texto largo')).closest('li')!
+    const adelanto = within(fila).getByText(/^palabra palabra/)
+    expect(adelanto).toHaveClass('line-clamp-2')
+    await user.type(screen.getByLabelText('Buscar en título y descripción'), 'kiwi')
+    expect(titulos()).toEqual(['Con texto largo'])
   })
 
   it('«Todas» ordena las concluidas por cierre y las planteadas por creación', async () => {

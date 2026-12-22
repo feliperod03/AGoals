@@ -166,3 +166,17 @@
     display: none;
   }
 }
+
+/*
+  I1: la hoja de una idea (`[data-hoja-idea]`) ocupa toda la pantalla en el celular: sin el encabezado ni la barra
+  inferior de navegación (se vuelve con «← Ideas» o con «Atrás»). `main` deja de reservar el alto de la barra. Va fuera
+  de `@layer`, así gana a las utilidades de Tailwind (`max-md:pb-...`) sin `!important`. En el PC no cambia nada.
+*/
+@media (max-width: 47.99rem) {
+  body:has([data-hoja-idea]) aside {
+    display: none;
+  }
+  body:has([data-hoja-idea]) main {
+    padding-bottom: calc(1.5rem + env(safe-area-inset-bottom));
+  }
+}

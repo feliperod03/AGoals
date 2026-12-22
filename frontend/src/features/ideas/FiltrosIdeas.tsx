@@ -3,7 +3,7 @@ import { CAMPO } from '@/features/cofre/estilos'
 import type { ItemJerarquico } from '@/features/jerarquia/tipos'
 import { porNombre } from '@/features/jerarquia/candidatosPadre'
 import { FILTROS_POR_DEFECTO, hayFiltrosActivos, type FiltroEstadoIdea, type FiltrosIdeas as Filtros } from './filtros'
-import type { ListaVinculable } from './IdeaDialog'
+import type { ListaVinculable } from './CampoVinculoIdea'
 
 interface Props {
   filtros: Filtros
