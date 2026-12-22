@@ -56,7 +56,8 @@ Cada rebanada termina con tests pasando, revisión del diff y un commit.
    - **M1b Pulido móvil** (hecha, `ad67653`, 21/12; probada en el Android de Felipe): `DialogFooter` fijo en 14 diálogos (H-41), teclado con `interactive-widget=resizes-content` y barra inferior oculta al escribir, «Detalle del día» visible sobre la barra (H-42/H-29), orden nuevo de la fila de Ideas y casillas a 44 px. 1841 tests de frontend.
    - **Lista de Felipe** (21/12; solo frontend, sin desplegar backend antes del viaje):
      - **T1 Tareas puntuales** (hecha, `dd01c52`, 21/12): una tarea con hora de inicio y sin fin se dibuja como marca (línea y píldora) en Hoy y en la semana, no como bloque de 30 min. 1881 tests de frontend.
-     - ← **I1 Idea como hoja**: pantalla `/ideas/:id` con título, estado, vínculo y fecha arriba y la descripción como bloc de notas con guardado automático; lista compacta con dos renglones de adelanto; «Nueva idea» abre la hoja vacía; atajo «Nueva idea» del ícono.
+     - **I1a Idea como hoja, tanda A** (hecha, `d832e38`, 21/12): pantalla `/ideas/:id` con título, estado, vínculo y fecha arriba y la descripción como bloc de notas con guardado automático, borrador local y aviso si la idea cambió en otro dispositivo; lista compacta con dos renglones de adelanto y filtros en la URL. 2029 tests de frontend.
+     - ← **I1b Idea como hoja, tanda B**: «Nueva idea» abre la hoja vacía, atajo «Nueva idea» del ícono, retiro de `IdeaDialog` y comprobación del servidor cuando la hoja quedó quieta en el PC.
      - **C1 Deslizar en el calendario** (mes y semana) e **I2 Vincular ideas** desde el detalle de proyectos y objetivos.
      - Jueves 24/12: solo pruebas y arreglos. Descartado por ahora: widgets de Android (exigen una app nativa). M4a pasa a después del viaje.
    - Después: M4 lectura sin conexión y M5 escritura sin conexión con sincronización y conflictos (cada una con su conversación de diseño); avisos con la app cerrada (M3), a decidir.
