@@ -51,7 +51,6 @@ import {
   formatearFechaLarga,
   mensajeIdeaBorrada,
   mensajeIdeaConcluida,
-  mensajeIdeaCreada,
   mensajeIdeaGuardada,
   mensajeIdeaReabierta,
   formatearHora,
@@ -210,7 +209,6 @@ describe('formatearFechaCorta', () => {
 
 describe('mensajes de ideas', () => {
   it('nombran la idea entre comillas angulares', () => {
-    expect(mensajeIdeaCreada('Cantar')).toBe('Idea «Cantar» creada')
     expect(mensajeIdeaGuardada('Cantar')).toBe('Idea «Cantar» guardada')
     expect(mensajeIdeaConcluida('Cantar')).toBe('Idea «Cantar» concluida; la encuentras en «Concluidas»')
     expect(mensajeIdeaReabierta('Cantar')).toBe('Idea «Cantar» reabierta; vuelve a «Planteadas»')

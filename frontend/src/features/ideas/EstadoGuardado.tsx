@@ -50,6 +50,9 @@ export function EstadoGuardado({ estado, alReintentar }: { estado: EstadoHoja; a
         </>
       )
       break
+    case 'sinTitulo':
+      contenido = 'Ponle un título para guardarla'
+      break
     case 'conflicto':
       contenido = 'Elige qué versión conservar'
       break

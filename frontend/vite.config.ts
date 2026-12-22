@@ -26,6 +26,8 @@ export default defineConfig({
         // El manifest no lee variables CSS: copia de --bg y --side de src/index.css (modo claro).
         background_color: '#f3ecdd',
         theme_color: '#ece2ce',
+        // Atajo (mantener pulsado el ícono): abre directo la hoja de una idea nueva. Sin sesión pasa por el login y vuelve.
+        shortcuts: [{ name: 'Nueva idea', short_name: 'Nueva idea', url: '/ideas/nueva', icons: [{ src: '/pwa-192.png', sizes: '192x192', type: 'image/png' }] }],
         icons: [
           { src: '/pwa-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
           { src: '/pwa-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },

@@ -1,6 +1,7 @@
 import { ApiError } from '@/api/client'
 import { registrarAntesDeSalir } from '@/lib/antesDeSalir'
 import type { Idea, IdeaRequest } from '@/types/idea'
+import { avisarBorradores } from './avisoBorradores'
 import type { Borrador } from './borrador'
 import { camposDe, camposIguales, cuerpoDe, hayCambios, tituloValido, type CamposIdea } from './campos'
 import { fusionar, tituloDerivado, tomarDelServidor, type CampoEnConflicto } from './fusion'
@@ -20,6 +21,8 @@ import { fusionar, tituloDerivado, tomarDelServidor, type CampoEnConflicto } fro
 //   y al volver a primer plano.
 
 export type Fase =
+  | 'nueva' //          idea nueva todavía vacía (no hay nada que guardar)
+  | 'sinTitulo' //      idea nueva con descripción y sin título: no sale el POST hasta que haya uno
   | 'cargando' //       sin idea todavía (primer GET en curso)
   | 'errorCarga' //     el primer GET falló y no hay nada que mostrar
   | 'verificando' //    hay idea (de la caché o del borrador) y falta el GET fresco: se escribe, no sale nada
@@ -40,6 +43,8 @@ export interface ConflictoHoja {
 /** Foto del controlador para la pantalla (referencia estable mientras nada cambie). */
 export interface EstadoHoja {
   fase: Fase
+  /** `null` en una idea nueva hasta que el servidor la crea. */
+  id: number | null
   base: Idea | null
   local: CamposIdea | null
   /** Mensaje del último fallo (guardar o cargar), tal cual lo dio el servidor o el cliente. */
@@ -74,6 +79,8 @@ export interface Dependencias {
   /** Llegó la versión fresca (GET): la lista puede ponerse al día sin invalidar nada. */
   alActualizar: (idea: Idea) => void
   alBorrar: (id: number, desmontada: boolean) => void
+  /** Una idea nueva se creó: el borrador pasa a guardarse con su id (solo en las hojas nuevas). */
+  alCreada?: (idea: Idea) => void
   /** Espera tras la última tecla (ms). */
   esperaMs?: number
   /** Espera para escribir el borrador local (ms). */
@@ -82,19 +89,26 @@ export interface Dependencias {
 
 export const ESPERA_AUTOGUARDADO_MS = 1000
 export const ESPERA_BORRADOR_MS = 300
+/** Pasado este tiempo sin respuesta del servidor, la primera tecla en una hoja limpia pide un GET antes de enviar. */
+export const REVALIDAR_TRAS_MS = 30_000
 
 export type ResultadoAccion<T> = { ok: true; valor: T } | { ok: false; motivo: 'bloqueada' | 'sin-guardar' | 'error'; mensaje: string; error?: unknown }
 
 interface Registro {
   alta: () => void
   baja: () => void
+  /** Una idea nueva ya tiene id: el controlador pasa a registrarse con él. */
+  mover?: (id: number) => void
 }
+
+const CAMPOS_VACIOS: CamposIdea = { titulo: '', descripcion: '', conclusion: '', proyectoId: null, objetivoId: null }
 
 const estadoDe = (e: unknown) => (e instanceof ApiError ? e.status : 0)
 const mensajeDe = (e: unknown) => (e instanceof Error ? e.message : 'Ocurrió un error inesperado.')
 
 export class Autoguardado {
-  readonly id: number
+  /** `null` en una idea nueva hasta que el POST la crea. */
+  private idActual: number | null
   private readonly d: Dependencias
   private readonly registro: Registro | null
 
@@ -124,21 +138,44 @@ export class Autoguardado {
   /** Suma 1 cuando empieza o termina cualquier escritura: un GET que salió antes de eso puede venir viejo. */
   private escrituras = 0
   private sinCopia = false
+  /** Cuándo respondió el servidor por última vez para esta idea (GET, PUT, PATCH o POST). */
+  private ultimaRespuesta = Date.now()
   private bajaAntes: (() => void) | null = null
   private estado: EstadoHoja
   private readonly oyentes = new Set<() => void>()
 
-  constructor(id: number, dependencias: Dependencias, registro: Registro | null = null) {
-    this.id = id
+  constructor(id: number | null, dependencias: Dependencias, registro: Registro | null = null) {
+    this.idActual = id
     this.d = dependencias
     this.registro = registro
     this.base = dependencias.ideaInicial
     const borrador = dependencias.leerBorrador()
     const deLaCache = this.base ? camposDe(this.base) : null
-    this.local = borrador ? borrador.local : deLaCache
-    this.ancestro = borrador ? borrador.base : deLaCache
-    this.sinConfirmar = borrador?.enviado ?? null
+    if (id === null) {
+      // Idea nueva: no hay nada que pedir al servidor. Empieza vacía o con el borrador que se eligió recuperar.
+      this.local = borrador ? borrador.local : CAMPOS_VACIOS
+      this.ancestro = null
+      this.verif = 'ok'
+      this.iniciado = true
+    } else {
+      this.local = borrador ? borrador.local : deLaCache
+      this.ancestro = borrador ? borrador.base : deLaCache
+      this.sinConfirmar = borrador?.enviado ?? null
+    }
     this.estado = this.armarEstado()
+  }
+
+  get id(): number | null {
+    return this.idActual
+  }
+
+  /** El id para hablar con el servidor; solo se usa en los caminos que ya comprobaron que existe. */
+  private get idN(): number {
+    return this.idActual as number
+  }
+
+  private hayContenido(): boolean {
+    return this.local !== null && (this.local.titulo.trim() !== '' || this.local.descripcion.trim() !== '')
   }
 
   // --- Lo que ve la pantalla ---------------------------------------------------------------------
@@ -158,11 +195,18 @@ export class Autoguardado {
 
   private sucio(): boolean {
     if (!this.local) return false
+    if (this.idActual === null) return this.hayContenido()
     return this.base ? hayCambios(this.local, this.base) : true
   }
 
   private calcularFase(): Fase {
     if (this.terminal) return this.terminal
+    if (this.idActual === null) {
+      if (this.errorGuardar) return 'error'
+      if (this.enVuelo) return 'guardando'
+      if (!this.hayContenido()) return 'nueva'
+      return this.local && tituloValido(this.local.titulo) ? 'esperando' : 'sinTitulo'
+    }
     if (!this.base) return this.verif === 'fallo' ? 'errorCarga' : 'cargando'
     if (this.conflicto) return 'conflicto'
     if (this.verif === 'pendiente') return 'verificando'
@@ -178,6 +222,7 @@ export class Autoguardado {
     const fase = this.calcularFase()
     return {
       fase,
+      id: this.idActual,
       base: this.base,
       local: this.local,
       mensajeError: this.errorGuardar ?? this.errorCarga,
@@ -207,6 +252,8 @@ export class Autoguardado {
       this.ancestro = this.base ? camposDe(this.base) : this.ancestro
     }
     this.alta()
+    // Una hoja nueva que arranca con un borrador (se eligió «Seguir con ella») lo envía sin esperar una tecla.
+    if (this.idActual === null && this.sucio()) this.programar()
     if (!this.iniciado) {
       this.iniciado = true
       void this.verificar()
@@ -230,7 +277,10 @@ export class Autoguardado {
     if (this.pantallas > 0 || this.muerto) return
     this.persistir(true)
     // Sin pantalla no hay nada que esperar: lo pendiente sale ya (si falta el GET fresco, primero ese).
-    if (this.puedeEnviar() && this.sucio()) void this.enviar()
+    if (this.idActual === null) {
+      // Idea nueva: al salir con algo escrito se crea (con un título derivado si falta); vacía, no se crea nada.
+      if (this.puedeEnviar() && this.hayContenido()) void this.enviar(true)
+    } else if (this.puedeEnviar() && this.sucio()) void this.enviar()
     else if (this.sucio()) this.revalidarSiHaceFalta()
     this.revisarVida()
     this.notificar()
@@ -255,6 +305,7 @@ export class Autoguardado {
    * Una revalidación cuya respuesta pudo salir antes de una escritura o acción se descarta y se vuelve a pedir.
    */
   private verificar(): Promise<void> {
+    if (this.idActual === null) return Promise.resolve() // una idea nueva no existe en el servidor: no hay qué comprobar
     if (this.getEnCurso) return this.getEnCurso
     if (this.enVuelo || this.accionEnCurso) {
       this.requiereGet = true
@@ -266,7 +317,7 @@ export class Autoguardado {
     const escrituras = this.escrituras
     const p = (async () => {
       try {
-        const fresca = await this.d.api.getIdea(this.id)
+        const fresca = await this.d.api.getIdea(this.idN)
         if (revalidacion && (this.escrituras !== escrituras || this.enVuelo || this.accionEnCurso || this.terminal)) this.requiereGet = true
         else this.llegoFresca(fresca)
       } catch (e) {
@@ -320,6 +371,7 @@ export class Autoguardado {
     if (this.sinConfirmar && camposIguales(delServidor, this.sinConfirmar)) ancestro = this.sinConfirmar
     this.sinConfirmar = null
     this.base = fresca
+    this.ultimaRespuesta = Date.now()
     this.ancestro = null
     this.d.alActualizar(fresca)
     if (!this.local) {
@@ -364,6 +416,7 @@ export class Autoguardado {
   /** Volvió la conexión. */
   alReconectar(): void {
     if (this.errorGuardar || this.errorCarga) void this.reintentar()
+    else this.refrescarAlVolver() // B0: sin errores también: pudo cambiar en otro dispositivo mientras no había red
   }
 
   /** La app pasa a segundo plano o la página se va: la copia local ya, y lo pendiente sale sin esperar. */
@@ -376,6 +429,11 @@ export class Autoguardado {
 
   editar(parcial: Partial<CamposIdea>): void {
     if (!this.local || this.terminal || this.conflicto) return
+    // B0: una hoja limpia y quieta mucho rato pudo quedar atrás (otro dispositivo escribió): antes del próximo PUT, un GET.
+    // Escribiendo de corrido la hoja no está limpia o la última respuesta es reciente: no hay un GET por guardado.
+    if (this.base && this.verif === 'ok' && !this.requiereGet && Date.now() - this.ultimaRespuesta > REVALIDAR_TRAS_MS && this.calcularFase() === 'limpio') {
+      this.requiereGet = true
+    }
     this.local = { ...this.local, ...parcial }
     this.errorGuardar = null
     this.reintento400 = false
@@ -405,6 +463,8 @@ export class Autoguardado {
   // --- Envío -------------------------------------------------------------------------------------
 
   private puedeEnviar(): boolean {
+    // Una idea nueva no tiene versión que comprobar: `requiereGet` no aplica y nunca bloquea el reintento del POST.
+    if (this.idActual === null) return !this.muerto && this.terminal === null && this.local !== null && (this.pausas === 0 || this.vaciando > 0)
     return (
       !this.muerto &&
       this.terminal === null &&
@@ -421,6 +481,8 @@ export class Autoguardado {
     if (this.timer) clearTimeout(this.timer)
     this.timer = null
     if (!this.puedeEnviar() || !this.sucio()) return
+    // Sin título válido el POST no sale (solo al irse la pantalla, con un título derivado).
+    if (this.idActual === null && !(this.local && tituloValido(this.local.titulo))) return
     const espera = ya || this.pantallas === 0 ? 0 : this.espera
     this.timer = setTimeout(() => {
       this.timer = null
@@ -428,8 +490,71 @@ export class Autoguardado {
     }, espera)
   }
 
-  private enviar(): Promise<void> {
+  /** Idea nueva: UN solo POST. Sin título válido solo sale con `derivar` (al irse la pantalla). */
+  private crear(derivar: boolean): Promise<void> {
     if (this.enVuelo) return this.enVuelo
+    if (!this.puedeEnviar() || !this.local || !this.hayContenido()) return Promise.resolve()
+    const l = this.local
+    let titulo: string
+    if (tituloValido(l.titulo)) titulo = l.titulo.trim()
+    else if (derivar) titulo = tituloDerivado(l.descripcion)
+    else return Promise.resolve()
+    if (this.timer) clearTimeout(this.timer)
+    this.timer = null
+    const cuerpo: IdeaRequest = {
+      titulo,
+      descripcion: l.descripcion.trim() === '' ? null : l.descripcion,
+      proyectoId: null,
+      objetivoId: null,
+      conclusion: null,
+    }
+    this.persistir(true)
+    this.escrituras++
+    this.errorGuardar = null
+    const p = this.cicloCrear(cuerpo)
+    this.enVuelo = p
+    this.notificar()
+    return p
+  }
+
+  private async cicloCrear(cuerpo: IdeaRequest): Promise<void> {
+    let respuesta: Idea | null = null
+    let fallo: unknown = null
+    try {
+      respuesta = await this.d.api.crearIdea(cuerpo)
+    } catch (e) {
+      fallo = e
+    }
+    this.enVuelo = null
+    this.escrituras++
+    if (respuesta) {
+      this.idActual = respuesta.id
+      this.base = respuesta
+      this.ultimaRespuesta = Date.now()
+      this.verif = 'ok'
+      this.requiereGet = false
+      this.errorGuardar = null
+      this.sinCopia = false
+      // Desde aquí la idea es una más: el borrador y el registro pasan a su id (lo que se siga escribiendo sale por PUT).
+      this.d.alCreada?.(respuesta)
+      this.registro?.mover?.(respuesta.id)
+      this.d.alGuardar(respuesta, this.pantallas === 0)
+      this.persistir()
+    } else if (estadoDe(fallo) === 401) {
+      this.terminal = 'sesionPerdida'
+    } else {
+      this.errorGuardar = mensajeDe(fallo)
+    }
+    this.notificar()
+    // Lo escrito mientras volaba el POST sale ya, por PUT y con lo último.
+    if (!this.errorGuardar && this.terminal === null && this.puedeEnviar() && this.sucio()) await this.enviar()
+    this.revisarVida()
+    this.notificar()
+  }
+
+  private enviar(derivar = false): Promise<void> {
+    if (this.enVuelo) return this.enVuelo
+    if (this.idActual === null) return this.crear(derivar)
     if (!this.puedeEnviar() || !this.base || !this.local || !hayCambios(this.local, this.base)) return Promise.resolve()
     if (this.timer) clearTimeout(this.timer)
     this.timer = null
@@ -449,7 +574,7 @@ export class Autoguardado {
     let respuesta: Idea | null = null
     let fallo: unknown = null
     try {
-      respuesta = await this.d.api.actualizarIdea(this.id, cuerpo)
+      respuesta = await this.d.api.actualizarIdea(this.idN, cuerpo)
     } catch (e) {
       fallo = e
     }
@@ -457,6 +582,7 @@ export class Autoguardado {
     this.escrituras++
     if (respuesta) {
       this.base = respuesta
+      this.ultimaRespuesta = Date.now()
       this.sinConfirmar = null
       this.reintento400 = false
       this.errorGuardar = null
@@ -492,7 +618,7 @@ export class Autoguardado {
       this.reintento400 = true
       const antes = camposDe(this.base)
       try {
-        this.aplicarFresca(await this.d.api.getIdea(this.id), antes)
+        this.aplicarFresca(await this.d.api.getIdea(this.idN), antes)
         return
       } catch {
         // Sin la fresca no hay con qué reintentar: se muestra el error original.
@@ -517,6 +643,13 @@ export class Autoguardado {
         if (this.getEnCurso) await this.getEnCurso
         if (this.enVuelo) await this.enVuelo
         if (this.terminal) return this.terminal === 'cerrado'
+        if (this.idActual === null) {
+          // Idea nueva (p. ej. «Salir» o «Actualizar»): se crea con lo que haya, con título derivado si falta.
+          if (!this.hayContenido()) return true
+          await this.enviar(true)
+          if (this.errorGuardar) return false
+          continue
+        }
         if (this.conflicto || !this.base || !this.local) return false
         if (!this.sucio()) return true
         if (this.verif !== 'ok') return false
@@ -544,6 +677,7 @@ export class Autoguardado {
     return this.ejecutar(fn, true, (idea) => {
       const antes = this.local
       this.base = idea
+      this.ultimaRespuesta = Date.now()
       this.reintento400 = false
       // La conclusión del servidor se refleja salvo que la persona la haya tocado mientras volaba.
       if (this.local && antes && this.local.conclusion === antes.conclusion) this.local = { ...this.local, conclusion: idea.conclusion ?? '' }
@@ -557,7 +691,7 @@ export class Autoguardado {
     return this.ejecutar(fn, false, () => {
       this.terminal = 'cerrado'
       this.d.borrarBorrador()
-      this.d.alBorrar(this.id, this.pantallas === 0)
+      this.d.alBorrar(this.idN, this.pantallas === 0)
     })
   }
 
@@ -641,6 +775,11 @@ export class Autoguardado {
       this.d.borrarBorrador()
       return
     }
+    if (this.idActual === null && !this.hayContenido()) {
+      // Una hoja nueva vacía no deja borrador.
+      this.d.borrarBorrador()
+      return
+    }
     if (this.base && !this.sucio() && !this.conflicto) {
       this.d.borrarBorrador()
       this.sinCopia = false
@@ -648,7 +787,7 @@ export class Autoguardado {
     }
     const escribir = () => {
       this.timerBorrador = null
-      const base = this.ancestro ?? (this.base ? camposDe(this.base) : null)
+      const base = this.ancestro ?? (this.base ? camposDe(this.base) : this.idActual === null ? CAMPOS_VACIOS : null)
       if (!base || !this.local) return
       const ok = this.d.escribirBorrador(base, this.local, this.sinConfirmar)
       if (this.sinCopia === ok) {
@@ -680,6 +819,38 @@ export function obtenerAutoguardado(usuarioId: number, id: number, crearDependen
   })
   registro.set(clave, nuevo)
   return nuevo
+}
+
+/**
+ * El controlador de una idea NUEVA (aún sin id). No entra al registro hasta que una pantalla se conecta (StrictMode crea
+ * dos y descarta uno sin conectarlo). Al crearse la idea pasa a registrarse con su id, así que `controladorVivo` lo
+ * encuentra y las acciones de la lista esperan a su guardado. Mientras esté en el registro, su borrador no se ofrece
+ * como «sin guardar» (A1: puede haber un POST en vuelo).
+ */
+export function crearAutoguardadoNuevo(usuarioId: number, token: string, dependencias: Dependencias): Autoguardado {
+  let clave = `${usuarioId}:nueva:${token}`
+  const nuevo: Autoguardado = new Autoguardado(null, dependencias, {
+    alta: () => {
+      registro.set(clave, nuevo)
+      avisarBorradores()
+    },
+    baja: () => {
+      if (registro.get(clave) === nuevo) registro.delete(clave)
+      avisarBorradores()
+    },
+    mover: (id) => {
+      if (registro.get(clave) === nuevo) registro.delete(clave)
+      clave = `${usuarioId}:${id}`
+      registro.set(clave, nuevo)
+      avisarBorradores()
+    },
+  })
+  return nuevo
+}
+
+/** ¿Hay un controlador vivo (pantalla abierta, POST en vuelo o algo por enviar) para esa idea nueva? */
+export function nuevaEnMarcha(usuarioId: number, token: string): boolean {
+  return registro.has(`${usuarioId}:nueva:${token}`)
 }
 
 /** El controlador vivo de esa idea (con la pantalla abierta o con algo en marcha), si lo hay. */

@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ApiError } from '@/api/client'
 import { ejecutarAntesDeSalir } from '@/lib/antesDeSalir'
 import type { Idea, IdeaRequest } from '@/types/idea'
-import { Autoguardado, obtenerAutoguardado, olvidarAutoguardados, type Dependencias } from './autoguardado'
+import { Autoguardado, controladorVivo, crearAutoguardadoNuevo, nuevaEnMarcha, obtenerAutoguardado, olvidarAutoguardados, type Dependencias } from './autoguardado'
 import type { Borrador } from './borrador'
 import { camposDe, type CamposIdea } from './campos'
 import { idea } from './fabrica'
@@ -877,5 +877,238 @@ describe('Autoguardado: tras un fallo o al volver, ningún PUT sin un GET fresco
     await pasar(100)
     expect(t.ctl.leer().conflicto).toBeNull()
     expect(t.servidor.idea.descripcion).toBe('mía')
+  })
+})
+
+describe('Autoguardado: hoja quieta más de 30 s (B0)', () => {
+  it('otro campo cambió en otro dispositivo: un GET, se conservan los dos cambios', async () => {
+    const t = montar()
+    await pasar()
+    const gets = t.api.getIdea.mock.calls.length
+    await pasar(31_000)
+    t.servidor.idea = { ...t.servidor.idea, titulo: 'Título desde el celular' }
+    t.ctl.editar({ descripcion: 'sigo en el PC' })
+    await pasar(3000)
+    expect(t.api.getIdea).toHaveBeenCalledTimes(gets + 1)
+    expect(t.ctl.leer().conflicto).toBeNull()
+    expect(t.cuerpos()).toEqual([expect.objectContaining({ titulo: 'Título desde el celular', descripcion: 'sigo en el PC' })])
+  })
+
+  it('el mismo campo cambió en otro dispositivo: conflicto y ningún PUT', async () => {
+    const t = montar()
+    await pasar()
+    await pasar(31_000)
+    t.servidor.idea = { ...t.servidor.idea, descripcion: 'desde el celular' }
+    t.ctl.editar({ descripcion: 'desde el PC' })
+    await pasar(3000)
+    expect(t.ctl.leer().fase).toBe('conflicto')
+    expect(t.cuerpos()).toHaveLength(0)
+  })
+
+  it('escribiendo de corrido no hay un GET por guardado', async () => {
+    const t = montar()
+    await pasar()
+    const gets = t.api.getIdea.mock.calls.length
+    await pasar(31_000)
+    for (let i = 0; i < 30; i++) {
+      t.ctl.editar({ descripcion: `texto ${i}` })
+      await pasar(1500)
+    }
+    expect(t.cuerpos().length).toBeGreaterThan(5)
+    expect(t.api.getIdea).toHaveBeenCalledTimes(gets + 1) // solo el de la primera tecla tras la pausa
+  })
+
+  it('a los 29 s no pide nada', async () => {
+    const t = montar()
+    await pasar()
+    const gets = t.api.getIdea.mock.calls.length
+    await pasar(29_000)
+    t.ctl.editar({ descripcion: 'rápido' })
+    await pasar(3000)
+    expect(t.api.getIdea).toHaveBeenCalledTimes(gets)
+    expect(t.cuerpos()).toHaveLength(1)
+  })
+
+  it('«online» sin errores también pide un GET antes del próximo PUT', async () => {
+    const t = montar()
+    await pasar()
+    const gets = t.api.getIdea.mock.calls.length
+    t.ctl.alReconectar()
+    await pasar()
+    expect(t.api.getIdea).toHaveBeenCalledTimes(gets + 1)
+    t.servidor.idea = { ...t.servidor.idea, titulo: 'Cambió afuera' }
+    t.ctl.alReconectar()
+    t.ctl.editar({ descripcion: 'mío' })
+    await pasar(3000)
+    expect(t.cuerpos()).toEqual([expect.objectContaining({ titulo: 'Cambió afuera', descripcion: 'mío' })])
+  })
+})
+
+// --- Idea nueva (B1) ----------------------------------------------------------------------------------
+
+function montarNueva({ borrador = null }: { borrador?: Borrador | null } = {}) {
+  const almacen = { borrador }
+  const api = {
+    getIdea: vi.fn(async (): Promise<Idea> => idea()),
+    actualizarIdea: vi.fn(async (id: number, r: IdeaRequest): Promise<Idea> => idea({ ...r, id, descripcion: r.descripcion ?? '' })),
+    crearIdea: vi.fn(async (r: IdeaRequest): Promise<Idea> => idea({ ...r, id: 77 })),
+  }
+  const deps: Dependencias = {
+    api,
+    ideaInicial: null,
+    leerBorrador: () => almacen.borrador,
+    escribirBorrador: vi.fn((b: CamposIdea, l: CamposIdea, enviado: CamposIdea | null = null) => {
+      almacen.borrador = { v: 1, base: b, local: l, ...(enviado ? { enviado } : {}), guardadoEn: '2026-12-21T10:00:00Z' }
+      return true
+    }),
+    borrarBorrador: vi.fn(() => {
+      almacen.borrador = null
+    }),
+    alGuardar: vi.fn(),
+    alActualizar: vi.fn(),
+    alBorrar: vi.fn(),
+    alCreada: vi.fn(),
+  }
+  const ctl = crearAutoguardadoNuevo(1, 'tok', deps)
+  const desconectar = ctl.conectar()
+  return { ctl, desconectar, api, deps, almacen }
+}
+
+describe('Autoguardado: idea nueva', () => {
+  it('empieza vacía, sin GET, y una hoja vacía no deja borrador ni crea nada al salir', async () => {
+    const t = montarNueva()
+    await pasar()
+    expect(t.ctl.leer().fase).toBe('nueva')
+    expect(t.ctl.id).toBeNull()
+    t.desconectar()
+    await pasar(3000)
+    expect(t.api.getIdea).not.toHaveBeenCalled()
+    expect(t.api.crearIdea).not.toHaveBeenCalled()
+    expect(t.almacen.borrador).toBeNull()
+    expect(nuevaEnMarcha(1, 'tok')).toBe(false)
+  })
+
+  it('un solo POST aunque se siga escribiendo durante él; lo que sigue sale por PUT con lo último', async () => {
+    const t = montarNueva()
+    const post = diferido<Idea>()
+    t.api.crearIdea.mockImplementationOnce(() => post.promesa)
+    t.ctl.editar({ titulo: 'Hola' })
+    await pasar(1000)
+    expect(t.api.crearIdea).toHaveBeenCalledTimes(1)
+    expect(t.ctl.leer().fase).toBe('guardando')
+    t.ctl.editar({ descripcion: 'a' })
+    await pasar(1500)
+    t.ctl.editar({ descripcion: 'ab' })
+    await pasar(1500)
+    expect(t.api.crearIdea).toHaveBeenCalledTimes(1) // sigue sin respuesta: nunca un segundo POST
+    expect(t.api.actualizarIdea).not.toHaveBeenCalled()
+    post.resolver(idea({ id: 77, titulo: 'Hola' }))
+    await pasar()
+    expect(t.ctl.id).toBe(77)
+    expect(t.api.crearIdea).toHaveBeenCalledTimes(1)
+    expect(t.api.actualizarIdea).toHaveBeenCalledTimes(1)
+    expect(t.api.actualizarIdea).toHaveBeenCalledWith(77, expect.objectContaining({ titulo: 'Hola', descripcion: 'ab' }))
+    expect(t.deps.alCreada).toHaveBeenCalledTimes(1)
+    expect(t.api.getIdea).not.toHaveBeenCalled()
+    expect(controladorVivo(1, 77)).toBe(t.ctl) // las acciones de la lista lo encuentran por su id
+    expect(nuevaEnMarcha(1, 'tok')).toBe(false)
+  })
+
+  it('con descripción y sin título no sale el POST y avisa; al ponerle título, sale', async () => {
+    const t = montarNueva()
+    t.ctl.editar({ descripcion: 'Una idea sin nombre' })
+    await pasar(5000)
+    expect(t.ctl.leer().fase).toBe('sinTitulo')
+    expect(t.api.crearIdea).not.toHaveBeenCalled()
+    t.ctl.editar({ titulo: 'Con nombre' })
+    await pasar(1000)
+    expect(t.api.crearIdea).toHaveBeenCalledWith({ titulo: 'Con nombre', descripcion: 'Una idea sin nombre', proyectoId: null, objetivoId: null, conclusion: null })
+  })
+
+  it('al irse la pantalla con descripción y sin título, crea con el título derivado', async () => {
+    const t = montarNueva()
+    t.ctl.editar({ descripcion: '\n  Primera línea con texto\nsegunda' })
+    t.desconectar()
+    await pasar()
+    expect(t.api.crearIdea).toHaveBeenCalledTimes(1)
+    expect(t.api.crearIdea).toHaveBeenCalledWith(expect.objectContaining({ titulo: 'Primera línea con texto' }))
+  })
+
+  it('a segundo plano no se crea con un título derivado (solo el borrador)', async () => {
+    const t = montarNueva()
+    t.ctl.editar({ descripcion: 'solo texto' })
+    t.ctl.alOcultarse()
+    await pasar(100)
+    expect(t.api.crearIdea).not.toHaveBeenCalled()
+    expect(t.almacen.borrador?.local.descripcion).toBe('solo texto')
+  })
+
+  it('un fallo de red deja el error y el texto; «Reintentar» y «online» vuelven a crear sin pedir un GET', async () => {
+    const t = montarNueva()
+    t.api.crearIdea.mockRejectedValueOnce(new ApiError(0, 'sin red'))
+    t.ctl.editar({ titulo: 'Idea' })
+    await pasar(1000)
+    expect(t.ctl.leer().fase).toBe('error')
+    expect(t.ctl.leer().local?.titulo).toBe('Idea')
+    expect(t.almacen.borrador?.local.titulo).toBe('Idea')
+    t.api.crearIdea.mockRejectedValueOnce(new ApiError(503, 'caído'))
+    void t.ctl.reintentar()
+    await pasar()
+    expect(t.api.crearIdea).toHaveBeenCalledTimes(2)
+    expect(t.ctl.leer().fase).toBe('error')
+    t.ctl.alReconectar()
+    await pasar()
+    expect(t.api.crearIdea).toHaveBeenCalledTimes(3)
+    expect(t.ctl.id).toBe(77)
+    expect(t.api.getIdea).not.toHaveBeenCalled()
+  })
+
+  it('un 401 deja «sesión perdida» y el borrador', async () => {
+    const t = montarNueva()
+    t.api.crearIdea.mockRejectedValueOnce(new ApiError(401, 'no'))
+    t.ctl.editar({ titulo: 'Idea' })
+    await pasar(1000)
+    expect(t.ctl.leer().fase).toBe('sesionPerdida')
+    t.ctl.editar({ titulo: 'Idea 2' })
+    await pasar(3000)
+    expect(t.api.crearIdea).toHaveBeenCalledTimes(1)
+    expect(t.almacen.borrador).not.toBeNull()
+  })
+
+  it('A1: salir con el POST en vuelo deja el controlador en marcha (su borrador no se ofrece); si falla, se libera', async () => {
+    const t = montarNueva()
+    const post = diferido<Idea>()
+    t.api.crearIdea.mockImplementationOnce(() => post.promesa)
+    t.ctl.editar({ titulo: 'Idea', descripcion: 'x' })
+    t.desconectar()
+    await pasar()
+    expect(t.api.crearIdea).toHaveBeenCalledTimes(1)
+    expect(nuevaEnMarcha(1, 'tok')).toBe(true)
+    post.rechazar(new ApiError(0, 'sin red'))
+    await pasar()
+    expect(nuevaEnMarcha(1, 'tok')).toBe(false)
+    expect(t.almacen.borrador?.local.titulo).toBe('Idea') // el borrador queda y se ofrece al volver
+  })
+
+  it('A1: si el POST de una hoja ya cerrada sale bien, el borrador desaparece y la idea queda registrada con su id', async () => {
+    const t = montarNueva()
+    const post = diferido<Idea>()
+    t.api.crearIdea.mockImplementationOnce(() => post.promesa)
+    t.ctl.editar({ titulo: 'Idea' })
+    t.desconectar()
+    await pasar()
+    post.resolver(idea({ id: 90, titulo: 'Idea' }))
+    await pasar()
+    expect(nuevaEnMarcha(1, 'tok')).toBe(false)
+    expect(t.deps.alGuardar).toHaveBeenCalledWith(expect.objectContaining({ id: 90 }), true) // sin pantalla: la lista se refresca
+    expect(t.almacen.borrador).toBeNull()
+  })
+
+  it('«Salir» (vaciar) crea la idea con lo que haya', async () => {
+    const t = montarNueva()
+    t.ctl.editar({ descripcion: 'borrador de algo' })
+    const ok = await t.ctl.vaciar()
+    expect(ok).toBe(true)
+    expect(t.api.crearIdea).toHaveBeenCalledTimes(1)
   })
 })

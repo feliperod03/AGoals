@@ -1,7 +1,7 @@
 import { Plus } from 'lucide-react'
 import { useQueryClient } from '@tanstack/react-query'
 import { useEffect, useMemo, useState } from 'react'
-import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 
 import { Aviso } from '@/components/Aviso'
 import { ErrorEnLinea, Tarjeta, TextoVacio } from '@/components/Tarjeta'
@@ -17,6 +17,7 @@ import { filtrarIdeas, ordenarIdeas, textoVacioIdeas, type FiltrosIdeas as Filtr
 import { filtrosAQuery, filtrosDesdeQuery } from './filtrosUrl'
 import { FiltrosIdeas } from './FiltrosIdeas'
 import { ListaIdeas } from './ListaIdeas'
+import { useBorradorNuevoOfrecible } from './nuevaIdea'
 import { useAccionesIdeas } from './useAccionesIdeas'
 import { useIdeas } from './useIdeas'
 import { useScrollDeLista } from './useScrollDeLista'
@@ -60,6 +61,8 @@ export function IdeasPage() {
 
   const visibles = useMemo(() => (ideas.data ? ordenarIdeas(filtrarIdeas(ideas.data, filtros)) : undefined), [ideas.data, filtros])
   const guardarScroll = useScrollDeLista(visibles !== undefined)
+  // Una idea nueva que no llegó a guardarse (el POST falló o se cortó): se avisa y se puede seguir con ella.
+  const nuevaSinGuardar = useBorradorNuevoOfrecible(usuarioId)
   const listaProyectos = { lista: proyectos.data, error: proyectos.isError }
   const listaObjetivos = { lista: objetivos.data, error: objetivos.isError }
 
@@ -70,9 +73,11 @@ export function IdeasPage() {
           <h1 data-foco-respaldo tabIndex={-1} className="text-4xl outline-none">Ideas</h1>
           <p className="mt-1 text-sm text-mut">Lo que se te ocurre, con su conclusión cuando la cierras. Por defecto, las planteadas.</p>
         </div>
-        <Button onClick={acciones.abrirCrear}>
-          <Plus aria-hidden="true" />
-          Nueva idea
+        <Button asChild>
+          <Link to="/ideas/nueva" state={{ desdeLista: true }} onClick={guardarScroll}>
+            <Plus aria-hidden="true" />
+            Nueva idea
+          </Link>
         </Button>
       </header>
       <Aviso
@@ -82,6 +87,15 @@ export function IdeasPage() {
         alPausar={confirmacion.pausar}
         alReanudar={confirmacion.reanudar}
       />
+
+      {nuevaSinGuardar && (
+        <p data-nueva-sin-guardar className="mb-4 rounded-xl border border-line px-4 py-3 text-sm">
+          Tienes una idea nueva sin guardar: «{nuevaSinGuardar.resumen}».{' '}
+          <Link to="/ideas/nueva" state={{ desdeLista: true }} className="rounded-sm font-medium underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none">
+            Seguir con ella
+          </Link>
+        </p>
+      )}
 
       <Tarjeta titulo="Ideas">
         <div className="mb-4">
@@ -112,7 +126,7 @@ export function IdeasPage() {
         )}
       </Tarjeta>
 
-      <DialogosIdeas acciones={acciones} proyectos={listaProyectos} objetivos={listaObjetivos} />
+      <DialogosIdeas acciones={acciones} />
     </div>
   )
 }

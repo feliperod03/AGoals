@@ -165,7 +165,6 @@ export function mensajeTareaDesvinculada(titulo: string, tipo: 'proyecto' | 'obj
 }
 
 // Avisos de confirmación de ideas.
-export const mensajeIdeaCreada = (titulo: string) => `Idea «${titulo}» creada`
 export const mensajeIdeaGuardada = (titulo: string) => `Idea «${titulo}» guardada`
 export const mensajeIdeaConcluida = (titulo: string) => `Idea «${titulo}» concluida; la encuentras en «Concluidas»`
 export const mensajeIdeaReabierta = (titulo: string) => `Idea «${titulo}» reabierta; vuelve a «Planteadas»`

@@ -11,3 +11,9 @@ export function UbicacionDePrueba({ nombre }: { nombre: string }) {
     </div>
   )
 }
+
+/** La URL actual, puesta fuera de las rutas (no se desmonta al cambiar de ruta). */
+export function UrlActual() {
+  const u = useLocation()
+  return <p data-testid="url-actual">{u.pathname + u.search}</p>
+}

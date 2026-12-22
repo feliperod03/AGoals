@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { borrarBorrador, escribirBorrador, idsConBorrador, leerBorrador } from './borrador'
+import { suscribirBorradores } from './avisoBorradores'
+import { borradoresNuevos, borrarBorrador, claveDeNueva, escribirBorrador, idsConBorrador, leerBorrador } from './borrador'
 import type { CamposIdea } from './campos'
 
 const campos = (p: Partial<CamposIdea> = {}): CamposIdea => ({ titulo: 'T', descripcion: 'd', conclusion: '', proyectoId: null, objetivoId: null, ...p })
@@ -64,5 +65,33 @@ describe('borrador: lo enviado sin confirmar (C1)', () => {
     expect(leerBorrador(1, 5)?.enviado?.descripcion).toBe('enviada')
     escribirBorrador(1, 5, campos, campos)
     expect(leerBorrador(1, 5)?.enviado).toBeUndefined()
+  })
+})
+
+describe('borradores de ideas nuevas', () => {
+  it('se guardan con la clave nueva-<token>, no cuentan como una idea de la lista y salen del más reciente al más viejo', () => {
+    escribirBorrador(1, claveDeNueva('a'), campos({ titulo: '' }), campos({ titulo: 'Vieja' }), null, new Date('2026-12-20T10:00:00Z'))
+    escribirBorrador(1, claveDeNueva('b'), campos({ titulo: '' }), campos({ titulo: 'Reciente' }), null, new Date('2026-12-21T10:00:00Z'))
+    escribirBorrador(2, claveDeNueva('c'), campos({ titulo: '' }), campos({ titulo: 'De otro usuario' }))
+    escribirBorrador(1, 5, campos(), campos({ titulo: 'De una idea' }))
+    expect(borradoresNuevos(1).map((b) => [b.token, b.borrador.local.titulo])).toEqual([['b', 'Reciente'], ['a', 'Vieja']])
+    expect(idsConBorrador(1)).toEqual(new Set([5]))
+  })
+
+  it('avisan cuando se escribe o se borra uno, y no por los de ideas con id', () => {
+    const aviso = vi.fn()
+    const baja = suscribirBorradores(aviso)
+    escribirBorrador(1, 5, campos(), campos({ titulo: 'x' }))
+    expect(aviso).not.toHaveBeenCalled()
+    escribirBorrador(1, claveDeNueva('a'), campos(), campos({ titulo: 'x' }))
+    borrarBorrador(1, claveDeNueva('a'))
+    borrarBorrador(1, claveDeNueva('a')) // ya no había: sin aviso
+    expect(aviso).toHaveBeenCalledTimes(2)
+    baja()
+  })
+
+  it('un JSON corrupto no se ofrece', () => {
+    localStorage.setItem('agoals:idea-borrador:1:nueva-z', '{no es json')
+    expect(borradoresNuevos(1)).toEqual([])
   })
 })

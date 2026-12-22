@@ -162,6 +162,27 @@ describe('App', () => {
     expect(screen.getByRole('link', { name: 'Ir a Ideas' })).toHaveAttribute('href', '/ideas')
   })
 
+  it('/ideas/nueva abre una hoja en blanco con el foco en el título', async () => {
+    renderizar('/ideas/nueva')
+    const titulo = await screen.findByLabelText('Título')
+    expect(titulo).toHaveValue('')
+    expect(titulo).toHaveFocus()
+    expect(getIdea).not.toHaveBeenCalled()
+  })
+
+  it('sin sesión, el atajo /ideas/nueva lleva a /login con la hoja nueva como destino al volver', async () => {
+    renderizar('/ideas/nueva', null)
+    await waitFor(() => expect(screen.getByTestId('url')).toHaveTextContent('/login?volver=%2Fideas%2Fnueva'))
+  })
+
+  it('«Nueva idea» es un enlace a /ideas/nueva (no un diálogo)', async () => {
+    renderizar('/ideas')
+    expect(await screen.findByRole('link', { name: 'Nueva idea' })).toHaveAttribute('href', '/ideas/nueva')
+    await userEvent.click(screen.getByRole('link', { name: 'Nueva idea' }))
+    expect(await screen.findByLabelText('Título')).toHaveFocus()
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  })
+
   it('sin sesión, abrir /ideas/7 lleva a /login con la hoja como destino al volver', async () => {
     renderizar('/ideas/7', null)
     await waitFor(() => expect(screen.getByTestId('url')).toHaveTextContent('/login?volver=%2Fideas%2F7'))

@@ -23,7 +23,7 @@ import { IdeaNoEncontrada } from './IdeaNoEncontrada'
 import { MAX_TITULO, type TipoVinculoIdea } from './formulario'
 import { MenuHojaIdea } from './MenuHojaIdea'
 import { recordarIdeaAbierta } from './retornoLista'
-import { useHojaIdea } from './useHojaIdea'
+import { useHojaIdea, type InicioHoja } from './useHojaIdea'
 import { VinculoIdeaDialog } from './VinculoIdeaDialog'
 import { textoVinculoDe } from './vinculo'
 
@@ -51,8 +51,11 @@ function Cargando() {
  * automático (ver `autoguardado.ts`). En el celular ocupa toda la pantalla (`index.css` oculta la barra de navegación
  * mientras haya un `[data-hoja-idea]`); en el PC es una hoja centrada.
  */
-export function HojaIdea({ id, usuarioId }: { id: number; usuarioId: number }) {
-  const { controlador: ctl, estado } = useHojaIdea(id, usuarioId)
+export function HojaIdea({ inicio, usuarioId, claveHoja }: { inicio: InicioHoja; usuarioId: number; claveHoja?: string }) {
+  const { controlador: ctl, estado } = useHojaIdea(inicio, usuarioId)
+  // `null` en una idea nueva hasta que el POST la crea.
+  const id = estado.id
+  const esNueva = 'token' in inicio
   const proyectos = useListaJerarquia(CONFIG_PROYECTO)
   const objetivos = useListaJerarquia(CONFIG_OBJETIVO)
   const navigate = useNavigate()
@@ -64,7 +67,19 @@ export function HojaIdea({ id, usuarioId }: { id: number; usuarioId: number }) {
   const descripcion = useRef<HTMLTextAreaElement>(null)
 
   // Al irse la hoja anota cuál era: la lista le devuelve el foco a esa fila si se vuelve con «Atrás».
-  useEffect(() => () => recordarIdeaAbierta(id), [id])
+  useEffect(() => {
+    if (id === null) return
+    return () => recordarIdeaAbierta(id)
+  }, [id])
+
+  // Al crearse la idea la URL pasa de /ideas/nueva a /ideas/<id> con `replace`. La `claveHoja` viaja en el estado para que
+  // la página siga usando la MISMA hoja (sin desmontar: foco, cursor y teclado quedan). Solo si la hoja sigue abierta: si
+  // ya saliste, el POST termina en segundo plano y no te mueve de página. Se conserva el resto del estado (`desdeLista`).
+  const { state: estadoUrl, pathname } = ubicacion
+  useEffect(() => {
+    if (!esNueva || id === null || pathname !== '/ideas/nueva') return
+    navigate(`/ideas/${id}`, { replace: true, state: { ...(estadoUrl as object | null), hojaDe: claveHoja } })
+  }, [esNueva, id, pathname, estadoUrl, claveHoja, navigate])
 
   const { fase, base, local } = estado
   if (fase === 'cargando') return <Cargando />
@@ -100,6 +115,7 @@ export function HojaIdea({ id, usuarioId }: { id: number; usuarioId: number }) {
 
   // --- Acciones ------------------------------------------------------------------------------------
   async function concluirConfirmado(conclusion: string) {
+    if (id === null) return
     setHaciendo(true)
     setErrorAccion(null)
     const r = await ctl.accionIdea(() => concluirIdea(id, conclusion))
@@ -114,6 +130,7 @@ export function HojaIdea({ id, usuarioId }: { id: number; usuarioId: number }) {
   }
 
   async function reabrir() {
+    if (id === null) return
     const r = await ctl.accionIdea(() => reabrirIdea(id))
     if (r.ok) confirmacion.mostrar(mensajeIdeaReabierta(r.valor.titulo))
     else {
@@ -123,6 +140,7 @@ export function HojaIdea({ id, usuarioId }: { id: number; usuarioId: number }) {
   }
 
   async function borrarConfirmado() {
+    if (id === null) return
     setHaciendo(true)
     setErrorAccion(null)
     const titulo = base?.titulo ?? local?.titulo ?? ''
@@ -226,6 +244,7 @@ export function HojaIdea({ id, usuarioId }: { id: number; usuarioId: number }) {
           className={TEXTO_TITULO}
           maxLength={MAX_TITULO}
           readOnly={!editable}
+          autoFocus={esNueva}
           value={local.titulo}
           onChange={(v) => ctl.editar({ titulo: v.replace(/\s*[\r\n]+\s*/g, ' ') })}
           onKeyDown={(e) => {
@@ -235,7 +254,7 @@ export function HojaIdea({ id, usuarioId }: { id: number; usuarioId: number }) {
             }
           }}
         />
-        {estado.tituloVacio && (
+        {estado.tituloVacio && base && (
           <p id="hoja-titulo-aviso" className="px-1 text-xs text-tx">
             El título no puede quedar vacío: se conserva «{base?.titulo}».
           </p>
@@ -246,6 +265,7 @@ export function HojaIdea({ id, usuarioId }: { id: number; usuarioId: number }) {
           </p>
         )}
 
+        {id !== null && (
         <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 px-1 text-xs text-mut">
           {base && (
             <span className="inline-flex items-center gap-1">
@@ -257,6 +277,7 @@ export function HojaIdea({ id, usuarioId }: { id: number; usuarioId: number }) {
           {base && <span>Creada el {formatearFechaCorta(base.fechaCreacion)}</span>}
           {concluida && base?.fechaCierre && <span>Cerrada el {formatearFechaCorta(base.fechaCierre)}</span>}
         </div>
+        )}
 
         <div className="mt-4">
           <TextoAutoajustable

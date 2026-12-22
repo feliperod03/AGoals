@@ -3,13 +3,13 @@ import { useRef, useState } from 'react'
 
 import { ApiError } from '@/api/client'
 import { enfocarDespues, vecinoDe } from '@/components/ui/focoRespaldo'
-import { borrarIdea, concluirIdea, crearIdea, reabrirIdea } from '@/api/ideas'
+import { borrarIdea, concluirIdea, reabrirIdea } from '@/api/ideas'
 import { CLAVE_SESION } from '@/features/sesion/limpiar'
 import type { Usuario } from '@/types/usuario'
 import { controladorVivo, type ResultadoAccion } from './autoguardado'
 import { borrarBorrador } from './borrador'
-import { mensajeIdeaBorrada, mensajeIdeaConcluida, mensajeIdeaCreada, mensajeIdeaReabierta } from '@/lib/fechas'
-import type { Idea, IdeaRequest } from '@/types/idea'
+import { mensajeIdeaBorrada, mensajeIdeaConcluida, mensajeIdeaReabierta } from '@/lib/fechas'
+import type { Idea } from '@/types/idea'
 import { CLAVE_IDEAS } from './useIdeas'
 
 /** Un diálogo de confirmación (concluir o borrar) con su error y su mutación en curso. */
@@ -22,13 +22,6 @@ export interface ConfirmacionIdea {
 }
 
 export interface AccionesIdeas {
-  /** El diálogo de crear está abierto (editar se hace en la hoja, `/ideas/:id`). */
-  dialogo: boolean
-  abrirCrear: () => void
-  cerrarDialogo: () => void
-  guardar: (request: IdeaRequest) => void
-  errorGuardar: string | null
-  guardando: boolean
   concluir: (ConfirmacionIdea & { confirmar: (conclusion: string) => void }) | null
   pedirConcluir: (idea: Idea) => void
   /** Directo, sin diálogo. Su error sale en la página (`error`). */
@@ -67,13 +60,12 @@ function resultado<T>(r: ResultadoAccion<T>): T {
 }
 
 /**
- * Acciones sobre ideas: crear, concluir, reabrir y borrar. Una sola mutación a la vez: el guard es un
+ * Acciones sobre ideas desde la lista: concluir, reabrir y borrar (crear y editar se hacen en la hoja). Una sola mutación a la vez: el guard es un
  * `useRef` (no `isPending`, que se actualiza en el siguiente render y dejaría pasar un doble clic) y se libera en
  * `onSettled`, o sea cuando terminó también el refresco posterior. Toda mutación invalida `['ideas']`.
  *
  * Errores: el mensaje del servidor se muestra en el diálogo, que queda abierto. Un 404 o 409 significa que la lista
- * estaba vieja (idea borrada o concluida en otra pestaña): se refresca. Un 400 al guardar suele ser un
- * proyecto/objetivo que ya no existe: se refrescan también esas listas para que salga de los candidatos.
+ * estaba vieja (idea borrada o concluida en otra pestaña): se refresca.
  */
 export function useAccionesIdeas({ alMensaje }: Opciones): AccionesIdeas {
   const queryClient = useQueryClient()
@@ -81,38 +73,19 @@ export function useAccionesIdeas({ alMensaje }: Opciones): AccionesIdeas {
     const usuarioId = queryClient.getQueryData<Usuario | null>(CLAVE_SESION)?.id
     return usuarioId === undefined ? undefined : controladorVivo(usuarioId, id)
   }
-  const [dialogo, setDialogo] = useState(false)
   const [aConcluir, setAConcluir] = useState<Idea | null>(null)
   const [aBorrar, setABorrar] = useState<Idea | null>(null)
   const [errorReabrir, setErrorReabrir] = useState<string | null>(null)
   const enCurso = useRef(false)
 
   const invalidarIdeas = () => queryClient.invalidateQueries({ queryKey: CLAVE_IDEAS })
-  const alFallar = async (e: Error, conListas = false) => {
+  const alFallar = async (e: Error) => {
     const status = e instanceof ApiError ? e.status : 0
     if (status === 404 || status === 409) await invalidarIdeas()
-    if (conListas && status === 400) {
-      await Promise.all([
-        queryClient.invalidateQueries({ queryKey: ['proyectos'] }),
-        queryClient.invalidateQueries({ queryKey: ['objetivos'] }),
-        invalidarIdeas(),
-      ])
-    }
   }
   const liberar = () => {
     enCurso.current = false
   }
-
-  const guardar = useMutation({
-    mutationFn: (request: IdeaRequest) => crearIdea(request),
-    onSuccess: async (_, request) => {
-      setDialogo(false)
-      alMensaje(mensajeIdeaCreada(request.titulo))
-      await invalidarIdeas()
-    },
-    onError: (e) => alFallar(e, true),
-    onSettled: liberar,
-  })
 
   const concluir = useMutation({
     mutationFn: async ({ idea, conclusion }: { idea: Idea; conclusion: string }) => {
@@ -174,19 +147,9 @@ export function useAccionesIdeas({ alMensaje }: Opciones): AccionesIdeas {
     arrancar()
   }
 
-  const pendiente = guardar.isPending || concluir.isPending || reabrir.isPending || borrar.isPending
+  const pendiente = concluir.isPending || reabrir.isPending || borrar.isPending
 
   return {
-    dialogo,
-    abrirCrear: () => {
-      guardar.reset()
-      setDialogo(true)
-    },
-    cerrarDialogo: () => setDialogo(false),
-    // Al crear, el foco ya vuelve a «Nueva idea».
-    guardar: (request) => lanzar(() => guardar.mutate(request)),
-    errorGuardar: guardar.error?.message ?? null,
-    guardando: guardar.isPending,
     concluir: aConcluir
       ? {
           idea: aConcluir,

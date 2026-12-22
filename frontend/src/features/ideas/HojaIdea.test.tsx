@@ -447,6 +447,27 @@ describe('HojaIdea: menú «⋯» y acciones', () => {
     expect(screen.getByText('Proyecto: Huerta')).toBeInTheDocument()
   })
 
+  it('«Ligada a» con la lista de proyectos fallida: «Proyecto» queda deshabilitado, con nota, y «Objetivo» sigue disponible', async () => {
+    vi.mocked(getProyectos).mockRejectedValue(new ApiError(0, 'sin conexión'))
+    const { user } = await abrir()
+    await menu(user, 'Ligada a…')
+    const dialogo = await screen.findByRole('dialog')
+    await waitFor(() => expect(within(dialogo).getByRole('radio', { name: 'Proyecto' })).toBeDisabled())
+    expect(within(dialogo).getByRole('radio', { name: 'Objetivo' })).toBeEnabled()
+    expect(within(dialogo).getByText('No se pudo cargar la lista de proyectos.')).toBeInTheDocument()
+  })
+
+  it('«Ligada a» mientras cargan las listas: ambos radios deshabilitados con la nota «Cargando…»', async () => {
+    vi.mocked(getProyectos).mockImplementation(() => new Promise<never>(() => {}))
+    vi.mocked(getObjetivos).mockImplementation(() => new Promise<never>(() => {}))
+    const { user } = await abrir()
+    await menu(user, 'Ligada a…')
+    const dialogo = await screen.findByRole('dialog')
+    expect(within(dialogo).getByRole('radio', { name: 'Proyecto' })).toBeDisabled()
+    expect(within(dialogo).getByRole('radio', { name: 'Objetivo' })).toBeDisabled()
+    expect(within(dialogo).getByText(/Cargando proyectos…/)).toBeInTheDocument()
+  })
+
   it('«Ligada a» sin elegir el proyecto no deja aceptar', async () => {
     const { user } = await abrir()
     await menu(user, 'Ligada a…')
