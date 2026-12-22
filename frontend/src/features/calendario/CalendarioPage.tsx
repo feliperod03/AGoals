@@ -14,6 +14,7 @@ import { diasDeLaCuadricula, elementosPorDia } from './calendario'
 import { CuadriculaMes } from './CuadriculaMes'
 import { DetalleDia } from './DetalleDia'
 import { EncabezadoCalendario } from './EncabezadoCalendario'
+import { useDeslizar, type Sentido } from './useDeslizar'
 import { useEstadoCalendario } from './useEstadoCalendario'
 import { useEventosEnRango } from './useEventosEnRango'
 import { VistaSemana } from './VistaSemana'
@@ -37,6 +38,7 @@ export function CalendarioPage() {
   const confirmacion = useMensajeTemporal()
   const botonNuevo = useRef<HTMLButtonElement>(null)
   const panelDetalle = useRef<HTMLElement>(null)
+  const tituloRef = useRef<HTMLHeadingElement>(null)
 
   const dias = useMemo(() => (vista === 'semana' ? diasDeLaSemana(lunes) : diasDeLaCuadricula(mes)), [vista, lunes, mes])
   const rango = rangoDeFechas(dias[0] as string, dias[dias.length - 1] as string)
@@ -86,6 +88,20 @@ export function CalendarioPage() {
     scrollAlPanel()
   }, [dia])
 
+  /*
+    D1 (C1): ‹ › y el gesto de deslizar comparten estas dos funciones, así que la navegación (push) es la misma.
+    D8: SOLO el gesto lleva primero el título a la vista, y ANTES de navegar: con la página bajada el título queda fuera
+    y no se sabría a qué mes o semana se llegó. `nearest` no mueve nada si ya se ve; el título lleva `scroll-margin-top`
+    con el banner de vencidos. En la grilla semanal el desplazamiento de H-30 corre después (efecto del render nuevo) y manda.
+  */
+  const irAnterior = () => (vista === 'semana' ? estado.irASemana(sumarDias(dia, -7)) : estado.irAMes(sumarMeses(mes, -1)))
+  const irSiguiente = () => (vista === 'semana' ? estado.irASemana(sumarDias(dia, 7)) : estado.irAMes(sumarMeses(mes, 1)))
+  const deslizar = useDeslizar((sentido: Sentido) => {
+    tituloRef.current?.scrollIntoView?.({ block: 'nearest', behavior: 'auto' })
+    if (sentido === 'siguiente') irSiguiente()
+    else irAnterior()
+  })
+
   const acciones = useAccionesEvento({ alMensaje: confirmacion.mostrar, alCrear: irAlDiaDe, alGuardar: irSiQuedoFuera })
   const crearEnDia = (fecha: string) => acciones.abrirCrear(valoresParaNuevo(fecha, hoy, ahora))
   const crearEnHueco = (fecha: string, minutos: number | null) =>
@@ -99,8 +115,9 @@ export function CalendarioPage() {
         vista={vista}
         cargando={eventos.isFetching || tareas.isFetching}
         alCambiarVista={estado.cambiarVista}
-        alAnterior={() => (vista === 'semana' ? estado.irASemana(sumarDias(dia, -7)) : estado.irAMes(sumarMeses(mes, -1)))}
-        alSiguiente={() => (vista === 'semana' ? estado.irASemana(sumarDias(dia, 7)) : estado.irAMes(sumarMeses(mes, 1)))}
+        tituloRef={tituloRef}
+        alAnterior={irAnterior}
+        alSiguiente={irSiguiente}
         alHoy={estado.irAHoy}
         alNuevoEvento={() => crearEnDia(dia)}
         botonNuevoRef={botonNuevo}
@@ -122,19 +139,22 @@ export function CalendarioPage() {
       )}
 
       {vista === 'semana' ? (
-        <VistaSemana
-          dias={dias}
-          dia={dia}
-          hoy={hoy}
-          ahora={ahora}
-          elementosPorDia={porDia}
-          etiquetadaPor={idTitulo}
-          alSeleccionar={estado.seleccionarDia}
-          alSaltar={estado.saltarADia}
-          alAbrirEvento={acciones.abrirEditar}
-          alCrearEnHueco={crearEnHueco}
-          listo={!eventos.isPending && !eventos.isPlaceholderData && !tareas.isPending}
-        />
+        // Sin `overflow` en este envoltorio: rompería los encabezados sticky de la grilla.
+        <div {...deslizar} className="touch-pan-y touch-pinch-zoom">
+          <VistaSemana
+            dias={dias}
+            dia={dia}
+            hoy={hoy}
+            ahora={ahora}
+            elementosPorDia={porDia}
+            etiquetadaPor={idTitulo}
+            alSeleccionar={estado.seleccionarDia}
+            alSaltar={estado.saltarADia}
+            alAbrirEvento={acciones.abrirEditar}
+            alCrearEnHueco={crearEnHueco}
+            listo={!eventos.isPending && !eventos.isPlaceholderData && !tareas.isPending}
+          />
+        </div>
       ) : (
         /*
           Disposición sin JS con un container query sobre el ancho del contenido. 1224 px = 900 (base de la cuadrícula)
@@ -143,7 +163,7 @@ export function CalendarioPage() {
         */
         <div className="@container">
           <div className="flex flex-col gap-6 @min-[1224px]:flex-row @min-[1224px]:items-start">
-            <div className="min-w-0 @min-[1224px]:flex-[1_1_900px]">
+            <div {...deslizar} className="min-w-0 touch-pan-y touch-pinch-zoom @min-[1224px]:flex-[1_1_900px]">
               <CuadriculaMes
                 mes={mes}
                 hoy={hoy}

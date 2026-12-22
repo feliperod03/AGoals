@@ -20,6 +20,8 @@ interface Props {
   alNuevoEvento: () => void
   /** Para devolverle el foco cuando el elemento que abrió un diálogo de evento ya no existe. */
   botonNuevoRef?: Ref<HTMLButtonElement>
+  /** C1: el título, para llevarlo a la vista tras deslizar. */
+  tituloRef?: Ref<HTMLHeadingElement>
 }
 
 const ETIQUETAS: Record<Vista, { anterior: string; siguiente: string }> = {
@@ -42,12 +44,19 @@ export function EncabezadoCalendario({
   alHoy,
   alNuevoEvento,
   botonNuevoRef,
+  tituloRef,
 }: Props) {
   const etiquetas = ETIQUETAS[vista]
   return (
     <header className="mb-6 flex flex-wrap items-start justify-between gap-4">
       <div>
-        <h1 id={idTitulo} data-foco-respaldo tabIndex={-1} className="text-4xl outline-none">
+        <h1
+          ref={tituloRef}
+          id={idTitulo}
+          data-foco-respaldo
+          tabIndex={-1}
+          className="scroll-mt-[calc(var(--alto-vencidos,0px)+1rem)] text-4xl outline-none"
+        >
           {titulo}
         </h1>
         <p role="status" className="mt-1 min-h-5 text-sm text-mut">
