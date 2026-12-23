@@ -137,10 +137,11 @@ describe('Hoja nueva (B1)', () => {
     await user.type(titulo(), 'Retenida')
     await waitFor(() => expect(crearIdea).toHaveBeenCalledTimes(1), ESPERA)
     await user.click(screen.getByRole('link', { name: /Ideas/ }))
-    await waitFor(() => expect(url()).toMatch(/^\/ideas/))
+    // `url()` ya empieza por /ideas en la hoja: se espera a que la lista esté a la vista antes de mirar qué dice.
+    const nuevaIdea = await screen.findByRole('link', { name: 'Nueva idea' })
     // La lista no dice «sin guardar» y «Nueva idea» abre una hoja en blanco (ni panel ni segundo POST).
     expect(screen.queryByText(/Tienes una idea nueva sin guardar/)).not.toBeInTheDocument()
-    await user.click(await screen.findByRole('link', { name: 'Nueva idea' }))
+    await user.click(nuevaIdea)
     expect(await screen.findByLabelText('Título')).toHaveValue('')
     expect(screen.queryByText(/Tienes una idea nueva sin guardar/)).not.toBeInTheDocument()
     // El POST termina DESPUÉS de abrir la hoja otra vez: nada cambia de página ni se mezcla en la hoja en blanco.

@@ -135,6 +135,7 @@ Resumen de la idea central: una sola entidad `Tarea` cubre actividad de agenda, 
 - No agregues dependencias ni cambies la arquitectura sin preguntar.
 - Explica brevemente las decisiones no obvias: el objetivo del proyecto incluye aprender.
 - Un commit por rebanada, mensaje claro en español.
+- Guarda siempre el plan completo en `.playwright-mcp/plan-<rebanada>.md` y, al terminar, el informe en `.playwright-mcp/informe-<rebanada>.md` (qué cambió, pruebas y lo que no pudiste probar), aunque el pedido no lo diga. Si el modo plan no te deja escribir, es tu primer paso tras la aprobación. Confirma que el archivo existe.
 
 ## Fuera de alcance en la v1
 Microservicios, tareas y recordatorios sueltos recurrentes (los eventos recurrentes ya están hechos), registro abierto al público y recuperación de contraseña por correo (el login y el multiusuario sí entran; ver "Autenticación y multiusuario"), vista anual del calendario, notificaciones por correo (empezar con notificación dentro de la app).

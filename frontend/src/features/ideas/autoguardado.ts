@@ -57,6 +57,8 @@ export interface EstadoHoja {
   sinCopia: boolean
   /** Hay una acción (concluir, reabrir, borrar) en curso. */
   ocupada: boolean
+  /** «Guardarla como idea nueva» en curso (su POST vuela). */
+  guardandoComoNueva: boolean
   editable: boolean
 }
 
@@ -123,6 +125,8 @@ export class Autoguardado {
   private sinConfirmar: CamposIdea | null = null
   private getEnCurso: Promise<void> | null = null
   private enVuelo: Promise<void> | null = null
+  /** El POST de «Guardarla como idea nueva» en vuelo: una segunda llamada recibe esta misma promesa. */
+  private creandoCopia: Promise<Idea | null> | null = null
   private timer: ReturnType<typeof setTimeout> | null = null
   private timerBorrador: ReturnType<typeof setTimeout> | null = null
   private errorGuardar: string | null = null
@@ -231,6 +235,7 @@ export class Autoguardado {
       tituloVacio: this.local !== null && this.local.titulo.trim() === '',
       sinCopia: this.sinCopia,
       ocupada: this.pausas > 0,
+      guardandoComoNueva: this.creandoCopia !== null,
       editable: this.local !== null && this.terminal === null && this.conflicto === null,
     }
   }
@@ -734,9 +739,14 @@ export class Autoguardado {
     }
   }
 
-  /** Tras un 404: crea una idea nueva con lo escrito (sin vínculo). Devuelve la idea creada, o `null` si falló. */
-  async guardarComoNueva(): Promise<Idea | null> {
-    if (this.terminal !== 'noExiste' || !this.local) return null
+  /**
+   * Tras un 404: crea una idea nueva con lo escrito (sin vínculo). Devuelve la idea creada, o `null` si falló.
+   * Un solo POST a la vez: mientras vuela, `terminal` sigue en 'noExiste', así que otra llamada (doble clic) recibe la
+   * misma promesa. Se libera al terminar, también si falla, para poder reintentar.
+   */
+  guardarComoNueva(): Promise<Idea | null> {
+    if (this.creandoCopia) return this.creandoCopia
+    if (this.terminal !== 'noExiste' || !this.local) return Promise.resolve(null)
     const l = this.local
     const titulo = tituloValido(l.titulo) ? l.titulo.trim() : this.base && tituloValido(this.base.titulo) ? this.base.titulo : tituloDerivado(l.descripcion)
     const cuerpo: IdeaRequest = {
@@ -746,19 +756,26 @@ export class Autoguardado {
       objetivoId: null,
       conclusion: l.conclusion.trim() === '' ? null : l.conclusion.trim(),
     }
-    try {
-      const idea = await this.d.api.crearIdea(cuerpo)
-      this.terminal = 'cerrado'
-      this.errorGuardar = null
-      this.d.borrarBorrador()
-      this.d.alGuardar(idea, this.pantallas === 0)
-      this.notificar()
-      return idea
-    } catch (e) {
-      this.errorGuardar = mensajeDe(e)
-      this.notificar()
-      return null
-    }
+    // Arranca en una microtarea: aunque `crearIdea` fallara de forma síncrona, el `finally` corre después de guardar `p`.
+    const p = Promise.resolve().then(async () => {
+      try {
+        const idea = await this.d.api.crearIdea(cuerpo)
+        this.terminal = 'cerrado'
+        this.errorGuardar = null
+        this.d.borrarBorrador()
+        this.d.alGuardar(idea, this.pantallas === 0)
+        return idea
+      } catch (e) {
+        this.errorGuardar = mensajeDe(e)
+        return null
+      } finally {
+        this.creandoCopia = null
+        this.notificar()
+      }
+    })
+    this.creandoCopia = p
+    this.notificar()
+    return p
   }
 
   // --- Borrador local ----------------------------------------------------------------------------

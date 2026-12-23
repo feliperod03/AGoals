@@ -296,6 +296,9 @@ describe('HojaIdea: salidas', () => {
 
   it('404 al guardar: avisa, no borra lo escrito y «Guardarla como idea nueva» la crea y abre la nueva', async () => {
     vi.mocked(actualizarIdea).mockRejectedValueOnce(new ApiError(404, 'No existe la idea 1'))
+    // El POST queda retenido hasta que el test lo suelte: así el orden (botón ocupado → navegación) es siempre el mismo.
+    let resolverPost!: (i: Idea) => void
+    vi.mocked(crearIdea).mockImplementationOnce(() => new Promise<Idea>((r) => (resolverPost = r)))
     const { user } = await abrir()
     await user.type(descripcion(), ' huérfana')
     expect(await screen.findByText('Esta idea ya no existe (se borró en otro dispositivo).', undefined, ESPERA)).toBeInTheDocument()
@@ -303,8 +306,11 @@ describe('HojaIdea: salidas', () => {
     expect(descripcion()).toHaveValue('texto inicial huérfana')
     await user.click(screen.getByRole('button', { name: 'Guardarla como idea nueva' }))
     await waitFor(() => expect(crearIdea).toHaveBeenCalledWith({ titulo: 'Mi idea', descripcion: 'texto inicial huérfana', proyectoId: null, objetivoId: null, conclusion: null }))
-    await waitFor(() => expect(screen.getByLabelText('Título')).toBeInTheDocument())
-    expect(getIdea).toHaveBeenLastCalledWith(77)
+    expect(await screen.findByRole('button', { name: 'Guardando…' })).toBeDisabled()
+    expect(getIdea).not.toHaveBeenCalledWith(77) // con el POST retenido todavía no se navegó
+    await act(async () => resolverPost(idea({ titulo: 'Mi idea', descripcion: 'texto inicial huérfana', id: 77 })))
+    await waitFor(() => expect(getIdea).toHaveBeenLastCalledWith(77), ESPERA)
+    expect(crearIdea).toHaveBeenCalledTimes(1)
   })
 })
 

@@ -339,6 +339,49 @@ describe('Autoguardado: fallos', () => {
     expect(t.almacen.borrador).toBeNull()
   })
 
+  /** Lleva la hoja a 'noExiste' (404 en el PUT) con algo escrito. */
+  async function aNoExiste() {
+    const t = montar()
+    await pasar()
+    t.api.actualizarIdea.mockRejectedValueOnce(new ApiError(404, 'No existe la idea 1'))
+    t.ctl.editar({ descripcion: 'huérfana' })
+    await pasar(1000)
+    expect(t.ctl.leer().fase).toBe('noExiste')
+    return t
+  }
+
+  it('«Guardarla como idea nueva» dos veces seguidas: un solo POST y la misma promesa', async () => {
+    const t = await aNoExiste()
+    const post = diferido<Idea>()
+    t.api.crearIdea.mockImplementationOnce(() => post.promesa)
+    const primera = t.ctl.guardarComoNueva()
+    const segunda = t.ctl.guardarComoNueva()
+    expect(segunda).toBe(primera)
+    expect(t.ctl.leer().guardandoComoNueva).toBe(true)
+    await pasar()
+    expect(t.api.crearIdea).toHaveBeenCalledTimes(1)
+    post.resolver(idea({ id: 77, titulo: 'Idea', descripcion: 'huérfana' }))
+    expect((await primera)?.id).toBe(77)
+    expect((await segunda)?.id).toBe(77)
+    expect(t.api.crearIdea).toHaveBeenCalledTimes(1)
+    expect(t.ctl.leer().guardandoComoNueva).toBe(false)
+    expect(t.ctl.leer().fase).toBe('cerrado')
+  })
+
+  it('«Guardarla como idea nueva» que falla se libera y se puede reintentar', async () => {
+    const t = await aNoExiste()
+    t.api.crearIdea.mockRejectedValueOnce(new ApiError(0, 'sin red'))
+    expect(await t.ctl.guardarComoNueva()).toBeNull()
+    expect(t.ctl.leer().guardandoComoNueva).toBe(false)
+    expect(t.ctl.leer().mensajeError).toBe('sin red')
+    expect(t.ctl.leer().fase).toBe('noExiste')
+
+    const nueva = await t.ctl.guardarComoNueva()
+    expect(nueva?.id).toBe(77)
+    expect(t.api.crearIdea).toHaveBeenCalledTimes(2)
+    expect(t.ctl.leer().fase).toBe('cerrado')
+  })
+
   it('400 (el proyecto ligado se borró): pide la idea fresca y reintenta UNA vez con el vínculo vigente', async () => {
     const t = montar({ servidor: { proyectoId: 5 } })
     await pasar()

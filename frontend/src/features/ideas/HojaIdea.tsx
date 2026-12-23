@@ -226,7 +226,9 @@ export function HojaIdea({ inicio, usuarioId, claveHoja }: { inicio: InicioHoja;
           <p className="text-mut">Lo que escribiste sigue aquí. Puedes guardarlo como una idea nueva.</p>
           {estado.mensajeError && <p role="alert">{estado.mensajeError}</p>}
           <div>
-            <Button onClick={() => void guardarComoNueva()}>Guardarla como idea nueva</Button>
+            <Button disabled={estado.guardandoComoNueva} onClick={() => void guardarComoNueva()}>
+              {estado.guardandoComoNueva ? 'Guardando…' : 'Guardarla como idea nueva'}
+            </Button>
           </div>
         </section>
       )}
