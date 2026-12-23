@@ -2,6 +2,10 @@ import '@testing-library/jest-dom/vitest'
 import { cleanup } from '@testing-library/react'
 import { afterEach, beforeEach, vi } from 'vitest'
 
+import { reiniciarConexionApi } from '@/api/client'
+import { reiniciarAlmacen } from '@/features/pendientes/almacen'
+import { reiniciarCola } from '@/features/pendientes/cola'
+import { reiniciarConexion } from '@/features/sesion/conexion'
 import { fijarCookieCsrf, TOKEN_CSRF_PRUEBA } from './csrf'
 
 // jsdom no implementa `scrollTo` (solo avisa por consola): la semana lo usa al abrirse (H-30).
@@ -23,4 +27,17 @@ beforeEach(() => fijarCookieCsrf(TOKEN_CSRF_PRUEBA))
 afterEach(() => {
   cleanup()
   fijarCookieCsrf(null)
+  // La cola, el último usuario y el estado de conexión son de módulo y de localStorage: cada test arranca de cero.
+  reiniciarCola()
+  reiniciarAlmacen()
+  reiniciarConexion()
+  reiniciarConexionApi()
+  try {
+    for (let i = localStorage.length - 1; i >= 0; i--) {
+      const clave = localStorage.key(i)
+      if (clave?.startsWith('agoals:pendiente') || clave === 'agoals:ultimo-usuario') localStorage.removeItem(clave)
+    }
+  } catch {
+    // Algún test reemplaza localStorage: nada que limpiar.
+  }
 })

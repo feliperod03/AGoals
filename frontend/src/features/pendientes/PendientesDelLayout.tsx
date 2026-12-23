@@ -1,0 +1,113 @@
+import { useQueryClient } from '@tanstack/react-query'
+import { CloudOff, UploadCloud } from 'lucide-react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
+
+import { TACTIL } from '@/components/ui/tactil'
+import { hayConexion, suscribirConexion, useConexion } from '@/features/sesion/conexion'
+import { useConfirmarSesion } from '@/features/sesion/useConfirmarSesion'
+import { useSesion, type UsuarioSesion } from '@/features/sesion/useSesion'
+import { registrarAntesDeSalir } from '@/lib/antesDeSalir'
+import { descartar, reintentar, ronda } from './cola'
+import { crearDependencias } from './dependencias'
+import { PorEnviarDialog } from './PorEnviarDialog'
+import { INTERVALO_PENDIENTES_MS, textoFranja } from './textos'
+import { usePendientes } from './usePendientes'
+
+/** Va en el Layout, arriba del contenido: el motor de la cola, la franja de estado y el diálogo «Por enviar». */
+export function PendientesDelLayout() {
+  const { data: usuario } = useSesion()
+  if (!usuario) return null
+  // `key`: con otra cuenta todo arranca de cero (nunca se ven ni se envían elementos de otro usuario).
+  return <Pendientes key={usuario.id} usuario={usuario} />
+}
+
+function Pendientes({ usuario }: { usuario: UsuarioSesion }) {
+  const queryClient = useQueryClient()
+  const dependencias = useMemo(() => crearDependencias(queryClient), [queryClient])
+  const confirmar = useConfirmarSesion()
+  const conexion = useConexion()
+  const { elementos, enviando, porEnviar, rechazados } = usePendientes(usuario.id)
+  const [abierto, setAbierto] = useState(false)
+  const sinConfirmar = usuario.sinConfirmar === true
+  const usuarioId = usuario.id
+
+  // Con la sesión sin confirmar, todo disparador pide `/yo` primero; al confirmarse, el efecto de abajo lanza la ronda.
+  const disparar = useCallback(() => {
+    if (sinConfirmar) confirmar()
+    else void ronda(usuarioId, dependencias)
+  }, [sinConfirmar, confirmar, usuarioId, dependencias])
+
+  // Al confirmarse la sesión (al montar con sesión confirmada, tras el login o al pasar de sin confirmar a confirmada).
+  useEffect(() => {
+    if (!sinConfirmar) void ronda(usuarioId, dependencias)
+  }, [sinConfirmar, usuarioId, dependencias])
+
+  // Vuelta de la conexión, `online` y volver a primer plano (con o sin pendientes: confirman la sesión).
+  useEffect(() => {
+    const alVolverAPrimerPlano = () => {
+      if (document.visibilityState === 'visible') disparar()
+    }
+    const bajaConexion = suscribirConexion(() => {
+      if (hayConexion()) disparar()
+    })
+    window.addEventListener('online', disparar)
+    document.addEventListener('visibilitychange', alVolverAPrimerPlano)
+    return () => {
+      bajaConexion()
+      window.removeEventListener('online', disparar)
+      document.removeEventListener('visibilitychange', alVolverAPrimerPlano)
+    }
+  }, [disparar])
+
+  // Cada 30 s mientras haya algo por enviar (los rechazados no cuentan) y la página esté visible.
+  useEffect(() => {
+    if (porEnviar === 0) return
+    const id = setInterval(() => {
+      if (document.visibilityState === 'visible') disparar()
+    }, INTERVALO_PENDIENTES_MS)
+    return () => clearInterval(id)
+  }, [porEnviar, disparar])
+
+  // «Salir» y «Actualizar» esperan (5 s) a que la cola envíe lo que pueda. Lo que quede sigue en este dispositivo.
+  useEffect(() => registrarAntesDeSalir(() => ronda(usuarioId, dependencias)), [usuarioId, dependencias])
+
+  const texto = textoFranja(conexion, porEnviar, rechazados)
+  const conElementos = elementos.length > 0
+
+  return (
+    <>
+      {/* Región viva propia, siempre en el DOM: su texto solo cambia con el estado (no anuncia cada reintento). */}
+      <div role="status" aria-live="polite" className="mb-4 empty:mb-0">
+        {texto !== '' &&
+          (conElementos ? (
+            <button
+              type="button"
+              aria-haspopup="dialog"
+              onClick={() => setAbierto(true)}
+              className={`inline-flex items-center gap-2 rounded-full border border-line bg-card px-3 py-1.5 text-xs font-medium text-tx shadow-card transition-colors hover:bg-line/60 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none ${TACTIL}`}
+            >
+              {conexion ? <UploadCloud className="size-4 text-gold" aria-hidden="true" /> : <CloudOff className="size-4 text-mut" aria-hidden="true" />}
+              {texto}
+            </button>
+          ) : (
+            <p className="inline-flex items-center gap-2 rounded-full border border-line bg-card px-3 py-1.5 text-xs font-medium text-mut">
+              <CloudOff className="size-4" aria-hidden="true" />
+              {texto}
+            </p>
+          ))}
+      </div>
+      <PorEnviarDialog
+        abierto={abierto && conElementos}
+        alCerrar={() => setAbierto(false)}
+        elementos={elementos}
+        enviando={enviando}
+        alEnviarAhora={disparar}
+        alDescartar={(id) => descartar(usuarioId, id)}
+        alReintentar={(id) => {
+          reintentar(usuarioId, id)
+          disparar()
+        }}
+      />
+    </>
+  )
+}

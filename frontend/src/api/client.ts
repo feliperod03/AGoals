@@ -18,18 +18,24 @@ export class ApiError extends Error {
 
 export type Query = Record<string, string | number | boolean | null | undefined>
 
-interface Opciones {
+/** Opciones de una petición. Sin `tiempoMaximoMs` la petición espera lo que tarde el navegador (como siempre). */
+export interface OpcionesPeticion {
+  /** Pasado este tiempo sin respuesta completa, se aborta y termina en `ApiError(0)`. No marca «sin conexión». */
+  tiempoMaximoMs?: number
+}
+
+interface Opciones extends OpcionesPeticion {
   method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'
   query?: Query
   body?: unknown
 }
 
-export function get<T>(path: string, query?: Query): Promise<T> {
-  return request<T>(path, { query })
+export function get<T>(path: string, query?: Query, opciones?: OpcionesPeticion): Promise<T> {
+  return request<T>(path, { query, ...opciones })
 }
 
-export function post<T>(path: string, body?: unknown): Promise<T> {
-  return request<T>(path, { method: 'POST', body })
+export function post<T>(path: string, body?: unknown, opciones?: OpcionesPeticion): Promise<T> {
+  return request<T>(path, { method: 'POST', body, ...opciones })
 }
 
 export function put<T>(path: string, body?: unknown): Promise<T> {
@@ -45,6 +51,40 @@ export function del(path: string, query?: Query): Promise<void> {
 }
 
 const MENSAJE_SIN_CONEXION = 'No se pudo conectar con el servidor: no hay conexión. Revisa tu internet e inténtalo de nuevo.'
+export const MENSAJE_SIN_RESPUESTA = 'El servidor no respondió a tiempo. Inténtalo de nuevo en un momento.'
+
+// --- Estado de la conexión ----------------------------------------------------------------------
+// Lo que dicen las peticiones, no `navigator.onLine`: un `fetch` que lanza = sin conexión; cualquier respuesta HTTP
+// (también un 4xx o un 5xx) = hay conexión. Un aborto por tiempo máximo no cuenta (puede ser el arranque en frío).
+
+type OyenteConexion = (hay: boolean) => void
+const oyentesConexion = new Set<OyenteConexion>()
+let conexion: boolean | null = null
+
+/** Registra un oyente para los cambios del estado de conexión que ven las peticiones. Devuelve cómo darlo de baja. */
+export function alCambiarConexion(oyente: OyenteConexion): () => void {
+  oyentesConexion.add(oyente)
+  return () => {
+    oyentesConexion.delete(oyente)
+  }
+}
+
+/** `null` mientras ninguna petición terminó; si no, si la última pudo hablar con el servidor. */
+export function conexionSegunApi(): boolean | null {
+  return conexion
+}
+
+function marcarConexion(hay: boolean) {
+  if (conexion === hay) return
+  conexion = hay
+  for (const oyente of [...oyentesConexion]) oyente(hay)
+}
+
+/** Solo para los tests: vuelve al estado inicial. */
+export function reiniciarConexionApi() {
+  conexion = null
+  oyentesConexion.clear()
+}
 
 // --- CSRF ---------------------------------------------------------------------------------------
 // Toda escritura lleva la cabecera X-XSRF-TOKEN con el valor de la cookie XSRF-TOKEN. El login y el
@@ -71,24 +111,41 @@ function leerCookie(nombre: string): string | null {
 
 let csrfEnCurso: Promise<void> | null = null
 
+/** El GET del CSRF espera como mucho esto: es una promesa COMPARTIDA y, colgada, frenaría todas las escrituras. */
+export const TIEMPO_MAXIMO_CSRF_MS = 45_000
+
 /**
  * Pide al servidor que deje la cookie XSRF-TOKEN (GET /api/auth/csrf, 204). Las llamadas simultáneas
  * comparten una sola petición; la promesa compartida se libera al resolverse O fallar, para que un
- * fallo no bloquee las escrituras siguientes.
+ * fallo no bloquee las escrituras siguientes. Con su propio tiempo máximo: al vencer se aborta y rechaza con
+ * `ApiError(0, MENSAJE_SIN_RESPUESTA)`, sin marcar «sin conexión», y la escritura siguiente pide uno nuevo.
  */
 export function pedirCsrf(): Promise<void> {
   if (csrfEnCurso) return csrfEnCurso
-  const promesa = (async () => {
+  const controlador = new AbortController()
+  let reloj: ReturnType<typeof setTimeout> | undefined
+  const limite = new Promise<never>((_, rechazar) => {
+    reloj = setTimeout(() => {
+      controlador.abort()
+      rechazar(new ApiError(0, MENSAJE_SIN_RESPUESTA))
+    }, TIEMPO_MAXIMO_CSRF_MS)
+  })
+  const peticion = (async () => {
     let respuesta: Response
     try {
-      respuesta = await fetch(RUTA_CSRF, { method: 'GET' })
+      respuesta = await fetch(RUTA_CSRF, { method: 'GET', signal: controlador.signal })
     } catch {
+      if (controlador.signal.aborted) throw new ApiError(0, MENSAJE_SIN_RESPUESTA)
+      marcarConexion(false)
       throw new ApiError(0, MENSAJE_SIN_CONEXION)
     }
+    marcarConexion(true)
     if (!respuesta.ok) {
       throw errorDeRespuesta(respuesta.status, await respuesta.text())
     }
   })()
+  peticion.catch(() => undefined)
+  const promesa = Promise.race([peticion, limite]).finally(() => clearTimeout(reloj))
   csrfEnCurso = promesa
   // `then` con dos manejadores: libera en ambos casos y no deja un rechazo sin atender.
   const liberar = () => {
@@ -118,25 +175,53 @@ function avisarSesionPerdida() {
 
 // --- Petición -----------------------------------------------------------------------------------
 
-async function enviar(url: string, method: string, cuerpo: string | undefined, esEscritura: boolean): Promise<Response> {
+async function enviar(url: string, method: string, cuerpo: string | undefined, esEscritura: boolean, signal?: AbortSignal): Promise<Response> {
   const headers: Record<string, string> = {}
   if (cuerpo !== undefined) headers['Content-Type'] = 'application/json'
   if (esEscritura) {
     const token = leerCookie(COOKIE_CSRF)
     if (token !== null) headers[CABECERA_CSRF] = token
   }
+  let respuesta: Response
   try {
-    return await fetch(url, {
+    respuesta = await fetch(url, {
       method,
       headers: Object.keys(headers).length === 0 ? undefined : headers,
       body: cuerpo,
+      ...(signal ? { signal } : {}),
     })
   } catch {
+    if (signal?.aborted) throw new ApiError(0, MENSAJE_SIN_RESPUESTA)
+    marcarConexion(false)
     throw new ApiError(0, MENSAJE_SIN_CONEXION)
   }
+  marcarConexion(true)
+  return respuesta
 }
 
-async function request<T>(path: string, { method = 'GET', query, body }: Opciones): Promise<T> {
+/**
+ * Con `tiempoMaximoMs`, la petición entera (CSRF previo, reintento por 403 y lectura del cuerpo) corre contra un reloj
+ * propio (no `AbortSignal.timeout`, para que valga con temporizadores falsos). Al vencer se aborta el `fetch` y se
+ * rechaza con `ApiError(0)`.
+ */
+function request<T>(path: string, opciones: Opciones): Promise<T> {
+  const { tiempoMaximoMs } = opciones
+  if (tiempoMaximoMs === undefined) return ejecutar<T>(path, opciones)
+  const controlador = new AbortController()
+  let reloj: ReturnType<typeof setTimeout> | undefined
+  const limite = new Promise<never>((_, rechazar) => {
+    reloj = setTimeout(() => {
+      controlador.abort()
+      rechazar(new ApiError(0, MENSAJE_SIN_RESPUESTA))
+    }, tiempoMaximoMs)
+  })
+  const peticion = ejecutar<T>(path, opciones, controlador.signal)
+  // Si gana el límite, el rechazo tardío de la petición abortada no queda sin atender.
+  peticion.catch(() => undefined)
+  return Promise.race([peticion, limite]).finally(() => clearTimeout(reloj))
+}
+
+async function ejecutar<T>(path: string, { method = 'GET', query, body }: Opciones, signal?: AbortSignal): Promise<T> {
   const url = construirUrl(path, query)
   const cuerpo = body === undefined ? undefined : JSON.stringify(body)
   const esEscritura = method !== 'GET'
@@ -144,11 +229,11 @@ async function request<T>(path: string, { method = 'GET', query, body }: Opcione
   if (esEscritura && leerCookie(COOKIE_CSRF) === null) {
     await pedirCsrf()
   }
-  let respuesta = await enviar(url, method, cuerpo, esEscritura)
+  let respuesta = await enviar(url, method, cuerpo, esEscritura, signal)
   // Hoy el backend solo responde 403 por CSRF: se renueva el token y se reintenta UNA vez.
   if (esEscritura && respuesta.status === 403) {
     await pedirCsrf()
-    respuesta = await enviar(url, method, cuerpo, esEscritura)
+    respuesta = await enviar(url, method, cuerpo, esEscritura, signal)
   }
 
   const texto = await respuesta.text()

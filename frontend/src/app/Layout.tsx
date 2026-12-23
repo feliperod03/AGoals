@@ -2,6 +2,7 @@ import { Archive, CalendarDays, FolderKanban, Lightbulb, LogOut, Monitor, Moon, 
 import { NavLink, Outlet } from 'react-router-dom'
 
 import { AvisoVencidos } from '@/features/agenda/AvisoVencidos'
+import { PendientesDelLayout } from '@/features/pendientes/PendientesDelLayout'
 import { TACTIL } from '@/components/ui/tactil'
 import { useSalir } from '@/features/sesion/useSalir'
 import { useSesion } from '@/features/sesion/useSesion'
@@ -115,6 +116,8 @@ export function Layout() {
 
       <main className="min-w-0 flex-1 px-4 py-6 max-md:pb-[calc(var(--alto-nav-movil)+env(safe-area-inset-bottom)+1.5rem)] md:px-10 md:py-8">
         <AvisoVencidos />
+        {/* Sin conexión y lo anotado por enviar: en el flujo, bajo el aviso de vencidos (que es sticky). */}
+        <PendientesDelLayout />
         <Outlet />
       </main>
     </div>

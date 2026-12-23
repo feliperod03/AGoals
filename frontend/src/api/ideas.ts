@@ -1,9 +1,9 @@
 import type { Idea, IdeaRequest } from '@/types/idea'
-import { del, get, patch, post, put } from './client'
+import { del, get, patch, post, put, type OpcionesPeticion } from './client'
 
-/** Todas las ideas, sin filtros (la pantalla filtra y ordena en el cliente). */
-export function getIdeas(): Promise<Idea[]> {
-  return get<Idea[]>('/api/ideas')
+/** Todas las ideas, sin filtros (la pantalla filtra y ordena en el cliente). `opciones`: la cola, para conciliar con tiempo máximo. */
+export function getIdeas(opciones?: OpcionesPeticion): Promise<Idea[]> {
+  return opciones ? get<Idea[]>('/api/ideas', undefined, opciones) : get<Idea[]>('/api/ideas')
 }
 
 /** Una idea, fresca del servidor (404 si no existe o es de otro usuario). */
@@ -11,8 +11,9 @@ export function getIdea(id: number): Promise<Idea> {
   return get<Idea>(`/api/ideas/${id}`)
 }
 
-export function crearIdea(request: IdeaRequest): Promise<Idea> {
-  return post<Idea>('/api/ideas', request)
+/** `opciones` solo la usa la cola de pendientes (tiempo máximo); sin ella, como siempre. */
+export function crearIdea(request: IdeaRequest, opciones?: OpcionesPeticion): Promise<Idea> {
+  return opciones ? post<Idea>('/api/ideas', request, opciones) : post<Idea>('/api/ideas', request)
 }
 
 /** El PUT reemplaza toda la idea: quien llama debe reenviar los cinco campos (ver `IdeaRequest`). No cambia el estado. */

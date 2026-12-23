@@ -1,5 +1,5 @@
 import type { LoginRequest, Usuario } from '@/types/usuario'
-import { get, pedirCsrf, post } from './client'
+import { get, pedirCsrf, post, type OpcionesPeticion } from './client'
 
 export { pedirCsrf }
 
@@ -14,6 +14,6 @@ export function logout(): Promise<void> {
 }
 
 /** El usuario de la sesión, o `ApiError` 401 si no hay (con recordarme vigente la petición autentica sola). */
-export function yo(): Promise<Usuario> {
-  return get<Usuario>('/api/auth/yo')
+export function yo(opciones?: OpcionesPeticion): Promise<Usuario> {
+  return opciones ? get<Usuario>('/api/auth/yo', undefined, opciones) : get<Usuario>('/api/auth/yo')
 }

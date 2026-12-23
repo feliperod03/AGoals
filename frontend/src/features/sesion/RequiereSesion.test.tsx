@@ -1,14 +1,16 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { render, screen } from '@testing-library/react'
+import { act, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { yo } from '@/api/auth'
 import { ApiError } from '@/api/client'
 import { conSesion, USUARIO_PRUEBA } from '@/test/sesion'
 import { marcarSalidaVoluntaria, olvidarSalidaVoluntaria } from './limpiar'
 import { RequiereSesion } from './RequiereSesion'
+import { UMBRAL_SERVIDOR_DORMIDO_MS } from './PantallaCargando'
+import { guardarUltimoUsuario } from './ultimoUsuario'
 
 vi.mock('@/api/auth', () => ({ yo: vi.fn() }))
 
@@ -116,5 +118,57 @@ describe('RequiereSesion', () => {
     conSesion(qc, null)
     expect(await screen.findByRole('heading', { name: 'Pantalla de login' })).toBeInTheDocument()
     expect(screen.getByTestId('url')).toHaveTextContent('/login?volver=%2Fcofre')
+  })
+})
+
+describe('RequiereSesion: arranque sin red', () => {
+  it('sin conexión y con último usuario entra igual (sesión sin confirmar)', async () => {
+    guardarUltimoUsuario(USUARIO_PRUEBA)
+    vi.mocked(yo).mockRejectedValue(new ApiError(0, 'No se pudo conectar con el servidor: no hay conexión.'))
+    const qc = renderizar('/cofre')
+    expect(await screen.findByRole('heading', { name: 'Página del cofre' })).toBeInTheDocument()
+    expect(qc.getQueryData(['sesion'])).toEqual({ ...USUARIO_PRUEBA, sinConfirmar: true })
+  })
+
+  describe('«Anotar mientras tanto»', () => {
+    beforeEach(() => vi.useFakeTimers({ shouldAdvanceTime: true }))
+    afterEach(() => vi.useRealTimers())
+
+    it('a los 4 s con /yo colgado y último usuario, entra con la sesión sin confirmar; al responder /yo, manda', async () => {
+      guardarUltimoUsuario(USUARIO_PRUEBA)
+      let responder: (u: typeof USUARIO_PRUEBA) => void = () => undefined
+      vi.mocked(yo).mockReturnValue(new Promise((r) => (responder = r)))
+      const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
+      const qc = renderizar('/cofre')
+      expect(screen.queryByRole('button', { name: 'Anotar mientras tanto' })).not.toBeInTheDocument()
+      await act(async () => void vi.advanceTimersByTime(UMBRAL_SERVIDOR_DORMIDO_MS))
+      await user.click(await screen.findByRole('button', { name: 'Anotar mientras tanto' }))
+      expect(await screen.findByRole('heading', { name: 'Página del cofre' })).toBeInTheDocument()
+      expect(qc.getQueryData(['sesion'])).toEqual({ ...USUARIO_PRUEBA, sinConfirmar: true })
+
+      await act(async () => responder(USUARIO_PRUEBA))
+      await waitFor(() => expect(qc.getQueryData(['sesion'])).toEqual(USUARIO_PRUEBA))
+    })
+
+    it('si el /yo en vuelo responde 401, manda: va a /login', async () => {
+      guardarUltimoUsuario(USUARIO_PRUEBA)
+      let rechazar: (e: unknown) => void = () => undefined
+      vi.mocked(yo).mockReturnValue(new Promise((_, r) => (rechazar = r)))
+      const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
+      renderizar('/cofre')
+      await act(async () => void vi.advanceTimersByTime(UMBRAL_SERVIDOR_DORMIDO_MS))
+      await user.click(await screen.findByRole('button', { name: 'Anotar mientras tanto' }))
+      expect(await screen.findByRole('heading', { name: 'Página del cofre' })).toBeInTheDocument()
+      await act(async () => rechazar(new ApiError(401, 'Inicia sesión para continuar')))
+      expect(await screen.findByRole('heading', { name: 'Pantalla de login' })).toBeInTheDocument()
+    })
+
+    it('sin último usuario no se ofrece', async () => {
+      vi.mocked(yo).mockReturnValue(new Promise(() => {}))
+      renderizar('/cofre')
+      await act(async () => void vi.advanceTimersByTime(UMBRAL_SERVIDOR_DORMIDO_MS))
+      expect(screen.getByRole('status')).toHaveTextContent('Despertando el servidor…')
+      expect(screen.queryByRole('button', { name: 'Anotar mientras tanto' })).not.toBeInTheDocument()
+    })
   })
 })

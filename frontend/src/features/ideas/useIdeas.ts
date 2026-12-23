@@ -7,5 +7,5 @@ export const CLAVE_IDEAS = ['ideas'] as const
 
 /** La lista completa de ideas, sin filtros: la página filtra y ordena en el cliente (como Cofre y Proyectos). */
 export function useIdeas() {
-  return useQuery({ queryKey: CLAVE_IDEAS, queryFn: getIdeas })
+  return useQuery({ queryKey: CLAVE_IDEAS, queryFn: () => getIdeas() })
 }

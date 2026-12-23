@@ -1,11 +1,14 @@
-import { useEffect, useMemo, useRef, useState, type MutableRefObject } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type MutableRefObject } from 'react'
 import { useForm, useWatch } from 'react-hook-form'
 
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogTitle } from '@/components/ui/dialog'
 import { Campo } from '@/components/Campo'
+import type { EnvioEnCurso } from '@/features/pendientes/cola'
+import { AVISO_EN_DISPOSITIVO, ESPERA_DIALOGO_MS } from '@/features/pendientes/textos'
+import { useEnviarNueva } from '@/features/pendientes/useEnviarNueva'
 import { mensajeGuardada, mensajeMadreCambiada, mensajeSubtareaAgregada } from '@/lib/fechas'
-import type { Tarea } from '@/types/tarea'
+import type { Tarea, TareaRequest } from '@/types/tarea'
 import { candidatasMadre } from './candidatasMadre'
 import { SelectorMadre } from './SelectorMadre'
 import { useTodasLasTareas } from './useTodasLasTareas'
@@ -46,8 +49,10 @@ export function TareaDialog({ abierto, alCerrar, alGuardar, acciones }: Props) {
   // Lo escribe el selector de madre: con la lista abierta, Escape cierra solo la lista y no el diálogo.
   // Radix escucha Escape en el documento (fase de captura), antes que cualquier onKeyDown de React.
   const selectorAbierto = useRef(false)
+  // El formulario anota aquí cómo cerrarse: con una tarea nueva enviándose, cerrar avisa que quedó en el dispositivo.
+  const cierre = useRef<(() => void) | null>(null)
   return (
-    <Dialog open={abierto !== null} onOpenChange={(open) => !open && alCerrar()}>
+    <Dialog open={abierto !== null} onOpenChange={(open) => !open && (cierre.current ? cierre.current() : alCerrar())}>
       <DialogContent onEscapeKeyDown={(e) => selectorAbierto.current && e.preventDefault()}>
         {abierto && (
           <Formulario
@@ -57,6 +62,7 @@ export function TareaDialog({ abierto, alCerrar, alGuardar, acciones }: Props) {
             alGuardar={alGuardar}
             acciones={acciones}
             selectorAbierto={selectorAbierto}
+            cierreRef={cierre}
           />
         )}
       </DialogContent>
@@ -71,6 +77,7 @@ function Formulario({
   alGuardar,
   acciones,
   selectorAbierto,
+  cierreRef,
 }: {
   tarea?: Tarea
   padre?: Tarea
@@ -78,8 +85,42 @@ function Formulario({
   alGuardar: (mensaje: string) => void
   acciones: Acciones
   selectorAbierto: MutableRefObject<boolean>
+  cierreRef: MutableRefObject<(() => void) | null>
 }) {
   const guardar = useGuardarTarea()
+  const enviarNueva = useEnviarNueva()
+  // Alta en curso por la cola (solo al CREAR). Un ref y no `isPending`: un doble clic no crea dos elementos.
+  const envioNuevo = useRef<EnvioEnCurso | null>(null)
+  const [guardandoNueva, setGuardandoNueva] = useState(false)
+  const [errorNueva, setErrorNueva] = useState<string | null>(null)
+  const guardando = guardar.isPending || guardandoNueva
+
+  // Cerrar (Cancelar, la X o Escape) durante «Guardando…» no cancela el envío: el elemento ya está en la cola.
+  const cerrar = useCallback(() => {
+    const envio = envioNuevo.current
+    if (envio) {
+      envioNuevo.current = null
+      envio.soltar()
+      alGuardar(AVISO_EN_DISPOSITIVO)
+    }
+    alCerrar()
+  }, [alCerrar, alGuardar])
+
+  useEffect(() => {
+    cierreRef.current = cerrar
+    return () => {
+      cierreRef.current = null
+    }
+  }, [cierreRef, cerrar])
+
+  // Si el formulario se desmonta por otra vía (la sesión venció), el envío sigue en la cola sin nadie esperando.
+  useEffect(
+    () => () => {
+      envioNuevo.current?.soltar()
+      envioNuevo.current = null
+    },
+    [],
+  )
   // `undefined` = el usuario no tocó el campo "Madre": el PUT conserva el padreId original.
   const [madreElegida, setMadreElegida] = useState<MadreElegida>()
   const {
@@ -104,25 +145,66 @@ function Formulario({
     }
   }, [fecha, setValue])
 
-  const enviar = handleSubmit((valores) => {
+  const mensajeDeGuardado = (request: TareaRequest) => {
+    const cambioMadre = tarea !== undefined && request.padreId !== tarea.padreId
+    return padre
+      ? mensajeSubtareaAgregada(padre.titulo, request.fecha)
+      : cambioMadre
+        ? mensajeMadreCambiada(request.titulo, madreElegida?.titulo ?? null)
+        : mensajeGuardada(request.fecha)
+  }
+
+  /**
+   * Crear pasa por la cola: se escribe en este dispositivo y se envía por el mismo camino de las rondas. 2xx → lo de
+   * siempre. 4xx definitivo → se quita de la cola y el error sale aquí. Sin red, 5xx, sesión sin confirmar o 5 s sin
+   * respuesta → se cierra con el aviso y la cola sigue con ese mismo envío.
+   */
+  const crearPorLaCola = (request: TareaRequest): boolean => {
+    if (envioNuevo.current) return true
+    const envio = enviarNueva({ tipo: 'tarea', cuerpo: request })
+    if (!envio) return false
+    envioNuevo.current = envio
+    setErrorNueva(null)
+    setGuardandoNueva(true)
+    let reloj: ReturnType<typeof setTimeout> | undefined
+    const limite = new Promise<{ tipo: 'pendiente' }>((resolver) => {
+      reloj = setTimeout(() => resolver({ tipo: 'pendiente' }), ESPERA_DIALOGO_MS)
+    })
+    void Promise.race([envio.resultado, limite]).then((r) => {
+      clearTimeout(reloj)
+      if (envioNuevo.current !== envio) return // ya se cerró (con el aviso)
+      envioNuevo.current = null
+      if (r.tipo === 'enviado') {
+        alGuardar(mensajeDeGuardado(request))
+        alCerrar()
+      } else if (r.tipo === 'devuelto') {
+        setGuardandoNueva(false)
+        setErrorNueva(r.mensaje)
+      } else {
+        envio.soltar() // un 4xx posterior queda como rechazo, a la vista en «Por enviar»
+        alGuardar(AVISO_EN_DISPOSITIVO)
+        alCerrar()
+      }
+    })
+    return true
+  }
+
+  const alEnviarValido = (valores: ValoresTarea) => {
     const request = aRequest(valores, tarea, tarea ? madreElegida?.id : padre?.id)
+    // Sin usuario en la caché o sin poder escribir en el dispositivo: directo, como antes.
+    if (!tarea && crearPorLaCola(request)) return
     guardar.mutate(
       { id: tarea?.id, request },
       {
         onSuccess: () => {
-          const cambioMadre = tarea !== undefined && request.padreId !== tarea.padreId
-          alGuardar(
-            padre
-              ? mensajeSubtareaAgregada(padre.titulo, request.fecha)
-              : cambioMadre
-                ? mensajeMadreCambiada(request.titulo, madreElegida?.titulo ?? null)
-                : mensajeGuardada(request.fecha),
-          )
+          alGuardar(mensajeDeGuardado(request))
           alCerrar()
         },
       },
     )
-  })
+  }
+  // `handleSubmit` se arma en el evento (no al renderizar): el envío lee refs.
+  const enviar = (e: FormEvent<HTMLFormElement>) => void handleSubmit(alEnviarValido)(e)
 
   return (
     <form onSubmit={enviar} noValidate className="flex flex-col gap-4">
@@ -155,7 +237,7 @@ function Formulario({
           tarea={tarea}
           elegida={madreElegida}
           alElegir={setMadreElegida}
-          bloqueado={guardar.isPending}
+          bloqueado={guardando}
           abiertoRef={selectorAbierto}
         />
       )}
@@ -212,20 +294,20 @@ function Formulario({
         </Campo>
       </div>
 
-      {(guardar.error || acciones.error) && (
+      {(guardar.error || acciones.error || errorNueva) && (
         <p role="alert" className="rounded-xl border border-alta px-3 py-2 text-sm text-tx">
-          {guardar.error?.message ?? acciones.error}
+          {errorNueva ?? guardar.error?.message ?? acciones.error}
         </p>
       )}
 
       <DialogFooter className="justify-between">
-        {tarea ? <AccionesDeLaTarea tarea={tarea} acciones={acciones} bloqueado={guardar.isPending} /> : <span />}
+        {tarea ? <AccionesDeLaTarea tarea={tarea} acciones={acciones} bloqueado={guardando} /> : <span />}
         <div className="flex flex-wrap justify-end gap-2">
-          <Button type="button" variant="secondary" onClick={alCerrar}>
+          <Button type="button" variant="secondary" onClick={cerrar}>
             Cancelar
           </Button>
-          <Button type="submit" disabled={guardar.isPending || acciones.pendiente}>
-            {guardar.isPending ? 'Guardando…' : 'Guardar'}
+          <Button type="submit" disabled={guardando || acciones.pendiente}>
+            {guardando ? 'Guardando…' : 'Guardar'}
           </Button>
         </div>
       </DialogFooter>

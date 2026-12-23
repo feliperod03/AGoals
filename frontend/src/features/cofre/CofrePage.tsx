@@ -64,7 +64,13 @@ export function CofrePage() {
           <h1 data-foco-respaldo tabIndex={-1} className="text-4xl outline-none">Cofre</h1>
           <p className="mt-1 text-sm text-mut">Todas tus tareas, con filtros. Por defecto, las abiertas que aún no tienen fecha.</p>
         </div>
-        <Button onClick={() => setDialogo({})}>
+        <Button
+          onClick={() => {
+            // El aviso flotante va sobre los diálogos (z-[60]): al anotar varias seguidas taparía «Guardar».
+            confirmacion.cerrarTemporal()
+            setDialogo({})
+          }}
+        >
           <Plus aria-hidden="true" />
           Nueva tarea
         </Button>

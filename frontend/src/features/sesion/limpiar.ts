@@ -15,6 +15,21 @@ export function limpiarDatos(queryClient: QueryClient) {
   queryClient.getMutationCache().clear()
 }
 
+/**
+ * Cambio de cuenta con las páginas montadas (la sesión sin confirmar era de otro usuario): como `limpiarDatos`, pero
+ * con `resetQueries`, que deja las consultas montadas vivas y las vuelve a pedir sin datos de la cuenta anterior.
+ */
+export function reiniciarDatos(queryClient: QueryClient) {
+  void queryClient.cancelQueries({ predicate: noEsSesion })
+  void queryClient.resetQueries({ predicate: noEsSesion })
+  queryClient.getMutationCache().clear()
+}
+
+/** La sesión sin confirmar se confirmó: lo que falló sin red (Hoy, el Cofre…) se vuelve a pedir. */
+export function invalidarDatos(queryClient: QueryClient) {
+  void queryClient.invalidateQueries({ predicate: noEsSesion })
+}
+
 // Salida pedida por el usuario («Salir»). El guard la consulta para no añadir `volver` a /login: al navegar, el
 // router aplica su estado un instante después de que `['sesion']` pasa a null, y el guard vería la ruta vieja.
 // Se apaga al montarse la pantalla de login y tras un login correcto.

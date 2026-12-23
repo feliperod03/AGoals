@@ -1,22 +1,23 @@
 import type { Agenda, AgendarRequest, ModoSubtareas, OrdenRecomendacion, SentidoOrden, Tarea, TareaRecomendada, TareaRequest } from '@/types/tarea'
-import { del, get, patch, post, put } from './client'
+import { del, get, patch, post, put, type OpcionesPeticion } from './client'
 
 /** Agenda de un día (`fecha` = YYYY-MM-DD): tareas con hora y lista del día. */
 export function getAgenda(fecha: string): Promise<Agenda> {
   return get<Agenda>('/api/tareas/agenda', { fecha })
 }
 
-/** Todas las tareas, sin filtros (el Cofre filtra y ordena en el cliente). */
-export function getTareas(): Promise<Tarea[]> {
-  return get<Tarea[]>('/api/tareas')
+/** Todas las tareas, sin filtros (el Cofre filtra y ordena en el cliente). `opciones`: la cola, para conciliar con tiempo máximo. */
+export function getTareas(opciones?: OpcionesPeticion): Promise<Tarea[]> {
+  return opciones ? get<Tarea[]>('/api/tareas', undefined, opciones) : get<Tarea[]>('/api/tareas')
 }
 
 export function getTarea(id: number): Promise<Tarea> {
   return get<Tarea>(`/api/tareas/${id}`)
 }
 
-export function crearTarea(request: TareaRequest): Promise<Tarea> {
-  return post<Tarea>('/api/tareas', request)
+/** `opciones` solo la usa la cola de pendientes (tiempo máximo); sin ella, como siempre. */
+export function crearTarea(request: TareaRequest, opciones?: OpcionesPeticion): Promise<Tarea> {
+  return opciones ? post<Tarea>('/api/tareas', request, opciones) : post<Tarea>('/api/tareas', request)
 }
 
 /** El PUT reemplaza toda la tarea: quien llama debe reenviar `estado` y `padreId`. */

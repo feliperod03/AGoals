@@ -1,7 +1,20 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { fijarCookieCsrf, TOKEN_CSRF_PRUEBA } from '@/test/csrf'
-import { alPerderSesion, ApiError, del, get, patch, pedirCsrf, post, put } from './client'
+import {
+  alCambiarConexion,
+  alPerderSesion,
+  ApiError,
+  del,
+  get,
+  MENSAJE_SIN_RESPUESTA,
+  patch,
+  pedirCsrf,
+  post,
+  put,
+  reiniciarConexionApi,
+  TIEMPO_MAXIMO_CSRF_MS,
+} from './client'
 
 afterEach(() => vi.unstubAllGlobals())
 
@@ -189,5 +202,47 @@ describe('sesión perdida', () => {
     responderSiempre(401, SIN_SESION)
     await errorDe(get('/api/x'))
     expect(oyente).not.toHaveBeenCalled()
+  })
+})
+
+describe('pedirCsrf: tiempo máximo', () => {
+  afterEach(() => {
+    vi.useRealTimers()
+    reiniciarConexionApi()
+  })
+
+  it('un csrf colgado vence a los 45 s sin marcar «sin conexión»; la siguiente escritura pide uno nuevo y sale', async () => {
+    vi.useFakeTimers()
+    fijarCookieCsrf(null)
+    let colgarCsrf = true
+    const f = vi.fn().mockImplementation((url: string, init?: RequestInit) => {
+      if (url === '/api/auth/csrf' && colgarCsrf) {
+        return new Promise((_, rechazar) => init?.signal?.addEventListener('abort', () => rechazar(new DOMException('abortado', 'AbortError'))))
+      }
+      if (url === '/api/auth/csrf') {
+        fijarCookieCsrf(TOKEN_CSRF_PRUEBA)
+        return Promise.resolve(new Response(null, { status: 204 }))
+      }
+      return Promise.resolve(json(201, { id: 9 }))
+    })
+    vi.stubGlobal('fetch', f)
+    const avisos: boolean[] = []
+    alCambiarConexion((hay) => avisos.push(hay))
+
+    const primera = errorDe(post('/api/tareas', { titulo: 'x' }))
+    await vi.advanceTimersByTimeAsync(TIEMPO_MAXIMO_CSRF_MS - 1)
+    expect(f).toHaveBeenCalledTimes(1)
+    await vi.advanceTimersByTimeAsync(1)
+    const error = await primera
+    expect(error.status).toBe(0)
+    expect(error.message).toBe(MENSAJE_SIN_RESPUESTA)
+    expect(avisos).toEqual([])
+    expect((llamadaN(f, 0)[1] as RequestInit).signal?.aborted).toBe(true)
+
+    // La red ya está bien: la siguiente escritura no se queda esperando la promesa vieja.
+    colgarCsrf = false
+    await expect(post('/api/tareas', { titulo: 'x' })).resolves.toEqual({ id: 9 })
+    expect(f.mock.calls.map((c) => c[0])).toEqual(['/api/auth/csrf', '/api/auth/csrf', '/api/tareas'])
+    expect(cabecera(llamadaN(f, 2)[1], 'X-XSRF-TOKEN')).toBe(TOKEN_CSRF_PRUEBA)
   })
 })

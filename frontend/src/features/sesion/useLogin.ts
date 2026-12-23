@@ -3,11 +3,12 @@ import { useNavigate, useSearchParams } from 'react-router-dom'
 
 import { login } from '@/api/auth'
 import { CLAVE_SESION, limpiarDatos, olvidarSalidaVoluntaria } from './limpiar'
+import { guardarUltimoUsuario } from './ultimoUsuario'
 import { volverSeguro } from './volver'
 
 /**
  * Entrar: al éxito se descarta todo dato anterior (para no mezclar cuentas), se fija `['sesion']` y se va a
- * `volver` (validado) o a «/».
+ * `volver` (validado) o a «/». Se guarda como último usuario del dispositivo (para abrir sin red).
  */
 export function useLogin() {
   const queryClient = useQueryClient()
@@ -19,6 +20,7 @@ export function useLogin() {
     mutationFn: login,
     onSuccess: (usuario) => {
       olvidarSalidaVoluntaria()
+      guardarUltimoUsuario(usuario)
       limpiarDatos(queryClient)
       queryClient.setQueryData(CLAVE_SESION, usuario)
       navigate(volverSeguro(volver), { replace: true })

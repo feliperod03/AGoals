@@ -74,6 +74,11 @@ export function useMensajeTemporal(ms = 6000) {
   /** Cierra ya (botón «×»): salta directo a la fase de salida. */
   const cerrar = useCallback(() => salir(), [salir])
 
+  /** Cierra el aviso que haya salvo que sea persistente (al abrir «Nueva tarea», para que no tape el «Guardar» del diálogo). */
+  const cerrarTemporal = useCallback(() => {
+    if (hayMensaje.current && !esPersistente.current) salir()
+  }, [salir])
+
   /** Detiene el temporizador (y revierte una salida en curso) mientras el puntero o el foco están en el aviso. */
   const pausar = useCallback(() => {
     clearTimeout(temporizador.current)
@@ -86,5 +91,5 @@ export function useMensajeTemporal(ms = 6000) {
     if (hayMensaje.current && !esPersistente.current) programar(Math.max(restante.current, MINIMO_TRAS_PAUSA_MS))
   }, [programar])
 
-  return { mensaje, saliendo, persistente, mostrar, cerrar, pausar, reanudar }
+  return { mensaje, saliendo, persistente, mostrar, cerrar, cerrarTemporal, pausar, reanudar }
 }

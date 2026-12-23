@@ -50,7 +50,17 @@ export function HoyPage() {
 
   return (
     <div>
-      <EncabezadoHoy fecha={hoy} tareasAbiertas={tareasAbiertas} eventos={cantidadEventos} alNuevaTarea={() => setDialogo({})} alRecomendacion={() => setRecomendacionAbierta(true)} />
+      <EncabezadoHoy
+        fecha={hoy}
+        tareasAbiertas={tareasAbiertas}
+        eventos={cantidadEventos}
+        alNuevaTarea={() => {
+          // El aviso flotante va sobre los diálogos (z-[60]): al anotar varias seguidas taparía «Guardar».
+          confirmacion.cerrarTemporal()
+          setDialogo({})
+        }}
+        alRecomendacion={() => setRecomendacionAbierta(true)}
+      />
       <Aviso
         mensaje={confirmacion.mensaje}
         saliendo={confirmacion.saliendo}

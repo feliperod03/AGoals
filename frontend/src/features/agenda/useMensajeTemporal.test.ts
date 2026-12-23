@@ -135,3 +135,29 @@ describe('useMensajeTemporal', () => {
     })
   })
 })
+
+describe('useMensajeTemporal: cerrarTemporal', () => {
+  it('cierra un aviso temporal (con su fase de salida)', () => {
+    const { result } = renderHook(() => useMensajeTemporal(6000))
+    act(() => result.current.mostrar('Guardada en el cofre'))
+    act(() => result.current.cerrarTemporal())
+    expect(result.current.saliendo).toBe(true)
+    act(() => void vi.advanceTimersByTime(SALIDA_MS))
+    expect(result.current.mensaje).toBe('')
+  })
+
+  it('no toca un aviso persistente', () => {
+    const { result } = renderHook(() => useMensajeTemporal(6000))
+    act(() => result.current.mostrar('Se agendó, pero falló otra cosa', { persistente: true }))
+    act(() => result.current.cerrarTemporal())
+    act(() => void vi.advanceTimersByTime(SALIDA_MS * 2))
+    expect(result.current.mensaje).toBe('Se agendó, pero falló otra cosa')
+    expect(result.current.saliendo).toBe(false)
+  })
+
+  it('sin aviso no hace nada', () => {
+    const { result } = renderHook(() => useMensajeTemporal(6000))
+    act(() => result.current.cerrarTemporal())
+    expect(result.current.saliendo).toBe(false)
+  })
+})

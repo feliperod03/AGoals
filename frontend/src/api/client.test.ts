@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { ApiError, del, get, post } from './client'
+import { alCambiarConexion, ApiError, conexionSegunApi, del, get, MENSAJE_SIN_RESPUESTA, post, reiniciarConexionApi } from './client'
 
 function responder(status: number, cuerpo?: string) {
   const fetchFalso = vi.fn().mockResolvedValue(new Response(cuerpo ?? null, { status }))
@@ -103,5 +103,65 @@ describe('client', () => {
     const e = await errorDe(get('/api/x'))
     expect(e.status).toBe(0)
     expect(e.message).toContain('No se pudo conectar')
+  })
+})
+
+describe('client: estado de conexión', () => {
+  afterEach(() => reiniciarConexionApi())
+
+  it('un fetch que lanza avisa «sin conexión»; cualquier respuesta HTTP (también un 500) avisa «hay conexión», sin repetir', async () => {
+    const avisos: boolean[] = []
+    alCambiarConexion((hay) => avisos.push(hay))
+    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('Failed to fetch')))
+    await get('/api/tareas').catch(() => undefined)
+    await get('/api/tareas').catch(() => undefined)
+    expect(conexionSegunApi()).toBe(false)
+    responder(500)
+    await get('/api/tareas').catch(() => undefined)
+    responder(200, '[]')
+    await get('/api/tareas')
+    expect(avisos).toEqual([false, true])
+    expect(conexionSegunApi()).toBe(true)
+  })
+})
+
+describe('client: tiempo máximo', () => {
+  afterEach(() => {
+    vi.useRealTimers()
+    reiniciarConexionApi()
+  })
+
+  it('sin respuesta a tiempo aborta el fetch y termina en ApiError(0), sin marcar «sin conexión»', async () => {
+    vi.useFakeTimers()
+    let senal: AbortSignal | undefined
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((_url: string, init: RequestInit) => {
+        senal = init.signal ?? undefined
+        return new Promise((_, rechazar) => init.signal?.addEventListener('abort', () => rechazar(new DOMException('abortado', 'AbortError'))))
+      }),
+    )
+    const avisos: boolean[] = []
+    alCambiarConexion((hay) => avisos.push(hay))
+    const promesa = errorDe(post('/api/tareas', { titulo: 'x' }, { tiempoMaximoMs: 45_000 }))
+    await vi.advanceTimersByTimeAsync(44_999)
+    expect(senal?.aborted).toBe(false)
+    await vi.advanceTimersByTimeAsync(1)
+    const error = await promesa
+    expect(error.status).toBe(0)
+    expect(error.message).toBe(MENSAJE_SIN_RESPUESTA)
+    expect(senal?.aborted).toBe(true)
+    expect(avisos).toEqual([])
+  })
+
+  it('con respuesta a tiempo devuelve como siempre', async () => {
+    responder(201, '{"id":3}')
+    await expect(post('/api/tareas', { titulo: 'x' }, { tiempoMaximoMs: 45_000 })).resolves.toEqual({ id: 3 })
+  })
+
+  it('sin la opción no se pasa señal al fetch (nada cambia)', async () => {
+    const fetchFalso = responder(200, '[]')
+    await get('/api/tareas')
+    expect((fetchFalso.mock.calls[0]?.[1] as RequestInit).signal).toBeUndefined()
   })
 })
