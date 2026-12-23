@@ -38,8 +38,8 @@ export function post<T>(path: string, body?: unknown, opciones?: OpcionesPeticio
   return request<T>(path, { method: 'POST', body, ...opciones })
 }
 
-export function put<T>(path: string, body?: unknown): Promise<T> {
-  return request<T>(path, { method: 'PUT', body })
+export function put<T>(path: string, body?: unknown, opciones?: OpcionesPeticion): Promise<T> {
+  return request<T>(path, { method: 'PUT', body, ...opciones })
 }
 
 export function patch<T>(path: string, body?: unknown): Promise<T> {

@@ -2,6 +2,8 @@ import { Archive, CalendarDays, FolderKanban, Lightbulb, LogOut, Monitor, Moon, 
 import { NavLink, Outlet } from 'react-router-dom'
 
 import { AvisoVencidos } from '@/features/agenda/AvisoVencidos'
+import { AdoptarHuerfanas } from '@/features/ideas/AdoptarHuerfanas'
+import { useSeguirEscribiendo } from '@/features/ideas/useSeguirEscribiendo'
 import { PendientesDelLayout } from '@/features/pendientes/PendientesDelLayout'
 import { TACTIL } from '@/components/ui/tactil'
 import { useSalir } from '@/features/sesion/useSalir'
@@ -75,6 +77,7 @@ function CuentaYSalir() {
  * diálogos y menús (z-50).
  */
 export function Layout() {
+  const seguirEscribiendo = useSeguirEscribiendo()
   return (
     <div className="flex min-h-screen flex-col pr-[env(safe-area-inset-right)] pl-[env(safe-area-inset-left)] md:flex-row">
       <aside className="border-b border-line bg-side max-md:flex max-md:items-center md:sticky md:top-0 md:flex md:h-screen md:w-60 md:shrink-0 md:flex-col md:border-r md:border-b-0">
@@ -117,7 +120,9 @@ export function Layout() {
       <main className="min-w-0 flex-1 px-4 py-6 max-md:pb-[calc(var(--alto-nav-movil)+env(safe-area-inset-bottom)+1.5rem)] md:px-10 md:py-8">
         <AvisoVencidos />
         {/* Sin conexión y lo anotado por enviar: en el flujo, bajo el aviso de vencidos (que es sticky). */}
-        <PendientesDelLayout />
+        <PendientesDelLayout alSeguirEscribiendo={seguirEscribiendo} />
+        {/* Ideas nuevas que quedaron sin hoja (la app murió con ella abierta): pasan a la cola. */}
+        <AdoptarHuerfanas />
         <Outlet />
       </main>
     </div>

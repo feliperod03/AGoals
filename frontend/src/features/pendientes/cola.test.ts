@@ -33,6 +33,7 @@ function dependencias(parcial: Partial<Dependencias> = {}) {
   let siguienteId = 100
   const deps = {
     crear: vi.fn(async () => tareaDelServidor(siguienteId++)),
+    actualizar: vi.fn(async (_e: unknown, id: number) => ({ id }) as unknown),
     listar: vi.fn(async () => [] as unknown[]),
     alEnviado: vi.fn(),
     usuarioConfirmado: vi.fn(() => U as number | null),

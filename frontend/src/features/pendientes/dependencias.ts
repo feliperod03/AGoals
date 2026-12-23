@@ -1,6 +1,6 @@
 import type { QueryClient } from '@tanstack/react-query'
 
-import { crearIdea, getIdeas } from '@/api/ideas'
+import { actualizarIdea, crearIdea, getIdeas } from '@/api/ideas'
 import { crearTarea, getTareas } from '@/api/tareas'
 import { usuarioConfirmadoEn } from '@/features/sesion/useSesion'
 import { TIEMPO_MAXIMO_POST_MS, type Dependencias } from './cola'
@@ -13,6 +13,7 @@ export function crearDependencias(queryClient: QueryClient): Dependencias {
       e.tipo === 'tarea'
         ? crearTarea(e.cuerpo, { tiempoMaximoMs: TIEMPO_MAXIMO_POST_MS })
         : crearIdea(e.cuerpo, { tiempoMaximoMs: TIEMPO_MAXIMO_POST_MS }),
+    actualizar: (e, idServidor) => actualizarIdea(idServidor, e.cuerpo, { tiempoMaximoMs: TIEMPO_MAXIMO_POST_MS }),
     // Con tiempo máximo: un GET colgado no puede retener la ronda (ni el candado entre pestañas) para siempre.
     listar: (tipo: TipoPendiente) =>
       tipo === 'tarea' ? getTareas({ tiempoMaximoMs: TIEMPO_MAXIMO_POST_MS }) : getIdeas({ tiempoMaximoMs: TIEMPO_MAXIMO_POST_MS }),

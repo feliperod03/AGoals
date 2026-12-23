@@ -134,6 +134,7 @@ Resumen de la idea central: una sola entidad `Tarea` cubre actividad de agenda, 
 - Trabaja por rebanadas pequeñas (ver `docs/roadmap.md`): una rebanada por vez, con tests, y avisa cuando esté lista para revisar.
 - No agregues dependencias ni cambies la arquitectura sin preguntar.
 - Explica brevemente las decisiones no obvias: el objetivo del proyecto incluye aprender.
+- Escribe siempre en español: mensajes, planes, informes y resúmenes finales.
 - Un commit por rebanada, mensaje claro en español.
 - Guarda siempre el plan completo en `.playwright-mcp/plan-<rebanada>.md` y, al terminar, el informe en `.playwright-mcp/informe-<rebanada>.md` (qué cambió, pruebas y lo que no pudiste probar), aunque el pedido no lo diga. Si el modo plan no te deja escribir, es tu primer paso tras la aprobación. Confirma que el archivo existe.
 

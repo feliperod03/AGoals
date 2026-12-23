@@ -3,10 +3,12 @@ import { cleanup } from '@testing-library/react'
 import { afterEach, beforeEach, vi } from 'vitest'
 
 import { reiniciarConexionApi } from '@/api/client'
+import { soltarReservas } from '@/features/ideas/reservas'
 import { reiniciarAlmacen } from '@/features/pendientes/almacen'
 import { reiniciarCola } from '@/features/pendientes/cola'
 import { reiniciarConexion } from '@/features/sesion/conexion'
 import { fijarCookieCsrf, TOKEN_CSRF_PRUEBA } from './csrf'
+import { quitarLocks } from './locks'
 
 // jsdom no implementa `scrollTo` (solo avisa por consola): la semana lo usa al abrirse (H-30).
 window.scrollTo = vi.fn()
@@ -32,6 +34,9 @@ afterEach(() => {
   reiniciarAlmacen()
   reiniciarConexion()
   reiniciarConexionApi()
+  // S1b: las reservas de «Seguir escribiendo» y los Web Locks simulados son de módulo y de `navigator`.
+  soltarReservas()
+  quitarLocks()
   try {
     for (let i = localStorage.length - 1; i >= 0; i--) {
       const clave = localStorage.key(i)

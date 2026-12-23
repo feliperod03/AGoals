@@ -1,10 +1,11 @@
 import { ApiError } from '@/api/client'
 import { registrarAntesDeSalir } from '@/lib/antesDeSalir'
+import { aIsoConDesfase } from '@/lib/fechas'
 import type { Idea, IdeaRequest } from '@/types/idea'
 import { avisarBorradores } from './avisoBorradores'
-import type { Borrador } from './borrador'
+import type { Borrador, IntentoIdea } from './borrador'
 import { camposDe, camposIguales, cuerpoDe, hayCambios, tituloValido, type CamposIdea } from './campos'
-import { fusionar, tituloDerivado, tomarDelServidor, type CampoEnConflicto } from './fusion'
+import { cuerpoDeIdeaNueva, fusionar, tituloDerivado, tomarDelServidor, type CampoEnConflicto } from './fusion'
 
 // Autoguardado de UNA idea, sin React (se prueba con temporizadores falsos). Reglas:
 // - Una sola escritura en vuelo. Lo que se teclea durante una escritura sale en otra al terminar, con lo último.
@@ -18,7 +19,11 @@ import { fusionar, tituloDerivado, tomarDelServidor, type CampoEnConflicto } fro
 // - El controlador vive en un registro FUERA de React: si la pantalla se desmonta (Atrás, otra sección, un 401), la
 //   escritura pendiente sigue y termina; después se libera solo.
 // - No hay reintentos automáticos con espera: se reintenta con el botón, al seguir escribiendo, al volver la conexión
-//   y al volver a primer plano.
+//   y al volver a primer plano. (Una idea NUEVA guardada en el dispositivo, además, cada 30 s: lo hace `useHojaIdea`.)
+// - S1b, idea NUEVA: un solo dueño, la hoja (este controlador) o la cola de pendientes. Antes de cada POST se anota el
+//   intento en el borrador; si hubo uno sin respuesta, antes de repetir se concilia. Sin pantalla, si no se pudo crear
+//   (red, 5xx, tiempo, sesión sin confirmar o vencida, o un rechazo), pasa a la cola: primero se escribe la cola y
+//   DESPUÉS se borra el borrador. El candado entre pestañas (`candado`) se sostiene mientras el controlador vive.
 
 export type Fase =
   | 'nueva' //          idea nueva todavía vacía (no hay nada que guardar)
@@ -31,6 +36,7 @@ export type Fase =
   | 'esperando' //      cambios sin enviar (~1 s tras la última tecla)
   | 'guardando' //      una escritura en vuelo
   | 'error' //          «No se guardó · Reintentar»
+  | 'enDispositivo' //  idea nueva que no pudo crearse por ahora (red, 5xx, sesión sin confirmar), con copia local
   | 'noExiste' //       404: la idea ya no existe (lo escrito queda)
   | 'sesionPerdida' //  401
   | 'cerrado' //        borrada, o guardada como idea nueva
@@ -74,7 +80,7 @@ export interface Dependencias {
   ideaInicial: Idea | null
   leerBorrador: () => Borrador | null
   /** `false` si no se pudo escribir. */
-  escribirBorrador: (base: CamposIdea, local: CamposIdea, enviado: CamposIdea | null) => boolean
+  escribirBorrador: (base: CamposIdea, local: CamposIdea, enviado: CamposIdea | null, intento?: IntentoIdea | null) => boolean
   borrarBorrador: () => void
   /** Una escritura (PUT, PATCH, POST) la confirmó el servidor. `desmontada`: la pantalla ya no está. */
   alGuardar: (idea: Idea, desmontada: boolean) => void
@@ -83,10 +89,36 @@ export interface Dependencias {
   alBorrar: (id: number, desmontada: boolean) => void
   /** Una idea nueva se creó: el borrador pasa a guardarse con su id (solo en las hojas nuevas). */
   alCreada?: (idea: Idea) => void
+  // --- Solo ideas nuevas (S1b). Sin estas, el controlador se comporta como antes. ---
+  /** ¿Está confirmada la sesión de este usuario? Si no, el POST no sale (la hoja se queda con la copia local). */
+  sesionConfirmada?: () => boolean
+  /** Busca en el servidor la idea de un intento sin respuesta. `null` si no está; lanza si el GET falla. */
+  conciliar?: (intento: IntentoIdea) => Promise<Idea | null>
+  /** La idea creada (o hallada) es de esta hoja: ningún elemento de la cola la reclama. */
+  atribuir?: (idServidor: number) => void
+  /** Pasa la idea a la cola. `false` si no se pudo escribir (entonces el borrador queda). */
+  traspasar?: (traspaso: Traspaso) => boolean
+  /** Toma el candado de la hoja entre pestañas; devuelve cómo soltarlo. */
+  candado?: () => () => void
   /** Espera tras la última tecla (ms). */
   esperaMs?: number
   /** Espera para escribir el borrador local (ms). */
   borradorMs?: number
+}
+
+export interface Traspaso {
+  cuerpo: IdeaRequest
+  intento: IntentoIdea | null
+  /** Solo un 4xx definitivo (nunca un 401: ese se envía solo al volver a entrar). */
+  rechazo: { status: number; mensaje: string } | null
+}
+
+/** Mensaje de una idea nueva que no sale porque la sesión no está confirmada. */
+export const MENSAJE_SIN_SESION = 'Todavía no se pudo confirmar la sesión con el servidor.'
+
+/** Un fallo que se arregla solo reintentando (no un rechazo del servidor). El 401 va aparte. */
+function esRecuperable(status: number): boolean {
+  return status === 0 || status >= 500 || status === 403 || status === 408 || status === 429 || (status >= 200 && status < 300)
 }
 
 export const ESPERA_AUTOGUARDADO_MS = 1000
@@ -145,6 +177,16 @@ export class Autoguardado {
   /** Cuándo respondió el servidor por última vez para esta idea (GET, PUT, PATCH o POST). */
   private ultimaRespuesta = Date.now()
   private bajaAntes: (() => void) | null = null
+  // --- Idea nueva (S1b) ---
+  /** El último POST sin respuesta clara (también en el borrador). */
+  private intento: IntentoIdea | null = null
+  /** `errorGuardar` es de los que se arreglan solos (red, 5xx, tiempo, sesión sin confirmar). */
+  private recuperable = false
+  /** Un 4xx definitivo del POST. */
+  private rechazo: { status: number; mensaje: string } | null = null
+  /** Ya pasó a la cola: este controlador no hace nada más. */
+  private traspasada = false
+  private soltarCandado: (() => void) | null = null
   private estado: EstadoHoja
   private readonly oyentes = new Set<() => void>()
 
@@ -158,6 +200,7 @@ export class Autoguardado {
     if (id === null) {
       // Idea nueva: no hay nada que pedir al servidor. Empieza vacía o con el borrador que se eligió recuperar.
       this.local = borrador ? borrador.local : CAMPOS_VACIOS
+      this.intento = borrador?.intento ?? null
       this.ancestro = null
       this.verif = 'ok'
       this.iniciado = true
@@ -206,8 +249,8 @@ export class Autoguardado {
   private calcularFase(): Fase {
     if (this.terminal) return this.terminal
     if (this.idActual === null) {
-      if (this.errorGuardar) return 'error'
       if (this.enVuelo) return 'guardando'
+      if (this.errorGuardar) return this.recuperable && !this.sinCopia ? 'enDispositivo' : 'error'
       if (!this.hayContenido()) return 'nueva'
       return this.local && tituloValido(this.local.titulo) ? 'esperando' : 'sinTitulo'
     }
@@ -275,6 +318,7 @@ export class Autoguardado {
 
   private alta() {
     if (!this.bajaAntes) this.bajaAntes = registrarAntesDeSalir(() => this.vaciarInterno())
+    if (this.idActual === null && !this.soltarCandado && this.d.candado) this.soltarCandado = this.d.candado()
     this.registro?.alta()
   }
 
@@ -283,8 +327,10 @@ export class Autoguardado {
     this.persistir(true)
     // Sin pantalla no hay nada que esperar: lo pendiente sale ya (si falta el GET fresco, primero ese).
     if (this.idActual === null) {
-      // Idea nueva: al salir con algo escrito se crea (con un título derivado si falta); vacía, no se crea nada.
+      // Idea nueva: al salir con algo escrito se crea (con un título derivado si falta); vacía, no se crea nada. Si no
+      // se puede crear ahora, pasa a la cola.
       if (this.puedeEnviar() && this.hayContenido()) void this.enviar(true)
+      this.traspasarSiHaceFalta()
     } else if (this.puedeEnviar() && this.sucio()) void this.enviar()
     else if (this.sucio()) this.revalidarSiHaceFalta()
     this.revisarVida()
@@ -301,6 +347,31 @@ export class Autoguardado {
     this.bajaAntes?.()
     this.bajaAntes = null
     this.registro?.baja()
+    // El candado se suelta al final: lo cubre todo, también el traspaso a la cola.
+    this.soltarCandado?.()
+    this.soltarCandado = null
+  }
+
+  /**
+   * Idea nueva sin pantalla que no se pudo crear: pasa a la cola. Primero se escribe la cola y DESPUÉS se borra el
+   * borrador; si la cola no se pudo escribir, el borrador queda (y se adopta más tarde). Una hoja vacía no deja nada.
+   */
+  private traspasarSiHaceFalta(): void {
+    if (this.idActual !== null || this.pantallas > 0 || this.muerto || this.traspasada || this.enVuelo) return
+    if (!this.d.traspasar || !this.local || !this.hayContenido()) return
+    const sesionVencida = this.terminal === 'sesionPerdida'
+    if (!sesionVencida && (this.terminal !== null || this.errorGuardar === null)) return
+    const cuerpo = this.cuerpoNueva(true)
+    if (!cuerpo) return
+    if (this.timer) clearTimeout(this.timer)
+    this.timer = null
+    const ok = this.d.traspasar({ cuerpo, intento: this.intento, rechazo: sesionVencida || this.recuperable ? null : this.rechazo })
+    if (!ok) return
+    this.traspasada = true
+    this.d.borrarBorrador()
+    // Desde aquí la cola es la dueña: ninguna escritura más del borrador ni del servidor.
+    this.terminal = 'cerrado'
+    this.notificar()
   }
 
   // --- Carga y verificación ----------------------------------------------------------------------
@@ -394,7 +465,7 @@ export class Autoguardado {
     if (this.enVuelo) await this.enVuelo
     if (this.verif === 'fallo' || this.requiereGet || !this.base) await this.verificar()
     if (this.errorGuardar) {
-      this.errorGuardar = null
+      this.limpiarError()
       this.notificar()
     }
     if (this.puedeEnviar() && this.sucio()) await this.enviar()
@@ -407,7 +478,8 @@ export class Autoguardado {
    */
   refrescarAlVolver(): void {
     if (this.terminal || this.conflicto) return
-    if (this.calcularFase() === 'error') {
+    const fase = this.calcularFase()
+    if (fase === 'error' || fase === 'enDispositivo') {
       void this.reintentar()
       return
     }
@@ -440,7 +512,7 @@ export class Autoguardado {
       this.requiereGet = true
     }
     this.local = { ...this.local, ...parcial }
-    this.errorGuardar = null
+    this.limpiarError()
     this.reintento400 = false
     this.persistir()
     this.programar()
@@ -495,27 +567,37 @@ export class Autoguardado {
     }, espera)
   }
 
+  private limpiarError() {
+    this.errorGuardar = null
+    this.recuperable = false
+    this.rechazo = null
+  }
+
+  /** El cuerpo del POST de una idea nueva. Sin título válido, solo con `derivar` (al irse la pantalla). */
+  private cuerpoNueva(derivar: boolean): IdeaRequest | null {
+    return this.local ? cuerpoDeIdeaNueva(this.local, derivar) : null
+  }
+
   /** Idea nueva: UN solo POST. Sin título válido solo sale con `derivar` (al irse la pantalla). */
   private crear(derivar: boolean): Promise<void> {
     if (this.enVuelo) return this.enVuelo
     if (!this.puedeEnviar() || !this.local || !this.hayContenido()) return Promise.resolve()
-    const l = this.local
-    let titulo: string
-    if (tituloValido(l.titulo)) titulo = l.titulo.trim()
-    else if (derivar) titulo = tituloDerivado(l.descripcion)
-    else return Promise.resolve()
+    const cuerpo = this.cuerpoNueva(derivar)
+    if (!cuerpo) return Promise.resolve()
     if (this.timer) clearTimeout(this.timer)
     this.timer = null
-    const cuerpo: IdeaRequest = {
-      titulo,
-      descripcion: l.descripcion.trim() === '' ? null : l.descripcion,
-      proyectoId: null,
-      objetivoId: null,
-      conclusion: null,
+    if (this.d.sesionConfirmada && !this.d.sesionConfirmada()) {
+      // Sin sesión confirmada no sale nada: la hoja se queda con la copia local y reintenta al confirmarse.
+      this.errorGuardar = MENSAJE_SIN_SESION
+      this.recuperable = true
+      this.persistir(true)
+      this.notificar()
+      this.traspasarSiHaceFalta()
+      return Promise.resolve()
     }
     this.persistir(true)
     this.escrituras++
-    this.errorGuardar = null
+    this.limpiarError()
     const p = this.cicloCrear(cuerpo)
     this.enVuelo = p
     this.notificar()
@@ -523,36 +605,54 @@ export class Autoguardado {
   }
 
   private async cicloCrear(cuerpo: IdeaRequest): Promise<void> {
+    // Arranca en una microtarea: `enVuelo` ya está puesto cuando se anota el intento.
+    await Promise.resolve()
     let respuesta: Idea | null = null
     let fallo: unknown = null
     try {
-      respuesta = await this.d.api.crearIdea(cuerpo)
+      // Hubo un POST sin respuesta clara: antes de repetirlo, ¿ya está en el servidor? (Si el GET falla, no sale nada.)
+      if (this.intento && this.d.conciliar) respuesta = await this.d.conciliar(this.intento)
+      if (!respuesta) {
+        // El intento se anota ANTES del POST. Si no se puede anotar, se manda igual (mejor un duplicado que una pérdida).
+        this.intento = { cuerpo, en: aIsoConDesfase(new Date()) }
+        this.persistir(true)
+        respuesta = await this.d.api.crearIdea(cuerpo)
+      }
     } catch (e) {
       fallo = e
     }
     this.enVuelo = null
     this.escrituras++
     if (respuesta) {
+      this.d.atribuir?.(respuesta.id)
+      this.intento = null
       this.idActual = respuesta.id
       this.base = respuesta
       this.ultimaRespuesta = Date.now()
       this.verif = 'ok'
       this.requiereGet = false
-      this.errorGuardar = null
+      this.limpiarError()
       this.sinCopia = false
       // Desde aquí la idea es una más: el borrador y el registro pasan a su id (lo que se siga escribiendo sale por PUT).
       this.d.alCreada?.(respuesta)
       this.registro?.mover?.(respuesta.id)
       this.d.alGuardar(respuesta, this.pantallas === 0)
       this.persistir()
-    } else if (estadoDe(fallo) === 401) {
-      this.terminal = 'sesionPerdida'
     } else {
-      this.errorGuardar = mensajeDe(fallo)
+      const status = estadoDe(fallo)
+      if (status === 401) {
+        this.terminal = 'sesionPerdida'
+      } else {
+        this.errorGuardar = mensajeDe(fallo)
+        this.recuperable = esRecuperable(status)
+        this.rechazo = this.recuperable ? null : { status, mensaje: this.errorGuardar }
+      }
+      this.persistir(true)
     }
     this.notificar()
     // Lo escrito mientras volaba el POST sale ya, por PUT y con lo último.
     if (!this.errorGuardar && this.terminal === null && this.puedeEnviar() && this.sucio()) await this.enviar()
+    this.traspasarSiHaceFalta()
     this.revisarVida()
     this.notificar()
   }
@@ -806,7 +906,7 @@ export class Autoguardado {
       this.timerBorrador = null
       const base = this.ancestro ?? (this.base ? camposDe(this.base) : this.idActual === null ? CAMPOS_VACIOS : null)
       if (!base || !this.local) return
-      const ok = this.d.escribirBorrador(base, this.local, this.sinConfirmar)
+      const ok = this.d.escribirBorrador(base, this.local, this.sinConfirmar, this.idActual === null ? this.intento : null)
       if (this.sinCopia === ok) {
         this.sinCopia = !ok
         this.notificar()

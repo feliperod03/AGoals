@@ -1086,19 +1086,20 @@ describe('Autoguardado: idea nueva', () => {
     expect(t.almacen.borrador?.local.descripcion).toBe('solo texto')
   })
 
-  it('un fallo de red deja el error y el texto; «Reintentar» y «online» vuelven a crear sin pedir un GET', async () => {
+  it('un fallo de red deja el texto «en el dispositivo»; «Reintentar» y «online» vuelven a crear sin pedir un GET', async () => {
     const t = montarNueva()
     t.api.crearIdea.mockRejectedValueOnce(new ApiError(0, 'sin red'))
     t.ctl.editar({ titulo: 'Idea' })
     await pasar(1000)
-    expect(t.ctl.leer().fase).toBe('error')
+    // S1b: con la copia local escrita no es «No se guardó»: se enviará sola.
+    expect(t.ctl.leer().fase).toBe('enDispositivo')
     expect(t.ctl.leer().local?.titulo).toBe('Idea')
     expect(t.almacen.borrador?.local.titulo).toBe('Idea')
     t.api.crearIdea.mockRejectedValueOnce(new ApiError(503, 'caído'))
     void t.ctl.reintentar()
     await pasar()
     expect(t.api.crearIdea).toHaveBeenCalledTimes(2)
-    expect(t.ctl.leer().fase).toBe('error')
+    expect(t.ctl.leer().fase).toBe('enDispositivo')
     t.ctl.alReconectar()
     await pasar()
     expect(t.api.crearIdea).toHaveBeenCalledTimes(3)

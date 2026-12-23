@@ -10,6 +10,7 @@ import { useMensajeTemporal } from '@/features/agenda/useMensajeTemporal'
 import { CONFIG_OBJETIVO, CONFIG_PROYECTO } from '@/features/jerarquia/config'
 import { useListaJerarquia } from '@/features/jerarquia/useListaJerarquia'
 import { CLAVE_SESION } from '@/features/sesion/limpiar'
+import { hayWebLocks } from '@/lib/candados'
 import type { Usuario } from '@/types/usuario'
 import { DialogosIdeas } from './DialogosIdeas'
 import { idsConBorrador } from './borrador'
@@ -61,8 +62,9 @@ export function IdeasPage() {
 
   const visibles = useMemo(() => (ideas.data ? ordenarIdeas(filtrarIdeas(ideas.data, filtros)) : undefined), [ideas.data, filtros])
   const guardarScroll = useScrollDeLista(visibles !== undefined)
-  // Una idea nueva que no llegó a guardarse (el POST falló o se cortó): se avisa y se puede seguir con ella.
-  const nuevaSinGuardar = useBorradorNuevoOfrecible(usuarioId)
+  // Una idea nueva que no llegó a guardarse (el POST falló o se cortó): se avisa y se puede seguir con ella. Solo sin
+  // Web Locks: con ellos esos borradores pasan solos a la cola (S1b) y se siguen desde «Por enviar».
+  const nuevaSinGuardar = useBorradorNuevoOfrecible(hayWebLocks() ? undefined : usuarioId)
   const listaProyectos = { lista: proyectos.data, error: proyectos.isError }
   const listaObjetivos = { lista: objetivos.data, error: objetivos.isError }
 

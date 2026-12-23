@@ -1,3 +1,4 @@
+import type { IdeaRequest } from '@/types/idea'
 import type { CamposIdea } from './campos'
 import { avisarBorradores } from './avisoBorradores'
 
@@ -18,7 +19,17 @@ export interface Borrador {
    * servidor lo aplicara). Al volver a abrir, si el servidor coincide con esto, no es un cambio ajeno.
    */
   enviado?: CamposIdea
+  /**
+   * Solo en ideas nuevas: el último POST que salió sin respuesta clara (cuerpo e instante). Si la respuesta se perdió, la
+   * idea puede existir ya: antes de repetir se concilia. Viaja a la cola y vuelve con «Seguir escribiendo».
+   */
+  intento?: IntentoIdea
   guardadoEn: string
+}
+
+export interface IntentoIdea {
+  cuerpo: IdeaRequest
+  en: string
 }
 
 /** El id de una idea, o `nueva-<token>` para el borrador de una idea que aún no se creó. */
@@ -44,6 +55,17 @@ function esCampos(c: unknown): c is CamposIdea {
   return typeof o.titulo === 'string' && typeof o.descripcion === 'string' && typeof o.conclusion === 'string' && esVinculo(o.proyectoId) && esVinculo(o.objetivoId)
 }
 
+const esTextoONull = (v: unknown) => v === null || typeof v === 'string'
+
+function esIntento(i: unknown): i is IntentoIdea {
+  if (typeof i !== 'object' || i === null) return false
+  const o = i as Record<string, unknown>
+  if (typeof o.en !== 'string' || Number.isNaN(Date.parse(o.en))) return false
+  const c = o.cuerpo as Record<string, unknown> | null
+  if (typeof c !== 'object' || c === null) return false
+  return typeof c.titulo === 'string' && esTextoONull(c.descripcion) && esTextoONull(c.conclusion) && esVinculo(c.proyectoId) && esVinculo(c.objetivoId)
+}
+
 export function leerBorrador(usuarioId: number, ideaId: ClaveBorrador): Borrador | null {
   try {
     const texto = almacen()?.getItem(clave(usuarioId, ideaId))
@@ -52,18 +74,34 @@ export function leerBorrador(usuarioId: number, ideaId: ClaveBorrador): Borrador
     if (typeof dato !== 'object' || dato === null) return null
     const o = dato as Record<string, unknown>
     if (o.v !== VERSION || !esCampos(o.base) || !esCampos(o.local) || typeof o.guardadoEn !== 'string') return null
-    return { v: VERSION, base: o.base, local: o.local, ...(esCampos(o.enviado) ? { enviado: o.enviado } : {}), guardadoEn: o.guardadoEn }
+    // Un intento ilegible se ignora (el borrador se lee igual): lo peor es un duplicado, nunca una pérdida.
+    return {
+      v: VERSION,
+      base: o.base,
+      local: o.local,
+      ...(esCampos(o.enviado) ? { enviado: o.enviado } : {}),
+      ...(esIntento(o.intento) ? { intento: o.intento } : {}),
+      guardadoEn: o.guardadoEn,
+    }
   } catch {
     return null
   }
 }
 
 /** `false` si no se pudo escribir (cuota llena, modo privado...): la hoja avisa que no hay copia en este dispositivo. */
-export function escribirBorrador(usuarioId: number, ideaId: ClaveBorrador, base: CamposIdea, local: CamposIdea, enviado: CamposIdea | null = null, ahora = new Date()): boolean {
+export function escribirBorrador(
+  usuarioId: number,
+  ideaId: ClaveBorrador,
+  base: CamposIdea,
+  local: CamposIdea,
+  enviado: CamposIdea | null = null,
+  ahora = new Date(),
+  intento: IntentoIdea | null = null,
+): boolean {
   try {
     const a = almacen()
     if (!a) return false
-    const b: Borrador = { v: VERSION, base, local, ...(enviado ? { enviado } : {}), guardadoEn: ahora.toISOString() }
+    const b: Borrador = { v: VERSION, base, local, ...(enviado ? { enviado } : {}), ...(intento ? { intento } : {}), guardadoEn: ahora.toISOString() }
     a.setItem(clave(usuarioId, ideaId), JSON.stringify(b))
     if (typeof ideaId === 'string') avisarBorradores()
     return true
@@ -81,6 +119,11 @@ export function borrarBorrador(usuarioId: number, ideaId: ClaveBorrador): void {
   } catch {
     // Nada que hacer: sin acceso al almacenamiento no hay borrador que borrar.
   }
+}
+
+/** ¿Existe el borrador de esa idea nueva? */
+export function hayBorradorDeNueva(usuarioId: number, token: string): boolean {
+  return leerBorrador(usuarioId, claveDeNueva(token)) !== null
 }
 
 /** Ids de las ideas de este usuario con borrador (la lista marca esas filas como «Sin guardar»). */

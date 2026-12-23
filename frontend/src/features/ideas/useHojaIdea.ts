@@ -1,12 +1,21 @@
 import { useQueryClient, type QueryClient } from '@tanstack/react-query'
 import { useEffect, useMemo, useState, useSyncExternalStore } from 'react'
 
-import { actualizarIdea, crearIdea, getIdea } from '@/api/ideas'
+import { actualizarIdea, crearIdea, getIdea, getIdeas } from '@/api/ideas'
+import { atribuir, leerAtribuidos } from '@/features/pendientes/almacen'
+import { encolar, TIEMPO_MAXIMO_POST_MS } from '@/features/pendientes/cola'
+import { buscarCreado } from '@/features/pendientes/conciliar'
+import { INTERVALO_PENDIENTES_MS } from '@/features/pendientes/textos'
+import { hayConexion, suscribirConexion } from '@/features/sesion/conexion'
 import { CLAVE_SESION } from '@/features/sesion/limpiar'
+import { usuarioConfirmadoEn } from '@/features/sesion/useSesion'
+import { sostenerCandado } from '@/lib/candados'
+import { aIsoConDesfase } from '@/lib/fechas'
 import type { Idea } from '@/types/idea'
 import type { Usuario } from '@/types/usuario'
 import { crearAutoguardadoNuevo, obtenerAutoguardado, type Autoguardado, type Dependencias, type EstadoHoja } from './autoguardado'
 import { borrarBorrador, claveDeNueva, escribirBorrador, leerBorrador } from './borrador'
+import { candadoDeNueva, soltarReserva } from './reservas'
 import { CLAVE_IDEAS } from './useIdeas'
 
 /** Pone la idea confirmada en la lista en caché (si la lista está cargada), sin pedir nada al servidor. */
@@ -59,20 +68,44 @@ export function dependenciasReales(queryClient: QueryClient, usuarioId: number, 
   }
 }
 
-/** Las de una idea NUEVA: el borrador vive en `nueva-<token>` hasta que el servidor da el id; desde entonces, en el id. */
+/**
+ * Las de una idea NUEVA: el borrador vive en `nueva-<token>` hasta que el servidor da el id; desde entonces, en el id.
+ * S1b: el token es también el id del elemento en la cola de pendientes (un solo dueño: la hoja o la cola). Todo va con
+ * el usuario de la hoja, aunque la sesión ya haya cambiado.
+ */
 export function dependenciasNuevas(queryClient: QueryClient, usuarioId: number, token: string): Dependencias {
   let id: number | null = null
   const clave = () => id ?? claveDeNueva(token)
+  const opciones = { tiempoMaximoMs: TIEMPO_MAXIMO_POST_MS }
   return {
-    api: { getIdea, actualizarIdea, crearIdea },
+    // Con tiempo máximo: un POST colgado no puede retener la hoja (ni impedir que ceda a la cola) para siempre.
+    api: { getIdea, actualizarIdea, crearIdea: (r) => crearIdea(r, opciones) },
     ideaInicial: null,
     leerBorrador: () => leerBorrador(usuarioId, clave()),
-    escribirBorrador: (base, local, enviado) => escribirBorrador(usuarioId, clave(), base, local, enviado),
+    escribirBorrador: (base, local, enviado, intento) => escribirBorrador(usuarioId, clave(), base, local, enviado, new Date(), intento ?? null),
     borrarBorrador: () => borrarBorrador(usuarioId, clave()),
     alCreada: (idea) => {
       borrarBorrador(usuarioId, claveDeNueva(token))
       id = idea.id
     },
+    sesionConfirmada: () => usuarioConfirmadoEn(queryClient) === usuarioId,
+    // La misma conciliación que la cola: misma idea, creada desde el intento, y que no sea de otro elemento.
+    conciliar: async (intento) => {
+      const lista = await getIdeas(opciones)
+      const deOtros = new Set(
+        leerAtribuidos(usuarioId, new Date())
+          .filter((a) => a.tipo === 'idea' && a.idElemento !== token)
+          .map((a) => a.idServidor),
+      )
+      const hallado = buscarCreado('idea', intento, lista, deOtros)
+      return hallado ? (lista.find((i) => i.id === hallado.id) ?? null) : null
+    },
+    atribuir: (idServidor) => {
+      const ahora = new Date()
+      atribuir(usuarioId, { tipo: 'idea', idServidor, idElemento: token, en: aIsoConDesfase(ahora) }, ahora)
+    },
+    traspasar: ({ cuerpo, intento, rechazo }) => encolar(usuarioId, { tipo: 'idea', cuerpo }, { id: token, intento, rechazo }) !== null,
+    candado: () => sostenerCandado(candadoDeNueva(usuarioId, token)),
     ...avisosALista(queryClient, usuarioId),
   }
 }
@@ -96,7 +129,31 @@ export function useHojaIdea(inicio: InicioHoja, usuarioId: number): { controlado
     [deNueva, queryClient, usuarioId, id],
   )
 
-  useEffect(() => controlador.conectar(), [controlador])
+  useEffect(() => {
+    const desconectar = controlador.conectar()
+    // La hoja ya pidió su candado: si venía de «Seguir escribiendo», la reserva del token ya no hace falta.
+    if (token !== null) soltarReserva(usuarioId, token)
+    return desconectar
+  }, [controlador, token, usuarioId])
+
+  // S1b, solo mientras sea una idea NUEVA (las que ya existen no cambian): reintenta al volver la conexión según las
+  // peticiones (no solo `online`) y al confirmarse la sesión de este usuario.
+  useEffect(() => {
+    const esNueva = () => controlador.leer().id === null
+    const bajaConexion = suscribirConexion(() => {
+      if (hayConexion() && esNueva()) controlador.alReconectar()
+    })
+    let confirmada = usuarioConfirmadoEn(queryClient) === usuarioId
+    const bajaSesion = queryClient.getQueryCache().subscribe(() => {
+      const ahora = usuarioConfirmadoEn(queryClient) === usuarioId
+      if (ahora && !confirmada) queueMicrotask(() => esNueva() && controlador.alReconectar())
+      confirmada = ahora
+    })
+    return () => {
+      bajaConexion()
+      bajaSesion()
+    }
+  }, [controlador, queryClient, usuarioId])
 
   useEffect(() => {
     const alCambiarVisibilidad = () => {
@@ -123,5 +180,20 @@ export function useHojaIdea(inicio: InicioHoja, usuarioId: number): { controlado
   }, [controlador])
 
   const estado = useSyncExternalStore(controlador.suscribir, controlador.leer)
+
+  // «Guardada en este dispositivo · se enviará sola» tiene que ser verdad también con la hoja abierta y sin escribir
+  // (un 5xx o un tiempo vencido con conexión no dispara nada más): cada 30 s, con la página visible, reintenta (el
+  // controlador concilia antes de repetir). Con la sesión sin confirmar, ese tic pide `/yo`; al confirmarse, reintenta.
+  const fase = estado.fase
+  useEffect(() => {
+    if (fase !== 'enDispositivo') return
+    const reloj = setInterval(() => {
+      if (document.visibilityState !== 'visible') return
+      if (usuarioConfirmadoEn(queryClient) !== usuarioId) void queryClient.refetchQueries({ queryKey: CLAVE_SESION, exact: true }, { cancelRefetch: false })
+      else void controlador.reintentar()
+    }, INTERVALO_PENDIENTES_MS)
+    return () => clearInterval(reloj)
+  }, [fase, controlador, queryClient, usuarioId])
+
   return { controlador, estado }
 }

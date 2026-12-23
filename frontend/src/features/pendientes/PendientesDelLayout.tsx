@@ -11,23 +11,31 @@ import { descartar, reintentar, ronda } from './cola'
 import { crearDependencias } from './dependencias'
 import { PorEnviarDialog } from './PorEnviarDialog'
 import { INTERVALO_PENDIENTES_MS, textoFranja } from './textos'
+import type { PendienteIdea } from './tipos'
 import { usePendientes } from './usePendientes'
 
+/**
+ * «Seguir escribiendo» de una idea: la pone el Layout desde `ideas/` (esta carpeta no importa de `ideas/`). Devuelve
+ * `null` si abrió la hoja, o el motivo por el que no se pudo (se muestra en «Por enviar»).
+ */
+export type SeguirEscribiendo = (usuarioId: number, elemento: PendienteIdea) => Promise<string | null>
+
 /** Va en el Layout, arriba del contenido: el motor de la cola, la franja de estado y el diálogo «Por enviar». */
-export function PendientesDelLayout() {
+export function PendientesDelLayout({ alSeguirEscribiendo }: { alSeguirEscribiendo?: SeguirEscribiendo }) {
   const { data: usuario } = useSesion()
   if (!usuario) return null
   // `key`: con otra cuenta todo arranca de cero (nunca se ven ni se envían elementos de otro usuario).
-  return <Pendientes key={usuario.id} usuario={usuario} />
+  return <Pendientes key={usuario.id} usuario={usuario} alSeguirEscribiendo={alSeguirEscribiendo} />
 }
 
-function Pendientes({ usuario }: { usuario: UsuarioSesion }) {
+function Pendientes({ usuario, alSeguirEscribiendo }: { usuario: UsuarioSesion; alSeguirEscribiendo?: SeguirEscribiendo }) {
   const queryClient = useQueryClient()
   const dependencias = useMemo(() => crearDependencias(queryClient), [queryClient])
   const confirmar = useConfirmarSesion()
   const conexion = useConexion()
   const { elementos, enviando, porEnviar, rechazados } = usePendientes(usuario.id)
   const [abierto, setAbierto] = useState(false)
+  const [motivoSeguir, setMotivoSeguir] = useState<string | null>(null)
   const sinConfirmar = usuario.sinConfirmar === true
   const usuarioId = usuario.id
 
@@ -98,7 +106,11 @@ function Pendientes({ usuario }: { usuario: UsuarioSesion }) {
       </div>
       <PorEnviarDialog
         abierto={abierto && conElementos}
-        alCerrar={() => setAbierto(false)}
+        alCerrar={() => {
+          setAbierto(false)
+          setMotivoSeguir(null)
+        }}
+        motivo={motivoSeguir}
         elementos={elementos}
         enviando={enviando}
         alEnviarAhora={disparar}
@@ -107,6 +119,16 @@ function Pendientes({ usuario }: { usuario: UsuarioSesion }) {
           reintentar(usuarioId, id)
           disparar()
         }}
+        alSeguirEscribiendo={
+          alSeguirEscribiendo
+            ? async (e) => {
+                setMotivoSeguir(null)
+                const motivo = await alSeguirEscribiendo(usuarioId, e)
+                setMotivoSeguir(motivo)
+                if (motivo === null) setAbierto(false)
+              }
+            : undefined
+        }
       />
     </>
   )

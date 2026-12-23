@@ -4,6 +4,9 @@ import { UMBRAL_SERVIDOR_DORMIDO_MS } from '@/features/sesion/PantallaCargando'
 import type { EstadoHoja } from './autoguardado'
 import { alertaDeGuardado } from './alertaGuardado'
 
+/** Idea nueva que no pudo crearse por ahora, con su copia local escrita de verdad (sin copia, es «No se guardó»). */
+export const TEXTO_EN_DISPOSITIVO = 'Guardada en este dispositivo · se enviará sola'
+
 /** Pasado el umbral sin respuesta, un guardado lento probablemente es el servidor despertando. */
 function useLento(activo: boolean): boolean {
   const [lento, setLento] = useState(false)
@@ -50,6 +53,9 @@ export function EstadoGuardado({ estado, alReintentar }: { estado: EstadoHoja; a
         </>
       )
       break
+    case 'enDispositivo':
+      contenido = TEXTO_EN_DISPOSITIVO
+      break
     case 'sinTitulo':
       contenido = 'Ponle un título para guardarla'
       break
@@ -73,6 +79,10 @@ export function EstadoGuardado({ estado, alReintentar }: { estado: EstadoHoja; a
       </span>
       <p role="alert" className="sr-only">
         {alerta}
+      </p>
+      {/* Lo mismo para el lector de pantalla, sin tono de alerta: no es un fallo, se envía sola. */}
+      <p role="status" className="sr-only">
+        {estado.fase === 'enDispositivo' ? TEXTO_EN_DISPOSITIVO : ''}
       </p>
     </>
   )

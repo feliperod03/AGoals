@@ -7,6 +7,7 @@ import { ApiError } from '@/api/client'
 import { objetivo, proyecto } from '@/features/jerarquia/fabrica'
 import type { Idea } from '@/types/idea'
 import { olvidarAutoguardados } from './autoguardado'
+import { leerPendientes } from '@/features/pendientes/almacen'
 import { claveDeNueva, borradoresNuevos, escribirBorrador } from './borrador'
 import { idea } from './fabrica'
 import { renderizarHoja } from './renderHoja'
@@ -116,7 +117,8 @@ describe('Hoja nueva (B1)', () => {
     expect(crearIdea).not.toHaveBeenCalled()
     await user.click(screen.getByRole('link', { name: /Ideas/ }))
     await waitFor(() => expect(crearIdea).toHaveBeenCalledTimes(1))
-    expect(crearIdea).toHaveBeenCalledWith(expect.objectContaining({ titulo: 'Primera línea', descripcion: 'Primera línea\nsegunda' }))
+    // S1b: el segundo argumento son las opciones (tiempo máximo).
+    expect(crearIdea).toHaveBeenCalledWith(expect.objectContaining({ titulo: 'Primera línea', descripcion: 'Primera línea\nsegunda' }), expect.anything())
     await new Promise((r) => setTimeout(r, 50))
     expect(url()).toBe('/ideas')
   })
@@ -153,20 +155,20 @@ describe('Hoja nueva (B1)', () => {
     expect(borradoresNuevos(1)).toHaveLength(0)
   })
 
-  it('si el POST falla tras salir, la lista avisa y «Nueva idea» ofrece seguir con ella o descartarla', async () => {
+  it('S1b: si el POST falla tras salir, la idea pasa a la cola (sin borrador) y la lista no ofrece nada', async () => {
     vi.mocked(crearIdea).mockRejectedValueOnce(new ApiError(0, 'sin red'))
     const { user } = await abrirNueva({ listaReal: true, historial: ['/ideas'] })
     await user.type(titulo(), 'Se perdió la red')
     await user.click(screen.getByRole('link', { name: /Ideas/ }))
-    expect(await screen.findByText(/Tienes una idea nueva sin guardar: «Se perdió la red»/, undefined, ESPERA)).toBeInTheDocument()
-    // «Seguir con ella» (el enlace de la lista) → el panel de la hoja → seguir
-    await user.click(screen.getByRole('link', { name: 'Seguir con ella' }))
-    expect(await screen.findByRole('heading', { name: 'Tienes una idea nueva sin guardar' })).toBeInTheDocument()
-    expect(crearIdea).toHaveBeenCalledTimes(1) // el panel no crea nada por sí solo
-    await user.click(screen.getByRole('button', { name: 'Seguir con ella' }))
-    expect(await screen.findByLabelText('Título')).toHaveValue('Se perdió la red')
-    await waitFor(() => expect(url()).toBe('/ideas/77'), ESPERA)
-    expect(crearIdea).toHaveBeenCalledTimes(2)
+    await waitFor(() => expect(leerPendientes(1)).toHaveLength(1), ESPERA)
+    expect(leerPendientes(1)[0]).toMatchObject({ tipo: 'idea', cuerpo: { titulo: 'Se perdió la red' }, rechazo: null })
+    expect(leerPendientes(1)[0]!.intento?.cuerpo).toMatchObject({ titulo: 'Se perdió la red' })
+    expect(borradoresNuevos(1)).toHaveLength(0)
+    const nuevaIdea = await screen.findByRole('link', { name: 'Nueva idea' })
+    expect(screen.queryByText(/Tienes una idea nueva sin guardar/)).not.toBeInTheDocument()
+    await user.click(nuevaIdea)
+    expect(await screen.findByLabelText('Título')).toHaveValue('')
+    expect(crearIdea).toHaveBeenCalledTimes(1)
   })
 
   it('«Descartarla» borra el borrador y deja una hoja en blanco', async () => {
@@ -198,14 +200,18 @@ describe('Hoja nueva (B1)', () => {
     expect(crearIdea).toHaveBeenCalledTimes(1)
   })
 
-  it('un POST fallido en la hoja abierta muestra «No se guardó» con el texto intacto y no navega', async () => {
+  it('S1b: un POST fallido en la hoja abierta dice «Guardada en este dispositivo · se enviará sola», sin alerta, y reintenta al volver la red', async () => {
     vi.mocked(crearIdea).mockRejectedValueOnce(new ApiError(0, 'sin red'))
     const { user } = await abrirNueva()
     await user.type(titulo(), 'Sin red')
-    expect(await screen.findByRole('button', { name: 'Reintentar' }, ESPERA)).toBeInTheDocument()
+    expect(await screen.findByText('Guardada en este dispositivo · se enviará sola', { selector: '[data-estado-guardado]' }, ESPERA)).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Reintentar' })).not.toBeInTheDocument()
+    // El lector de pantalla recibe lo mismo por una región de estado, no por la alerta.
+    expect(screen.getAllByRole('status').some((r) => r.textContent === 'Guardada en este dispositivo · se enviará sola')).toBe(true)
+    expect(screen.getByRole('alert')).toHaveTextContent('')
     expect(titulo()).toHaveValue('Sin red')
     expect(url()).toBe('/ideas/nueva')
-    await user.click(screen.getByRole('button', { name: 'Reintentar' }))
+    await act(async () => window.dispatchEvent(new Event('online')))
     await waitFor(() => expect(url()).toBe('/ideas/77'), ESPERA)
     expect(crearIdea).toHaveBeenCalledTimes(2)
   })

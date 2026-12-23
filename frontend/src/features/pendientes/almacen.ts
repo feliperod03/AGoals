@@ -1,3 +1,4 @@
+import { aIsoConDesfase } from '@/lib/fechas'
 import type { NuevoPendiente, Pendiente, TipoPendiente } from './tipos'
 
 // La cola vive en localStorage, UNA clave por elemento (`agoals:pendiente:<usuarioId>:<id>`): escribir uno no reescribe
@@ -104,6 +105,16 @@ export function leerPendiente(usuarioId: number, id: string): Pendiente | null {
   }
 }
 
+/** ¿Hay algo guardado con ese id, legible o no? (Lo ilegible no se pisa.) Ante la duda, `true`. */
+export function existeClave(usuarioId: number, id: string): boolean {
+  try {
+    const s = almacen()
+    return s ? s.getItem(clave(usuarioId, id)) !== null : false
+  } catch {
+    return true
+  }
+}
+
 /** Los elementos legibles del usuario, del más viejo al más nuevo. Nunca los de otro usuario. */
 export function leerPendientes(usuarioId: number): Pendiente[] {
   const s = almacen()
@@ -196,6 +207,15 @@ export function atribuir(usuarioId: number, atribucion: Atribucion, ahora: Date)
   } catch {
     return false
   }
+}
+
+/**
+ * El recurso deja de ser de su elemento, pero sigue excluido para TODOS (queda atribuido a `''`, a nadie): se usa cuando
+ * la idea del servidor cambió en otro dispositivo y el elemento sale como idea nueva. Así ningún elemento la reclama y,
+ * si se pierde la respuesta del POST nuevo, el elemento no la toma por «propia y ya enviada».
+ */
+export function liberarAtribucion(usuarioId: number, tipo: TipoPendiente, idServidor: number, ahora: Date): boolean {
+  return atribuir(usuarioId, { tipo, idServidor, idElemento: '', en: aIsoConDesfase(ahora) }, ahora)
 }
 
 // --- Persistencia del almacenamiento -------------------------------------------------------------

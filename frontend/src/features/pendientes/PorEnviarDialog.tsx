@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogTitle } from '@/components/ui/dialog'
 import { formatearDiaMes, formatearFechaHoraCorta, formatearHora } from '@/lib/fechas'
 import type { Prioridad } from '@/types/tarea'
-import type { Pendiente } from './tipos'
+import type { Pendiente, PendienteIdea } from './tipos'
 
 const PRIORIDAD: Record<Prioridad, string> = { ALTA: 'Prioridad alta', MEDIA: 'Prioridad media', BAJA: 'Prioridad baja' }
 
@@ -16,10 +16,14 @@ interface Props {
   alEnviarAhora: () => void
   alDescartar: (id: string) => void
   alReintentar: (id: string) => void
+  /** Solo ideas: vuelve a su hoja para seguir escribiendo (la acción la pone quien monta, desde `ideas/`). */
+  alSeguirEscribiendo?: (e: PendienteIdea) => void
+  /** Por qué no se pudo «Seguir escribiendo» (si pasó). */
+  motivo?: string | null
 }
 
 /** Lo anotado en este dispositivo que todavía no llegó al servidor, con su estado y qué hacer con cada uno. */
-export function PorEnviarDialog({ abierto, alCerrar, elementos, enviando, alEnviarAhora, alDescartar, alReintentar }: Props) {
+export function PorEnviarDialog({ abierto, alCerrar, elementos, enviando, alEnviarAhora, alDescartar, alReintentar, alSeguirEscribiendo, motivo }: Props) {
   const porEnviar = elementos.filter((e) => e.rechazo === null).length
   return (
     <Dialog open={abierto} onOpenChange={(open) => !open && alCerrar()}>
@@ -28,9 +32,21 @@ export function PorEnviarDialog({ abierto, alCerrar, elementos, enviando, alEnvi
           <DialogTitle>Por enviar</DialogTitle>
           <DialogDescription>Está guardado en este dispositivo y se envía solo cuando hay conexión.</DialogDescription>
         </div>
+        {motivo && (
+          <p role="alert" className="mt-3 text-sm text-tx">
+            {motivo}
+          </p>
+        )}
         <ul className="mt-4 flex flex-col gap-3">
           {elementos.map((e) => (
-            <Fila key={e.id} elemento={e} enviando={enviando === e.id} alDescartar={() => alDescartar(e.id)} alReintentar={() => alReintentar(e.id)} />
+            <Fila
+              key={e.id}
+              elemento={e}
+              enviando={enviando === e.id}
+              alDescartar={() => alDescartar(e.id)}
+              alReintentar={() => alReintentar(e.id)}
+              alSeguir={e.tipo === 'idea' && alSeguirEscribiendo ? () => alSeguirEscribiendo(e) : undefined}
+            />
           ))}
         </ul>
         <DialogFooter className="mt-4">
@@ -62,7 +78,15 @@ function detalles(e: Pendiente): string[] {
   return lineas
 }
 
-function Fila({ elemento: e, enviando, alDescartar, alReintentar }: { elemento: Pendiente; enviando: boolean; alDescartar: () => void; alReintentar: () => void }) {
+interface PropsFila {
+  elemento: Pendiente
+  enviando: boolean
+  alDescartar: () => void
+  alReintentar: () => void
+  alSeguir?: () => void
+}
+
+function Fila({ elemento: e, enviando, alDescartar, alReintentar, alSeguir }: PropsFila) {
   const [confirmando, setConfirmando] = useState(false)
   const titulo = e.cuerpo.titulo.trim() || 'Sin título'
   const estado = enviando ? 'Enviando…' : e.rechazo ? `No se pudo enviar: ${e.rechazo.mensaje}` : 'Esperando conexión'
@@ -89,6 +113,11 @@ function Fila({ elemento: e, enviando, alDescartar, alReintentar }: { elemento: 
         </div>
       ) : (
         <div className="mt-2 flex flex-wrap gap-2">
+          {alSeguir && (
+            <Button type="button" size="sm" variant="secondary" disabled={enviando} onClick={alSeguir}>
+              Seguir escribiendo
+            </Button>
+          )}
           {e.rechazo && (
             <Button type="button" size="sm" variant="secondary" onClick={alReintentar}>
               Reintentar

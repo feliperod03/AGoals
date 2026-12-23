@@ -1,3 +1,4 @@
+import type { IdeaRequest } from '@/types/idea'
 import { tituloValido, type CamposIdea } from './campos'
 import { MAX_TITULO } from './formulario'
 
@@ -77,3 +78,19 @@ export function tituloDerivado(descripcion: string): string {
   const espacio = corte.lastIndexOf(' ')
   return (espacio > MAX_TITULO / 2 ? corte.slice(0, espacio) : corte).trim()
 }
+
+/**
+ * Cuerpo del POST de una idea NUEVA con lo escrito: el título (o, con `derivar`, el derivado de la descripción si falta)
+ * y la descripción tal cual (solo espacios = sin descripción). Una idea nueva nace sin vínculo ni conclusión. `null`
+ * sin título válido y sin `derivar`.
+ */
+export function cuerpoDeIdeaNueva(local: CamposIdea, derivar: boolean): IdeaRequest | null {
+  let titulo: string
+  if (tituloValido(local.titulo)) titulo = local.titulo.trim()
+  else if (derivar) titulo = tituloDerivado(local.descripcion)
+  else return null
+  return { titulo, descripcion: local.descripcion.trim() === '' ? null : local.descripcion, proyectoId: null, objetivoId: null, conclusion: null }
+}
+
+/** ¿Hay algo escrito en una idea nueva? (Una hoja vacía no deja nada.) */
+export const hayContenidoNuevo = (local: CamposIdea) => local.titulo.trim() !== '' || local.descripcion.trim() !== ''

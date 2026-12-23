@@ -16,9 +16,12 @@ export function crearIdea(request: IdeaRequest, opciones?: OpcionesPeticion): Pr
   return opciones ? post<Idea>('/api/ideas', request, opciones) : post<Idea>('/api/ideas', request)
 }
 
-/** El PUT reemplaza toda la idea: quien llama debe reenviar los cinco campos (ver `IdeaRequest`). No cambia el estado. */
-export function actualizarIdea(id: number, request: IdeaRequest): Promise<Idea> {
-  return put<Idea>(`/api/ideas/${id}`, request)
+/**
+ * El PUT reemplaza toda la idea: quien llama debe reenviar los cinco campos (ver `IdeaRequest`). No cambia el estado.
+ * `opciones` solo la usa la cola de pendientes (tiempo máximo); sin ella, como siempre.
+ */
+export function actualizarIdea(id: number, request: IdeaRequest, opciones?: OpcionesPeticion): Promise<Idea> {
+  return opciones ? put<Idea>(`/api/ideas/${id}`, request, opciones) : put<Idea>(`/api/ideas/${id}`, request)
 }
 
 /**
