@@ -256,6 +256,15 @@ describe('deslizar en la semana', () => {
     expect(ubicacion()).toBe('/calendario?vista=semana&dia=2026-11-17')
   })
 
+  it('V1: también si el dedo empieza en el hueco entre dos tarjetas de día de la lista', () => {
+    montar('/calendario?vista=semana&dia=2026-11-10')
+    // El hueco (gap) es del contenedor de las tarjetas: no cae en ninguna sección de día.
+    const hueco = screen.getByTestId('semana-en-lista').firstElementChild!
+    expect(hueco.tagName).not.toBe('SECTION')
+    deslizar(hueco, haciaLaIzquierda)
+    expect(ubicacion()).toBe('/calendario?vista=semana&dia=2026-11-17')
+  })
+
   it('un gesto sobre un hueco de la grilla navega y el clic posterior no crea un evento', async () => {
     montar('/calendario?vista=semana&dia=2026-11-10')
     deslizar(within(screen.getByRole('group', { name: /^martes 10 de noviembre/ })).getByTestId('linea-de-tiempo'), haciaLaIzquierda)

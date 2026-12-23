@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { render, screen, waitFor, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -130,6 +130,8 @@ describe('HoyPage: datos', () => {
     expect(within(lista).getAllByRole('button')).toHaveLength(9)
 
     const plan = screen.getByRole('heading', { name: 'Planificación por horas' }).closest('section')!
+    // V1: a las 12:00 la reunión de 09:30 queda plegada; desplegada se ve todo el día, desde las 08.
+    await userEvent.click(within(plan).getByRole('button', { name: 'Ver horas anteriores (1)' }))
     expect(within(plan).getByText('TAREA · 09:30–10:30')).toBeInTheDocument()
     expect(within(plan).getByText('Reunión con el equipo')).toBeInTheDocument()
     expect(within(plan).getByText('EVENTO · 15:00–16:00')).toBeInTheDocument()
@@ -150,6 +152,7 @@ describe('HoyPage: datos', () => {
   it('recorta al día un evento que cruza la medianoche y amplía el rango', async () => {
     configurar({ delDia: [evento({ titulo: 'Guardia', fechaHoraInicio: '2026-11-09T22:00:00-03:00', fechaHoraFin: '2026-11-10T01:30:00-03:00' })] })
     renderizar()
+    await userEvent.click(await screen.findByRole('button', { name: 'Ver horas anteriores (1)' }))
     expect(await screen.findByText('EVENTO · 00:00–01:30')).toBeInTheDocument()
     expect(screen.getByText('00:00')).toBeInTheDocument()
   })
@@ -165,10 +168,11 @@ describe('HoyPage: datos', () => {
     configurar({
       agenda: {
         fecha: '2026-11-10',
-        conHora: [tarea({ id: 1, titulo: 'Uno', horaInicio: '10:00:00', horaFin: '11:30:00' })],
+        // Por la tarde: a las 12:00 lo anterior a las 11 queda plegado (V1).
+        conHora: [tarea({ id: 1, titulo: 'Uno', horaInicio: '13:00:00', horaFin: '14:30:00' })],
         sinHora: [],
       },
-      delDia: [evento({ titulo: 'Dos', fechaHoraInicio: '2026-11-10T10:30:00-03:00', fechaHoraFin: '2026-11-10T11:00:00-03:00' })],
+      delDia: [evento({ titulo: 'Dos', fechaHoraInicio: '2026-11-10T13:30:00-03:00', fechaHoraFin: '2026-11-10T14:00:00-03:00' })],
     })
     renderizar()
     const uno = (await screen.findByText('Uno')).parentElement!
@@ -180,6 +184,36 @@ describe('HoyPage: datos', () => {
   })
 })
 
+describe('HoyPage: horas anteriores plegadas (V1)', () => {
+  /** `useAhora` se recalcula al volver a enfocar la ventana: así se simula el paso del tiempo con la página abierta. */
+  function pasarA(hora: string) {
+    vi.setSystemTime(new Date(`2026-11-10T${hora}:00-03:00`))
+    act(() => {
+      fireEvent.focus(window)
+    })
+  }
+
+  it('plegada, al pasar la hora lo que terminó se esconde y el número sube', async () => {
+    configurar({ agenda: { fecha: '2026-11-10', conHora: [tarea({ id: 1, titulo: 'Once', horaInicio: '11:00:00', horaFin: '12:00:00' })], sinHora: [] } })
+    vi.setSystemTime(new Date('2026-11-10T12:59:00-03:00'))
+    renderizar()
+    expect(await screen.findByTitle('TAREA · 11:00–12:00 — Once')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Ver horas anteriores' })).toBeInTheDocument()
+    pasarA('13:00')
+    expect(screen.queryByTitle('TAREA · 11:00–12:00 — Once')).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Ver horas anteriores (1)' })).toBeInTheDocument()
+  })
+
+  it('desplegada, sigue desplegada al pasar la hora', async () => {
+    configurar({ agenda: { fecha: '2026-11-10', conHora: [tarea({ id: 1, titulo: 'Temprano', horaInicio: '09:00:00', horaFin: '10:00:00' })], sinHora: [] } })
+    renderizar()
+    await userEvent.click(await screen.findByRole('button', { name: 'Ver horas anteriores (1)' }))
+    pasarA('15:00')
+    expect(screen.getByRole('button', { name: 'Ocultar horas anteriores' })).toHaveAttribute('aria-expanded', 'true')
+    expect(screen.getByTitle('TAREA · 09:00–10:00 — Temprano')).toBeInTheDocument()
+  })
+})
+
 describe('HoyPage: línea de "ahora"', () => {
   it('aparece cuando la hora actual está dentro del rango', async () => {
     configurar()
@@ -187,12 +221,24 @@ describe('HoyPage: línea de "ahora"', () => {
     expect(await screen.findByTestId('linea-ahora')).toHaveAccessibleName('Ahora, 12:00')
   })
 
-  it('no aparece si la hora actual queda fuera del rango', async () => {
+  // V1: de noche el rango llega a dos horas después de la actual, así que la línea se ve sin nada planificado.
+  it('a las 22:30 sin nada aparece igual: el rango se extiende hasta las 24', async () => {
     vi.setSystemTime(new Date('2026-11-10T22:30:00-03:00'))
     configurar()
     renderizar()
     await screen.findByText('Aún no tienes eventos.')
+    expect(screen.getByTestId('linea-ahora')).toHaveAccessibleName('Ahora, 22:30')
+    expect(screen.getByText('21:00')).toBeInTheDocument()
+    expect(screen.queryByText('20:00')).not.toBeInTheDocument()
+  })
+
+  it('no aparece de madrugada, fuera de 08-21 (no hay nada que plegar)', async () => {
+    vi.setSystemTime(new Date('2026-11-10T02:00:00-03:00'))
+    configurar()
+    renderizar()
+    await screen.findByText('Aún no tienes eventos.')
     expect(screen.queryByTestId('linea-ahora')).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /horas anteriores/ })).not.toBeInTheDocument()
   })
 
   it('aparece fuera de 08-21 si el rango se amplió', async () => {
@@ -304,6 +350,7 @@ describe('HoyPage: estados de la página', () => {
       'Marcar «Comprar pan» como hecha',
       'Comprar pan',
       'Acciones de «Comprar pan»',
+      'Ver horas anteriores',
       'Nuevo recordatorio',
     ])
   })

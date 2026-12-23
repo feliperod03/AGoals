@@ -140,6 +140,25 @@ describe('HojaIdea: apertura y datos frescos', () => {
   })
 })
 
+describe('HojaIdea: renglones (V1)', () => {
+  it('la descripción y su réplica llevan los renglones y el mismo interlineado; el título y la conclusión no', async () => {
+    await abrir()
+    const replica = descripcion().parentElement!.querySelector('[data-replica]')!
+    for (const el of [descripcion(), replica]) expect(el).toHaveClass('renglones', 'leading-(--renglon)')
+    expect(descripcion()).not.toHaveClass('min-h-40')
+    expect(descripcion()).not.toHaveClass('leading-relaxed')
+    expect(screen.getByLabelText('Título')).not.toHaveClass('renglones')
+  })
+
+  it('la conclusión conserva su interlineado y no lleva renglones', async () => {
+    servidor = idea({ id: 1, titulo: 'Mi idea', estado: 'CONCLUIDA', conclusion: 'Salió bien', fechaCierre: '2026-12-01T10:00:00-03:00' })
+    await abrir()
+    const conclusion = document.getElementById('hoja-conclusion')!
+    expect(conclusion).toHaveClass('leading-relaxed')
+    expect(conclusion).not.toHaveClass('renglones')
+  })
+})
+
 describe('HojaIdea: autoguardado', () => {
   it('varias teclas producen un solo PUT con los cinco campos y la hoja pasa de «Guardando…» a «Guardado»', async () => {
     const { user } = await abrir()
@@ -282,6 +301,8 @@ describe('HojaIdea: salidas', () => {
     await waitFor(() => expect(alerta()).toMatch(/Se cerró tu sesión/), ESPERA)
     expect(descripcion()).toHaveValue('texto inicial nuevo')
     expect(descripcion()).toHaveAttribute('readonly')
+    // V1: de solo lectura los renglones siguen.
+    expect(descripcion()).toHaveClass('renglones')
     expect(leerBorrador(USUARIO_PRUEBA.id, 1)?.local.descripcion).toBe('texto inicial nuevo')
     unmount()
     await new Promise((r) => setTimeout(r, 0))

@@ -180,3 +180,21 @@
     padding-bottom: calc(1.5rem + env(safe-area-inset-bottom));
   }
 }
+
+/*
+  V1: renglones de bloc en la descripción de una idea. Una línea de 1 px al final de cada renglón, pegada al contenido
+  (`content-box`): cae con el texto aunque una línea se parta en varias, porque depende del interlineado y no de los
+  saltos. El interlineado lo pone `leading-(--renglon)` junto a esta clase (un `line-height` aquí perdería contra
+  `text-base`, que trae el suyo). Alto mínimo: 8 renglones enteros más el `py-1` de arriba y abajo.
+*/
+@utility renglones {
+  --renglon: 1.75rem;
+  background-image: repeating-linear-gradient(
+    to bottom,
+    transparent 0 calc(var(--renglon) - 1px),
+    var(--line) calc(var(--renglon) - 1px) var(--renglon)
+  );
+  background-origin: content-box;
+  background-clip: content-box;
+  min-height: calc(var(--renglon) * 8 + 0.5rem);
+}

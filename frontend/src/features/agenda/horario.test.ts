@@ -10,6 +10,7 @@ import {
   esPuntual,
   etiquetaPuntual,
   finDeTarea,
+  plegarHorasPasadas,
   posicionBloque,
   type Bloque,
 } from './horario'
@@ -250,5 +251,76 @@ describe('armarBloques', () => {
   it('descarta eventos que no tocan el día', () => {
     const fuera = evento({ fechaHoraInicio: '2026-11-11T09:00:00-03:00', fechaHoraFin: '2026-11-11T10:00:00-03:00' })
     expect(armarBloques([], [fuera], '2026-11-10')).toEqual([])
+  })
+})
+
+describe('plegarHorasPasadas (V1)', () => {
+  const h = (hora: number, minuto = 0) => hora * 60 + minuto
+  const tramo = (desde: number, hasta: number) => ({ inicioMin: desde, finMin: hasta })
+  const puntual = (minuto: number) => ({ inicioMin: minuto, finMin: minuto, puntual: true })
+  /** Lo que se ve: el rango plegado si pliega, si no el desplegado. */
+  const seVe = (r: ReturnType<typeof plegarHorasPasadas>) => r.plegado?.rango ?? r.rangoDesplegado
+
+  it.each([
+    ['12:30', h(12, 30), [], { inicioHora: 11, finHora: 21 }, true, 0],
+    ['17:40', h(17, 40), [tramo(h(9), h(10))], { inicioHora: 16, finHora: 21 }, true, 1],
+    ['09:20', h(9, 20), [], { inicioHora: 8, finHora: 21 }, false, 0],
+    ['02:00', h(2), [], { inicioHora: 8, finHora: 21 }, false, 0],
+    ['00:20', h(0, 20), [tramo(h(0), h(1, 30))], { inicioHora: 0, finHora: 21 }, false, 0],
+    ['05:00', h(5), [tramo(h(1), h(2))], { inicioHora: 4, finHora: 21 }, true, 1],
+    ['20:10', h(20, 10), [], { inicioHora: 19, finHora: 22 }, true, 0],
+    ['22:30', h(22, 30), [], { inicioHora: 21, finHora: 24 }, true, 0],
+    ['23:40', h(23, 40), [], { inicioHora: 22, finHora: 24 }, true, 0],
+  ])('a las %s se ve el rango esperado, con o sin botón, y cuenta lo escondido', (_, ahora, bloques, rango, pliega, escondidos) => {
+    const r = plegarHorasPasadas(bloques, ahora)
+    expect(seVe(r)).toEqual(rango)
+    expect(r.plegado !== null).toBe(pliega)
+    expect(r.plegado?.escondidos ?? 0).toBe(escondidos)
+  })
+
+  it('desplegado empieza donde calcularRango y termina igual que plegado', () => {
+    const r = plegarHorasPasadas([tramo(h(9), h(10))], h(22, 30))
+    expect(r.rangoDesplegado).toEqual({ inicioHora: 8, finHora: 24 })
+    expect(r.plegado?.rango).toEqual({ inicioHora: 21, finHora: 24 })
+  })
+
+  it('un bloque que termina exactamente en el corte queda escondido', () => {
+    const r = plegarHorasPasadas([tramo(h(15), h(16))], h(17, 40))
+    expect(r.plegado?.escondidos).toBe(1)
+    expect(r.plegado?.visibles).toEqual([])
+  })
+
+  it('una puntual en el corte se ve; un minuto antes queda escondida', () => {
+    const enElCorte = puntual(h(16))
+    const antes = puntual(h(15, 59))
+    const r = plegarHorasPasadas([enElCorte, antes], h(17, 40))
+    expect(r.plegado?.visibles).toEqual([enElCorte])
+    expect(r.plegado?.escondidos).toBe(1)
+  })
+
+  it('un bloque corto que termina antes del corte queda escondido aunque su mínimo visual lo pase', () => {
+    const r = plegarHorasPasadas([tramo(h(15, 45), h(15, 55))], h(17, 40))
+    expect(r.plegado?.escondidos).toBe(1)
+  })
+
+  it('lo que empezó antes y termina después se ve recortado desde el corte, con su inicio real, y no cuenta', () => {
+    const evento = { ...tramo(h(14), h(18)), clave: 'e' }
+    const r = plegarHorasPasadas([evento], h(17, 40))
+    expect(r.plegado?.escondidos).toBe(0)
+    expect(r.plegado?.visibles).toEqual([{ clave: 'e', inicioMin: h(16), finMin: h(18), inicioRealMin: h(14) }])
+  })
+
+  it('las tareas hechas y canceladas también cuentan (también se dibujan)', () => {
+    const bloques = [{ ...tramo(h(9), h(10)), estado: 'HECHO' as const }, { ...tramo(h(10), h(11)), estado: 'CANCELADO' as const }]
+    expect(plegarHorasPasadas(bloques, h(17, 40)).plegado?.escondidos).toBe(2)
+  })
+
+  it('lo escondido no angosta a lo que se ve: los solapes se reparten con lo visible recortado', () => {
+    // Con todo, A (14–18) y B (15–15:50) van en media columna; plegado a las 16, B queda escondido y A va entera.
+    const a = { ...tramo(h(14), h(18)), clave: 'a' }
+    const b = { ...tramo(h(15), h(15, 50)), clave: 'b' }
+    expect(distribuirSolapes([a, b]).find((x) => x.clave === 'a')?.totalColumnas).toBe(2)
+    const visibles = plegarHorasPasadas([a, b], h(17, 40)).plegado!.visibles
+    expect(distribuirSolapes(visibles)).toEqual([expect.objectContaining({ clave: 'a', totalColumnas: 1, inicioMin: h(16) })])
   })
 })

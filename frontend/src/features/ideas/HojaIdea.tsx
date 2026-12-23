@@ -28,7 +28,8 @@ import { VinculoIdeaDialog } from './VinculoIdeaDialog'
 import { textoVinculoDe } from './vinculo'
 
 const TEXTO_TITULO = 'w-full rounded-md bg-transparent px-1 py-1 font-serif text-2xl leading-tight text-tx outline-none placeholder:text-mut sm:text-3xl'
-const TEXTO_NOTAS = 'w-full rounded-md bg-transparent px-1 py-1 text-base leading-relaxed text-tx outline-none placeholder:text-mut'
+// Sin interlineado: la descripción usa el de sus renglones y la conclusión `leading-relaxed`.
+const TEXTO_NOTAS = 'w-full rounded-md bg-transparent px-1 py-1 text-base text-tx outline-none placeholder:text-mut'
 const ENLACE = cn('inline-flex items-center gap-1 rounded-sm text-sm underline', FOCO, TACTIL)
 
 type Dialogo = 'vinculo' | 'concluir' | 'borrar' | null
@@ -287,7 +288,8 @@ export function HojaIdea({ inicio, usuarioId, claveHoja }: { inicio: InicioHoja;
             id="hoja-descripcion"
             aria-label="Descripción"
             placeholder="Escribe lo que se te ocurre…"
-            className={cn(TEXTO_NOTAS, 'min-h-40')}
+            // V1: renglones de bloc (ver `renglones` en index.css). El interlineado va con `leading-` para que gane a `text-base`.
+            className={cn(TEXTO_NOTAS, 'renglones leading-(--renglon)')}
             readOnly={!editable}
             value={local.descripcion}
             onChange={(v) => ctl.editar({ descripcion: v })}
@@ -304,7 +306,7 @@ export function HojaIdea({ inicio, usuarioId, claveHoja }: { inicio: InicioHoja;
             id="hoja-conclusion"
             aria-labelledby="hoja-conclusion-titulo"
             placeholder="Cómo terminó esta idea…"
-            className={cn(TEXTO_NOTAS, 'mt-1')}
+            className={cn(TEXTO_NOTAS, 'mt-1 leading-relaxed')}
             readOnly={!editable}
             value={local.conclusion}
             onChange={(v) => ctl.editar({ conclusion: v })}

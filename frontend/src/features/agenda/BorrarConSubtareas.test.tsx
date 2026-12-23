@@ -235,7 +235,7 @@ describe('Borrar con subtareas', () => {
 
   it('desde el diálogo de edición también ofrece las opciones', async () => {
     const user = userEvent.setup()
-    renderizar([], undefined, [tarea({ id: 7, titulo: 'Madre', horaInicio: '09:30:00', horaFin: '10:30:00' })])
+    renderizar([], undefined, [tarea({ id: 7, titulo: 'Madre', horaInicio: '14:30:00', horaFin: '15:30:00' })])
     await user.click(await screen.findByRole('button', { name: /Madre/ }))
     await user.click(within(await screen.findByRole('dialog', { name: 'Editar tarea' })).getByRole('button', { name: 'Borrar' }))
     const confirmar = await screen.findByRole('dialog', { name: 'Borrar tarea' })

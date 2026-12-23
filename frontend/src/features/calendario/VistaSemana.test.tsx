@@ -290,6 +290,14 @@ describe('VistaSemana: variantes por ancho', () => {
     expect(screen.getByTestId('semana-en-lista')).toHaveClass('@min-[560px]:hidden')
   })
 
+  it('V1: en la lista cada día es su propia tarjeta y el contenedor no', () => {
+    montar()
+    const contenedor = screen.getByTestId('semana-en-lista').firstElementChild!
+    expect(contenedor).toHaveClass('flex', 'flex-col', 'gap-3')
+    expect(contenedor).not.toHaveClass('bg-card')
+    for (const dia of lista().getAllByRole('region')) expect(dia).toHaveClass('rounded-card', 'bg-card', 'shadow-card', 'px-4', 'py-3')
+  })
+
   it('la lista tiene una sección por día con sus filas, y «Nada para este día.» si está vacío', () => {
     montar({
       eventos: [evento('Reunión', '2026-12-08T09:00:00-03:00', '2026-12-08T10:00:00-03:00')],

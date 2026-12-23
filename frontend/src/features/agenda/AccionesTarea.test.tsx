@@ -362,7 +362,8 @@ describe('Acciones: recordatorio pendiente', () => {
 })
 
 describe('Acciones: desde el diálogo de edición', () => {
-  const informe = tarea({ id: 7, titulo: 'Informe', horaInicio: '09:30:00', horaFin: '10:30:00' })
+  // Por la tarde: a las 12:00 lo de la mañana queda plegado (V1) y aquí las horas no importan.
+  const informe = tarea({ id: 7, titulo: 'Informe', horaInicio: '14:30:00', horaFin: '15:30:00' })
 
   async function abrirEdicion(user: Usuario) {
     await user.click(await screen.findByRole('button', { name: /Informe/ }))

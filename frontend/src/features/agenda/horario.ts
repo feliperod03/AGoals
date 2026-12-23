@@ -69,6 +69,48 @@ export function calcularRango(bloques: ConMinutos[]): Rango {
   return { inicioHora, finHora }
 }
 
+/** Lo que `plegarHorasPasadas` le agrega a un elemento recortado arriba por el corte: su inicio real (para el texto). */
+export interface Recorte {
+  inicioRealMin?: number
+}
+
+export interface Pliegue<T> {
+  /** Hora entera desde la que se dibuja plegado (la actual − 1). */
+  corteHora: number
+  rango: Rango
+  /** Lo que se ve plegado; lo que empezó antes del corte llega con `inicioMin = corte` e `inicioRealMin`. */
+  visibles: (T & Recorte)[]
+  /** Cuántos elementos quedan escondidos enteros. */
+  escondidos: number
+}
+
+/**
+ * V1: la planificación del día de hoy empieza una hora antes de la actual y las horas anteriores se pliegan. Pura:
+ * recibe los minutos de "ahora" dentro del día. El fin del rango (plegado o no) llega al menos a dos horas después de
+ * la actual (sin pasar de las 24), así de noche nunca queda vacía y la línea de «ahora» se ve. `plegado` es `null` si
+ * el corte no es posterior al inicio de `calcularRango`: entonces no hay nada que plegar.
+ * Escondido: con duración, si su fin real (no el mínimo visual) es ≤ corte; puntual, si su hora es < corte.
+ */
+export function plegarHorasPasadas<T extends ConMinutos>(bloques: T[], minAhora: number): { rangoDesplegado: Rango; plegado: Pliegue<T> | null } {
+  const base = calcularRango(bloques)
+  const horaActual = Math.floor(minAhora / 60)
+  const finHora = Math.max(base.finHora, Math.min(24, horaActual + 2))
+  const rangoDesplegado = { inicioHora: base.inicioHora, finHora }
+  const corteHora = horaActual - 1
+  if (corteHora <= base.inicioHora) return { rangoDesplegado, plegado: null }
+
+  const corteMin = corteHora * 60
+  const visibles: (T & Recorte)[] = []
+  let escondidos = 0
+  for (const b of bloques) {
+    const escondido = b.puntual ? b.inicioMin < corteMin : b.finMin <= corteMin
+    if (escondido) escondidos++
+    else if (!b.puntual && b.inicioMin < corteMin) visibles.push({ ...b, inicioMin: corteMin, inicioRealMin: b.inicioMin })
+    else visibles.push(b)
+  }
+  return { rangoDesplegado, plegado: { corteHora, rango: { inicioHora: corteHora, finHora }, visibles, escondidos } }
+}
+
 /** Posición y altura en píxeles de un bloque dentro de la línea de tiempo. */
 export function posicionBloque(
   inicioMin: number,

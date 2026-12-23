@@ -239,6 +239,12 @@ describe('TareaDialog: crear', () => {
 
 describe('TareaDialog: editar', () => {
   const agenda: Agenda = { fecha: '2026-11-10', conHora: [TAREA_HECHA], sinHora: [tarea({ id: 2, titulo: 'Comprar pan', prioridad: 'BAJA' })] }
+  // V1: a las 12:00 el «Informe» de 09:30–10:30 queda plegado; se despliega para abrirlo desde su bloque. Sin número
+  // fijo: aquí `getEventos` no devuelve nada tras `resetAllMocks` y, con eventos en error, el botón no lleva número.
+  async function abrirInforme(user: ReturnType<typeof userEvent.setup>) {
+    await user.click(await screen.findByRole('button', { name: /^Ver horas anteriores/ }))
+    await user.click(screen.getByRole('button', { name: /Informe/ }))
+  }
 
   it('desde la lista del día abre el diálogo con los valores actuales', async () => {
     const user = userEvent.setup()
@@ -253,7 +259,7 @@ describe('TareaDialog: editar', () => {
   it('desde un bloque de la planificación precarga también las horas', async () => {
     const user = userEvent.setup()
     renderizar(agenda)
-    await user.click(await screen.findByRole('button', { name: /Informe/ }))
+    await abrirInforme(user)
     expect(screen.getByLabelText('Título')).toHaveValue('Informe')
     expect(screen.getByLabelText('Descripción')).toHaveValue('Detalle')
     expect(screen.getByLabelText('Hora de inicio')).toHaveValue('09:30')
@@ -263,7 +269,7 @@ describe('TareaDialog: editar', () => {
   it('el PUT reenvía estado y padreId originales', async () => {
     const user = userEvent.setup()
     renderizar(agenda)
-    await user.click(await screen.findByRole('button', { name: /Informe/ }))
+    await abrirInforme(user)
     await user.clear(screen.getByLabelText('Título'))
     await user.type(screen.getByLabelText('Título'), 'Informe final')
     await user.click(screen.getByRole('button', { name: 'Guardar' }))
@@ -283,7 +289,7 @@ describe('TareaDialog: editar', () => {
   it('vaciar la fecha envía fecha y horas null (con estado y padreId originales)', async () => {
     const user = userEvent.setup()
     renderizar(agenda)
-    await user.click(await screen.findByRole('button', { name: /Informe/ }))
+    await abrirInforme(user)
     await user.clear(screen.getByLabelText('Fecha'))
     expect(screen.getByLabelText('Hora de inicio')).toBeDisabled()
     await user.click(screen.getByRole('button', { name: 'Guardar' }))
@@ -375,7 +381,7 @@ describe('TareaDialog: subtareas', () => {
 
   it.each(['HECHO', 'CANCELADO'] as const)('el diálogo de edición de una tarea %s no ofrece "Agregar subtarea"', async (estado) => {
     const user = userEvent.setup()
-    renderizar({ fecha: '2026-11-10', conHora: [tarea({ id: 7, titulo: 'Informe', estado, horaInicio: '09:30:00', horaFin: '10:30:00' })], sinHora: [] })
+    renderizar({ fecha: '2026-11-10', conHora: [tarea({ id: 7, titulo: 'Informe', estado, horaInicio: '14:30:00', horaFin: '15:30:00' })], sinHora: [] })
     await user.click(await screen.findByRole('button', { name: /Informe/ }))
     expect(await screen.findByRole('heading', { name: 'Editar tarea' })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Agregar subtarea' })).not.toBeInTheDocument()
