@@ -16,6 +16,7 @@ import { candidatasTareaParaDestino, type TipoVinculo } from './candidatosVincul
 import { esAbierto } from './tipos'
 import { useObjetivos, useProyectos } from './useListasVinculo'
 import { useVincularTarea } from './useVincularTarea'
+import { ErrorDeCarga } from '@/features/copia/ErrorDeCarga'
 
 interface Props {
   /** Qué vínculo directo de la tarea se mira. */
@@ -109,7 +110,7 @@ export function TareasLigadas({ campo, id, titulo, aclaracion, textoVacio, nombr
         </div>
       )}
       {tareas.isPending && <TextoVacio>Cargando tareas…</TextoVacio>}
-      {tareas.error && <ErrorEnLinea mensaje={tareas.error.message} />}
+      <ErrorDeCarga consulta={tareas} />
       {nodos && nodos.total === 0 && <TextoVacio>{textoVacio}</TextoVacio>}
       {nodos && nodos.total > 0 && (
         <ul className="flex flex-col">

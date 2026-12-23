@@ -18,9 +18,32 @@ import { borrarBorrador, claveDeNueva, escribirBorrador, leerBorrador } from './
 import { candadoDeNueva, soltarReserva } from './reservas'
 import { CLAVE_IDEAS } from './useIdeas'
 
+/**
+ * S2: un cambio puesto a mano conserva la fecha que tenía la lista. Lo demás sigue siendo de entonces (no se le pone
+ * fecha nueva a toda la lista); el volcado de la copia lo lleva igual al disco.
+ */
+function conFechaDeLaLista(queryClient: QueryClient) {
+  const estado = queryClient.getQueryState(CLAVE_IDEAS)
+  // También un 0 (copia con fecha futura, ver `hidratar`): sigue contando como vieja.
+  return estado?.data !== undefined ? { updatedAt: estado.dataUpdatedAt } : undefined
+}
+
+/**
+ * Cambia la lista en caché a mano (S2). Si la lista se está pidiendo (p. ej. `MantenerCopia`), esa respuesta trae la
+ * foto de ANTES del cambio: se cancela antes de poner el dato y la lista queda invalidada sin refrescarla aquí
+ * (`MantenerCopia` la trae a los 3 s). El orden importa: el revert de `cancelQueries` es síncrono, así que ocurre antes
+ * del `setQueryData` y no lo deshace.
+ */
+function cambiarLista(queryClient: QueryClient, cambio: (lista: Idea[] | undefined) => Idea[] | undefined) {
+  const enVuelo = queryClient.getQueryState(CLAVE_IDEAS)?.fetchStatus === 'fetching'
+  if (enVuelo) void queryClient.cancelQueries({ queryKey: CLAVE_IDEAS, exact: true })
+  queryClient.setQueryData<Idea[]>(CLAVE_IDEAS, cambio, conFechaDeLaLista(queryClient))
+  if (enVuelo) void queryClient.invalidateQueries({ queryKey: CLAVE_IDEAS, exact: true, refetchType: 'none' })
+}
+
 /** Pone la idea confirmada en la lista en caché (si la lista está cargada), sin pedir nada al servidor. */
 function ponerEnLista(queryClient: QueryClient, idea: Idea) {
-  queryClient.setQueryData<Idea[]>(CLAVE_IDEAS, (lista) => {
+  cambiarLista(queryClient, (lista) => {
     if (!lista) return undefined
     return lista.some((i) => i.id === idea.id) ? lista.map((i) => (i.id === idea.id ? idea : i)) : [...lista, idea]
   })
@@ -50,7 +73,7 @@ function avisosALista(queryClient: QueryClient, usuarioId: number): Pick<Depende
     },
     alBorrar: (borrada, desmontada) => {
       if (!esElMismoUsuario()) return
-      queryClient.setQueryData<Idea[]>(CLAVE_IDEAS, (lista) => lista?.filter((i) => i.id !== borrada))
+      cambiarLista(queryClient, (lista) => lista?.filter((i) => i.id !== borrada))
       if (desmontada) void refrescarLista(queryClient)
     },
   }

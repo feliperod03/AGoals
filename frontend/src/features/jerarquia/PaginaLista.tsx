@@ -14,6 +14,8 @@ import { ListaArbol } from './ListaArbol'
 import type { ItemJerarquico } from './tipos'
 import { useAccionesJerarquia } from './useAccionesJerarquia'
 import { useVistaArbol } from './useListaJerarquia'
+import { ErrorDeCarga } from '@/features/copia/ErrorDeCarga'
+import { errorVisible } from '@/features/copia/estado'
 
 interface Props<T extends ItemJerarquico, R> {
   config: ConfigJerarquia<T, R>
@@ -79,7 +81,7 @@ export function PaginaLista<T extends ItemJerarquico, R>({ config, extra, nota, 
         </div>
 
         {lista.isPending && <TextoVacio>{textos.cargando}</TextoVacio>}
-        {lista.error && <ErrorEnLinea mensaje={lista.error.message} />}
+        <ErrorDeCarga consulta={lista} />
         {acciones.error && (
           <div className="mb-3">
             <ErrorEnLinea mensaje={acciones.error} />
@@ -111,7 +113,7 @@ export function PaginaLista<T extends ItemJerarquico, R>({ config, extra, nota, 
         acciones={acciones}
         alMensaje={confirmacion.mostrar}
         todos={lista.data}
-        listaConError={lista.isError}
+        listaConError={errorVisible(lista) !== null}
         objetivos={objetivos}
       />
     </div>

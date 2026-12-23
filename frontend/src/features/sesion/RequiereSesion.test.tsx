@@ -163,6 +163,28 @@ describe('RequiereSesion: arranque sin red', () => {
       expect(await screen.findByRole('heading', { name: 'Pantalla de login' })).toBeInTheDocument()
     })
 
+    it('S2: con una copia de sus datos en el dispositivo, el botón dice «Ver la última copia»', async () => {
+      guardarUltimoUsuario(USUARIO_PRUEBA)
+      localStorage.setItem('agoals:copia:1:tareas', JSON.stringify({ v: 1, en: 1, datos: [] }))
+      vi.mocked(yo).mockReturnValue(new Promise(() => {}))
+      const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
+      const qc = renderizar('/cofre')
+      await act(async () => void vi.advanceTimersByTime(UMBRAL_SERVIDOR_DORMIDO_MS))
+      expect(screen.queryByRole('button', { name: 'Anotar mientras tanto' })).not.toBeInTheDocument()
+      await user.click(await screen.findByRole('button', { name: 'Ver la última copia' }))
+      expect(await screen.findByRole('heading', { name: 'Página del cofre' })).toBeInTheDocument()
+      expect(qc.getQueryData(['sesion'])).toEqual({ ...USUARIO_PRUEBA, sinConfirmar: true })
+    })
+
+    it('la copia de OTRO usuario no cuenta: sigue «Anotar mientras tanto»', async () => {
+      guardarUltimoUsuario(USUARIO_PRUEBA)
+      localStorage.setItem('agoals:copia:2:tareas', JSON.stringify({ v: 1, en: 1, datos: [] }))
+      vi.mocked(yo).mockReturnValue(new Promise(() => {}))
+      renderizar('/cofre')
+      await act(async () => void vi.advanceTimersByTime(UMBRAL_SERVIDOR_DORMIDO_MS))
+      expect(await screen.findByRole('button', { name: 'Anotar mientras tanto' })).toBeInTheDocument()
+    })
+
     it('sin último usuario no se ofrece', async () => {
       vi.mocked(yo).mockReturnValue(new Promise(() => {}))
       renderizar('/cofre')

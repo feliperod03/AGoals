@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
   avisoYaNoEsDeSerieAlBorrar,
+  formatearDatosDe,
   avisoYaNoEsDeSerieAlEditar,
   diaSemanaDe,
   diasDelMes,
@@ -955,5 +956,22 @@ describe('series de eventos', () => {
   it('mensajes de borrado desde aquí', () => {
     expect(mensajeSerieBorrada('Gimnasio')).toBe('Borrados el evento «Gimnasio» y los siguientes de la serie')
     expect(avisoYaNoEsDeSerieAlBorrar()).toBe('Este evento ya no forma parte de una serie: se borrará solo él.')
+  })
+})
+
+describe('formatearDatosDe (S2: de cuándo son los datos de la copia)', () => {
+  const ahora = new Date('2026-12-23T18:00:00-03:00')
+  it('de hoy: «datos de las HH:mm»', () => {
+    expect(formatearDatosDe(new Date('2026-12-23T10:32:00-03:00').getTime(), ahora)).toBe('datos de las 10:32')
+  })
+  it('de otro día del año: «datos del dd/MM, HH:mm»', () => {
+    expect(formatearDatosDe(new Date('2026-12-21T10:32:00-03:00').getTime(), ahora)).toBe('datos del 21/12, 10:32')
+  })
+  it('de otro año: con el año', () => {
+    expect(formatearDatosDe(new Date('2025-12-31T23:05:00-03:00').getTime(), ahora)).toBe('datos del 31/12/2025, 23:05')
+  })
+  it('hoy según el día LOCAL, no el de UTC', () => {
+    // 22:30 del 23 en Buenos Aires ya es 24 en UTC.
+    expect(formatearDatosDe(new Date('2026-12-23T22:30:00-03:00').getTime(), new Date('2026-12-23T23:00:00-03:00'))).toBe('datos de las 22:30')
   })
 })

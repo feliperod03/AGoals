@@ -26,6 +26,7 @@ import { recordarIdeaAbierta } from './retornoLista'
 import { useHojaIdea, type InicioHoja } from './useHojaIdea'
 import { VinculoIdeaDialog } from './VinculoIdeaDialog'
 import { textoVinculoDe } from './vinculo'
+import { errorVisible } from '@/features/copia/estado'
 
 const TEXTO_TITULO = 'w-full rounded-md bg-transparent px-1 py-1 font-serif text-2xl leading-tight text-tx outline-none placeholder:text-mut sm:text-3xl'
 // Sin interlineado: la descripción usa el de sus renglones y la conclusión `leading-relaxed`.
@@ -319,8 +320,8 @@ export function HojaIdea({ inicio, usuarioId, claveHoja }: { inicio: InicioHoja;
       <VinculoIdeaDialog
         abierto={dialogo === 'vinculo'}
         actual={vinculoActual}
-        proyectos={{ lista: proyectos.data, error: proyectos.isError }}
-        objetivos={{ lista: objetivos.data, error: objetivos.isError }}
+        proyectos={{ lista: proyectos.data, error: errorVisible(proyectos) !== null }}
+        objetivos={{ lista: objetivos.data, error: errorVisible(objetivos) !== null }}
         alCerrar={() => setDialogo(null)}
         alGuardar={(tipo, vinculoId) => {
           setDialogo(null)

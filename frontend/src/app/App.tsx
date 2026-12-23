@@ -3,6 +3,7 @@ import { Route, Routes } from 'react-router-dom'
 import { CalendarioPage } from '@/features/calendario/CalendarioPage'
 import { CofrePage } from '@/features/cofre/CofrePage'
 import { HoyPage } from '@/features/agenda/HoyPage'
+import { ConCopia } from '@/features/copia/ConCopia'
 import { HojaIdeaPage } from '@/features/ideas/HojaIdeaPage'
 import { IdeasPage } from '@/features/ideas/IdeasPage'
 import { ObjetivoPage } from '@/features/objetivos/ObjetivoPage'
@@ -26,7 +27,10 @@ export function App() {
         <Route
           element={
             <RequiereSesion>
-              <Layout />
+              {/* S2: no monta las páginas hasta poner en la caché la última copia de este usuario. */}
+              <ConCopia>
+                <Layout />
+              </ConCopia>
             </RequiereSesion>
           }
         >

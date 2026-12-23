@@ -17,6 +17,8 @@ import { useListaJerarquia } from '@/features/jerarquia/useListaJerarquia'
 import type { Objetivo } from '@/types/objetivo'
 import type { Proyecto } from '@/types/proyecto'
 import { AgregarProyectoDialog } from './AgregarProyectoDialog'
+import { ErrorDeCarga } from '@/features/copia/ErrorDeCarga'
+import { errorVisible } from '@/features/copia/estado'
 
 /** Detalle de un objetivo (8.4a): datos, subobjetivos, sus proyectos (8.4a2: agregar y quitar) y las tareas ligadas directamente (8.4b: quitar y vincular). */
 export function ObjetivoPage() {
@@ -64,7 +66,7 @@ function ProyectosDelObjetivo({ objetivo, alMensaje }: { objetivo: Objetivo; alM
   return (
     <Tarjeta titulo="Proyectos del objetivo">
       {proyectos.isPending && <TextoVacio>{CONFIG_PROYECTO.textos.cargando}</TextoVacio>}
-      {proyectos.error && <ErrorEnLinea mensaje={proyectos.error.message} />}
+      <ErrorDeCarga consulta={proyectos} />
       {proyectos.data && propios.length === 0 && <TextoVacio>Este objetivo no tiene proyectos.</TextoVacio>}
       {propios.length > 0 && (
         <ListaEnlaces
@@ -103,7 +105,7 @@ function ProyectosDelObjetivo({ objetivo, alMensaje }: { objetivo: Objetivo; alM
         alCerrar={() => setEligiendo(false)}
         alCrearNuevo={() => setCreando({ iniciales: { objetivoId: String(objetivo.id) } })}
         proyectos={proyectos.data}
-        proyectosConError={proyectos.isError}
+        proyectosConError={errorVisible(proyectos) !== null}
         objetivos={objetivos.data}
         alMensaje={alMensaje}
       />
@@ -113,8 +115,8 @@ function ProyectosDelObjetivo({ objetivo, alMensaje }: { objetivo: Objetivo; alM
         alCerrar={() => setCreando(null)}
         alGuardar={alMensaje}
         todos={proyectos.data}
-        listaConError={proyectos.isError}
-        objetivos={{ lista: objetivos.data, error: objetivos.isError }}
+        listaConError={errorVisible(proyectos) !== null}
+        objetivos={{ lista: objetivos.data, error: errorVisible(objetivos) !== null }}
       />
     </Tarjeta>
   )

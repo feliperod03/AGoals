@@ -4,6 +4,8 @@ import { useForm, useWatch } from 'react-hook-form'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogTitle } from '@/components/ui/dialog'
 import { Campo } from '@/components/Campo'
+import { useCongeladoEnCopia } from '@/features/copia/estado'
+import { NotaCopia } from '@/features/copia/NotaCopia'
 import type { EnvioEnCurso } from '@/features/pendientes/cola'
 import { AVISO_EN_DISPOSITIVO, ESPERA_DIALOGO_MS } from '@/features/pendientes/textos'
 import { useEnviarNueva } from '@/features/pendientes/useEnviarNueva'
@@ -94,6 +96,8 @@ function Formulario({
   const [guardandoNueva, setGuardandoNueva] = useState(false)
   const [errorNueva, setErrorNueva] = useState<string | null>(null)
   const guardando = guardar.isPending || guardandoNueva
+  // S2, regla B: editar arma un PUT con la tarea capturada al abrir. Abierto sobre una copia, no se guarda hasta cerrarlo.
+  const congelado = useCongeladoEnCopia(tarea !== undefined)
 
   // Cerrar (Cancelar, la X o Escape) durante «Guardando…» no cancela el envío: el elemento ya está en la cola.
   const cerrar = useCallback(() => {
@@ -190,6 +194,7 @@ function Formulario({
   }
 
   const alEnviarValido = (valores: ValoresTarea) => {
+    if (congelado) return
     const request = aRequest(valores, tarea, tarea ? madreElegida?.id : padre?.id)
     // Sin usuario en la caché o sin poder escribir en el dispositivo: directo, como antes.
     if (!tarea && crearPorLaCola(request)) return
@@ -214,6 +219,8 @@ function Formulario({
           {tarea ? 'Cambia lo que necesites y guarda.' : padre ? 'Anota el paso que falta.' : 'Anota lo que tienes que hacer.'}
         </DialogDescription>
       </div>
+
+      {congelado && <NotaCopia />}
 
       <Campo id="tarea-titulo" etiqueta="Título" error={errors.titulo?.message}>
         <input
@@ -301,12 +308,12 @@ function Formulario({
       )}
 
       <DialogFooter className="justify-between">
-        {tarea ? <AccionesDeLaTarea tarea={tarea} acciones={acciones} bloqueado={guardando} /> : <span />}
+        {tarea ? <AccionesDeLaTarea tarea={tarea} acciones={acciones} bloqueado={guardando || congelado} /> : <span />}
         <div className="flex flex-wrap justify-end gap-2">
           <Button type="button" variant="secondary" onClick={cerrar}>
             Cancelar
           </Button>
-          <Button type="submit" disabled={guardando || acciones.pendiente}>
+          <Button type="submit" disabled={guardando || acciones.pendiente || congelado}>
             {guardando ? 'Guardando…' : 'Guardar'}
           </Button>
         </div>

@@ -3,6 +3,7 @@ import { useMemo, useState } from 'react'
 
 import { getObjetivos } from '@/api/objetivos'
 import { getProyectos } from '@/api/proyectos'
+import { CLAVE_OBJETIVOS, CLAVE_PROYECTOS } from '@/lib/clavesListas'
 import { useTodasLasTareas } from '@/features/agenda/useTodasLasTareas'
 import { guardarAnclados, leerAnclados } from './anclados'
 import { armarArbol } from './arbol'
@@ -29,8 +30,8 @@ export function useCofre(hoy: string) {
   const [anclados, setAnclados] = useState<PresetId[]>(leerAnclados)
 
   const tareas = useTodasLasTareas()
-  const proyectos = useQuery({ queryKey: ['proyectos'], queryFn: getProyectos })
-  const objetivos = useQuery({ queryKey: ['objetivos'], queryFn: getObjetivos })
+  const proyectos = useQuery({ queryKey: CLAVE_PROYECTOS, queryFn: getProyectos })
+  const objetivos = useQuery({ queryKey: CLAVE_OBJETIVOS, queryFn: getObjetivos })
 
   const arbol = useMemo(() => {
     const todas = tareas.data

@@ -91,6 +91,18 @@ export function formatearFechaHoraCorta(iso: string): string {
 }
 
 /**
+ * De cuándo son los datos de la copia (S2), en hora local: `datos de las 10:32` si es de hoy, `datos del 21/12, 10:32`
+ * si es de otro día del mismo año y `datos del 21/12/2025, 10:32` si es de otro año.
+ */
+export function formatearDatosDe(instante: number, ahoraLocal: Date = new Date()): string {
+  const fecha = new Date(instante)
+  const hora = format(fecha, 'HH:mm')
+  if (aFechaLocal(fecha) === aFechaLocal(ahoraLocal)) return `datos de las ${hora}`
+  const dia = format(fecha, fecha.getFullYear() === ahoraLocal.getFullYear() ? 'dd/MM' : 'dd/MM/yyyy')
+  return `datos del ${dia}, ${hora}`
+}
+
+/**
  * ISO con desfase -> `10 nov 2026` (día local). Misma lógica que `formatearFechaHoraCorta`: `parseISO` lleva el
  * instante a la hora local, así que una hora cercana a la medianoche cae en el día que el usuario ve en su reloj.
  */

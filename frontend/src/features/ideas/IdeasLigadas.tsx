@@ -2,12 +2,13 @@ import { CircleCheck, Lightbulb } from 'lucide-react'
 import { useMemo } from 'react'
 import { Link } from 'react-router-dom'
 
-import { ErrorEnLinea, Tarjeta, TextoVacio } from '@/components/Tarjeta'
+import { Tarjeta, TextoVacio } from '@/components/Tarjeta'
 import { formatearFechaCorta } from '@/lib/fechas'
 import type { Idea } from '@/types/idea'
 import { fechaDeOrden } from './filtros'
 import { ideasLigadas, rutaIdeasDe, textoMasIdeas, type CampoVinculoIdea } from './ligadas'
 import { useIdeas } from './useIdeas'
+import { ErrorDeCarga } from '@/features/copia/ErrorDeCarga'
 
 interface Props {
   /** Qué vínculo directo de la idea se mira. */
@@ -30,7 +31,7 @@ export function IdeasLigadas({ campo, id }: Props) {
   return (
     <Tarjeta titulo="Ideas ligadas">
       {ideas.isPending && <TextoVacio>Cargando ideas…</TextoVacio>}
-      {ideas.error && <ErrorEnLinea mensaje={ideas.error.message} />}
+      <ErrorDeCarga consulta={ideas} />
       {ligadas && ligadas.total === 0 && <TextoVacio>Aún no hay ideas ligadas</TextoVacio>}
       {ligadas && ligadas.total > 0 && (
         <>

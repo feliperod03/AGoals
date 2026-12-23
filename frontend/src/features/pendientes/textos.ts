@@ -7,9 +7,18 @@ export const ESPERA_DIALOGO_MS = 5000
 /** Cada cuánto se reintenta con algo pendiente y la página visible. */
 export const INTERVALO_PENDIENTES_MS = 30_000
 
-export function textoFranja(conexion: boolean, porEnviar: number, rechazados: number): string {
+/** S2: lo que la franja dice de la copia. `datos` = de cuándo son (`datos de las 10:32`); sin él, no se dice. */
+export interface CopiaEnFranja {
+  /** Con conexión, pero lo que se ve sigue siendo de antes (sin confirmar, GET colgado o 5xx). */
+  actualizando?: boolean
+  datos?: string | null
+}
+
+export function textoFranja(conexion: boolean, porEnviar: number, rechazados: number, copia: CopiaEnFranja = {}): string {
   const partes: string[] = []
   if (!conexion) partes.push('Sin conexión')
+  else if (copia.actualizando) partes.push('Actualizando')
+  if (copia.datos && (!conexion || copia.actualizando)) partes.push(copia.datos)
   if (porEnviar > 0) partes.push(`${porEnviar} por enviar`)
   if (rechazados > 0) partes.push(rechazados === 1 ? '1 no se pudo enviar' : `${rechazados} no se pudieron enviar`)
   return partes.join(' · ')

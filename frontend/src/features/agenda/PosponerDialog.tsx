@@ -16,6 +16,8 @@ import {
 import type { Tarea } from '@/types/tarea'
 import { TACTIL } from '@/components/ui/tactil'
 import { cn } from '@/lib/utils'
+import { useCongeladoEnCopia } from '@/features/copia/estado'
+import { NotaCopia } from '@/features/copia/NotaCopia'
 import { ErrorDialogo } from './ErrorDialogo'
 import { yaPaso } from './recordatorioForm'
 import { useRecordatorioDeTarea } from './useRecordatorioDeTarea'
@@ -44,8 +46,11 @@ function Selector({ tarea, error, cancelar, acciones, hoy }: { tarea: Tarea; err
   const fechaValida = fecha !== '' && fecha >= minima
   const [mover, setMover] = useState(true)
   const { recordatorio, cargando, fallo } = useRecordatorioDeTarea(tarea.id)
+  // S2, regla B: «Dejar sin fecha» es un PUT completo con la tarea capturada al abrir (y mover el recordatorio, otro
+  // PUT). Abierto sobre una copia, no hace nada hasta cerrarlo.
+  const congelado = useCongeladoEnCopia(true)
   // Mientras carga no se sabe si hay algo que mover: los botones esperan (Cancelar no).
-  const ocupado = acciones.pendiente || cargando
+  const ocupado = acciones.pendiente || cargando || congelado
   const pendiente = recordatorio !== null && !recordatorio.enviado ? recordatorio : null
   // Un recordatorio ya enviado no se mueve: sin casilla, se dice por qué.
   const yaEnviado = recordatorio !== null && recordatorio.enviado && tarea.fecha !== null ? recordatorio : null
@@ -67,6 +72,8 @@ function Selector({ tarea, error, cancelar, acciones, hoy }: { tarea: Tarea; err
         <DialogTitle>Posponer tarea</DialogTitle>
         <DialogDescription>¿A dónde va «{tarea.titulo}»?</DialogDescription>
       </div>
+
+      {congelado && <NotaCopia />}
 
       {hayQueMover && (
         <div className="flex flex-col gap-1 rounded-xl border border-input px-3 py-2">

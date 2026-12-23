@@ -7,6 +7,7 @@ import { soltarReservas } from '@/features/ideas/reservas'
 import { reiniciarAlmacen } from '@/features/pendientes/almacen'
 import { reiniciarCola } from '@/features/pendientes/cola'
 import { reiniciarConexion } from '@/features/sesion/conexion'
+import { reiniciarAlmacenamiento } from '@/lib/almacenamiento'
 import { fijarCookieCsrf, TOKEN_CSRF_PRUEBA } from './csrf'
 import { quitarLocks } from './locks'
 
@@ -37,10 +38,12 @@ afterEach(() => {
   // S1b: las reservas de «Seguir escribiendo» y los Web Locks simulados son de módulo y de `navigator`.
   soltarReservas()
   quitarLocks()
+  // S2: la generación de las copias es de módulo.
+  reiniciarAlmacenamiento()
   try {
     for (let i = localStorage.length - 1; i >= 0; i--) {
       const clave = localStorage.key(i)
-      if (clave?.startsWith('agoals:pendiente') || clave === 'agoals:ultimo-usuario') localStorage.removeItem(clave)
+      if (clave?.startsWith('agoals:pendiente') || clave?.startsWith('agoals:copia:') || clave === 'agoals:ultimo-usuario') localStorage.removeItem(clave)
     }
   } catch {
     // Algún test reemplaza localStorage: nada que limpiar.

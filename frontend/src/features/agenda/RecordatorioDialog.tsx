@@ -6,6 +6,8 @@ import { aValorDatetimeLocal, descripcionRecordatorioYaEnviado, formatearFechaHo
 import type { Evento } from '@/types/evento'
 import type { Recordatorio, RecordatorioRequest } from '@/types/recordatorio'
 import type { Tarea } from '@/types/tarea'
+import { useCongeladoEnCopia } from '@/features/copia/estado'
+import { NotaCopia } from '@/features/copia/NotaCopia'
 import { ErrorDialogo } from './ErrorDialogo'
 import {
   armarRequest,
@@ -197,6 +199,9 @@ function ContenidoFila({
 }) {
   const [confirmando, setConfirmando] = useState(false)
   const existente: Recordatorio | null = destino.tipo === 'existente' ? destino.recordatorio : null
+  // S2, regla B: editar uno existente arma un PUT con el recordatorio capturado al abrir (de la lista). Abierto sobre una
+  // copia, no se guarda ni se borra hasta cerrarlo. (Los de tarea y evento piden el suyo fresco al abrirse.)
+  const congelado = useCongeladoEnCopia(existente !== null)
 
   // 404 al editar o borrar: el recordatorio ya no existe y el hook ya refrescó las listas. Sin formulario, una sola salida.
   if (existente && acciones.noExiste) {
@@ -251,11 +256,13 @@ function ContenidoFila({
         </DialogDescription>
       </div>
 
+      {congelado && <NotaCopia />}
+
       <Formulario
         base={base}
         valorInicial={existente ? aValorDatetimeLocal(existente.fechaHora) : valorInicialSuelto(new Date())}
         descripcionInicial={existente?.descripcion ?? ''}
-        bloqueado={false}
+        bloqueado={congelado}
         etiquetaGuardar={existente ? 'Guardar cambios' : 'Crear recordatorio'}
         acciones={acciones}
         alGuardar={(req) => (existente ? acciones.actualizar(existente.id, req, alCerrar) : acciones.crear(req, alCerrar))}

@@ -22,6 +22,8 @@ import { useBorradorNuevoOfrecible } from './nuevaIdea'
 import { useAccionesIdeas } from './useAccionesIdeas'
 import { useIdeas } from './useIdeas'
 import { useScrollDeLista } from './useScrollDeLista'
+import { ErrorDeCarga } from '@/features/copia/ErrorDeCarga'
+import { errorVisible } from '@/features/copia/estado'
 
 /**
  * Página Ideas: lista compacta con filtros (en la URL, con `replace`: recargar o volver con «Atrás» deja la misma vista),
@@ -65,8 +67,8 @@ export function IdeasPage() {
   // Una idea nueva que no llegó a guardarse (el POST falló o se cortó): se avisa y se puede seguir con ella. Solo sin
   // Web Locks: con ellos esos borradores pasan solos a la cola (S1b) y se siguen desde «Por enviar».
   const nuevaSinGuardar = useBorradorNuevoOfrecible(hayWebLocks() ? undefined : usuarioId)
-  const listaProyectos = { lista: proyectos.data, error: proyectos.isError }
-  const listaObjetivos = { lista: objetivos.data, error: objetivos.isError }
+  const listaProyectos = { lista: proyectos.data, error: errorVisible(proyectos) !== null }
+  const listaObjetivos = { lista: objetivos.data, error: errorVisible(objetivos) !== null }
 
   return (
     <div>
@@ -105,13 +107,13 @@ export function IdeasPage() {
         </div>
 
         {ideas.isPending && <TextoVacio>Cargando ideas…</TextoVacio>}
-        {ideas.error && <ErrorEnLinea mensaje={ideas.error.message} />}
+        <ErrorDeCarga consulta={ideas} />
         {acciones.error && (
           <div className="mb-3">
             <ErrorEnLinea mensaje={acciones.error} />
           </div>
         )}
-        {(proyectos.isError || objetivos.isError) && (
+        {(errorVisible(proyectos) !== null || errorVisible(objetivos) !== null) && (
           <p className="mb-2 text-xs text-mut">No se pudieron cargar los proyectos u objetivos: se muestran con su número.</p>
         )}
         {ideas.data?.length === 0 && <TextoVacio>Aún no tienes ideas.</TextoVacio>}

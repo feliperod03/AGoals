@@ -8,9 +8,10 @@ export const UMBRAL_SERVIDOR_DORMIDO_MS = 4000
 /**
  * Estado de carga mientras `/yo` responde: las páginas no se montan hasta saber si hay sesión. Pasado el umbral, si
  * este dispositivo recuerda a un usuario (`alAnotar`), ofrece entrar igual con la sesión sin confirmar; el `/yo` en
- * vuelo sigue y, cuando responde, manda.
+ * vuelo sigue y, cuando responde, manda. Con una copia de sus datos en este dispositivo (S2) el botón dice «Ver la última
+ * copia»; sin ella, «Anotar mientras tanto» (la acción es la misma).
  */
-export function PantallaCargando({ alAnotar }: { alAnotar?: () => void }) {
+export function PantallaCargando({ alAnotar, conCopia = false }: { alAnotar?: () => void; conCopia?: boolean }) {
   const [despertando, setDespertando] = useState(false)
   useEffect(() => {
     const id = setTimeout(() => setDespertando(true), UMBRAL_SERVIDOR_DORMIDO_MS)
@@ -32,7 +33,7 @@ export function PantallaCargando({ alAnotar }: { alAnotar?: () => void }) {
         </div>
         {despertando && alAnotar && (
           <Button variant="secondary" onClick={alAnotar}>
-            Anotar mientras tanto
+            {conCopia ? 'Ver la última copia' : 'Anotar mientras tanto'}
           </Button>
         )}
       </div>

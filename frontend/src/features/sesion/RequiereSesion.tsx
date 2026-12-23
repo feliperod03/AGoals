@@ -5,6 +5,7 @@ import { Navigate, Outlet, useLocation } from 'react-router-dom'
 import { ApiError } from '@/api/client'
 import { ErrorEnLinea } from '@/components/Tarjeta'
 import { Button } from '@/components/ui/button'
+import { hayCopiaDe } from '@/lib/almacenamiento'
 import { CLAVE_SESION, esSalidaVoluntaria } from './limpiar'
 import { PantallaCargando } from './PantallaCargando'
 import { leerUltimoUsuario } from './ultimoUsuario'
@@ -26,13 +27,19 @@ export function RequiereSesion({ children }: { children?: ReactNode }) {
   const ubicacion = useLocation()
   const queryClient = useQueryClient()
   const [ultimo] = useState(leerUltimoUsuario)
+  const [conCopia] = useState(() => (ultimo ? hayCopiaDe(ultimo.id) : false))
 
   if (sesion.data === null) {
     return <Navigate replace to={esSalidaVoluntaria() ? '/login' : urlLogin(rutaParaVolver(ubicacion))} />
   }
   if (sesion.data === undefined) {
     if (!sesion.isError) {
-      return <PantallaCargando alAnotar={ultimo ? () => queryClient.setQueryData(CLAVE_SESION, sesionSinConfirmar(ultimo)) : undefined} />
+      return (
+        <PantallaCargando
+          alAnotar={ultimo ? () => queryClient.setQueryData(CLAVE_SESION, sesionSinConfirmar(ultimo)) : undefined}
+          conCopia={conCopia}
+        />
+      )
     }
     return (
       <div className="grid min-h-screen place-items-center bg-bg p-4">

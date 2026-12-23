@@ -14,6 +14,7 @@ vi.mock('@/api/objetivos', () => ({ getObjetivos: vi.fn(), crearObjetivo: vi.fn(
 import { getIdeas } from '@/api/ideas'
 import { getObjetivos } from '@/api/objetivos'
 import { getProyectos } from '@/api/proyectos'
+import { MENSAJE_NO_ESTA } from '@/features/copia/estado'
 
 const IDEAS = [
   idea({ id: 1, titulo: 'Aprender a cantar', descripcion: 'En un coro', proyectoId: 5, fechaCreacion: '2026-11-03T10:00:00-03:00' }),
@@ -181,10 +182,16 @@ describe('IdeasPage: estados vacíos y de error', () => {
     expect(screen.getByLabelText('Buscar en título y descripción')).toHaveValue('')
   })
 
-  it('un fallo de red al cargar se muestra como alerta', async () => {
+  it('un fallo de red al cargar, sin nada en este dispositivo, dice que todavía no está aquí (S2)', async () => {
     vi.mocked(getIdeas).mockRejectedValue(new ApiError(0, 'No se pudo conectar con el servidor.'))
     renderizarIdeas()
-    expect(await screen.findByRole('alert')).toHaveTextContent('No se pudo conectar con el servidor.')
+    expect(await screen.findByRole('alert')).toHaveTextContent(MENSAJE_NO_ESTA)
+  })
+
+  it('un 5xx al cargar se muestra como alerta', async () => {
+    vi.mocked(getIdeas).mockRejectedValue(new ApiError(503, 'Error del servidor (503).'))
+    renderizarIdeas()
+    expect(await screen.findByRole('alert')).toHaveTextContent('Error del servidor (503).')
   })
 })
 

@@ -1,3 +1,4 @@
+import { escribirConPrioridad } from '@/lib/almacenamiento'
 import { aIsoConDesfase } from '@/lib/fechas'
 import type { NuevoPendiente, Pendiente, TipoPendiente } from './tipos'
 
@@ -142,7 +143,8 @@ export function escribirPendiente(usuarioId: number, p: Pendiente): boolean {
   try {
     const s = almacen()
     if (!s) return false
-    s.setItem(clave(usuarioId, p.id), JSON.stringify(p))
+    // Regla A (S2): si no entra, se borra la copia de los datos del servidor y se reintenta una vez.
+    escribirConPrioridad(s, clave(usuarioId, p.id), JSON.stringify(p))
     avisarCambio()
     return true
   } catch {
@@ -202,7 +204,7 @@ export function atribuir(usuarioId: number, atribucion: Atribucion, ahora: Date)
     if (!s) return false
     const lista = leerAtribuidos(usuarioId, ahora).filter((a) => !(a.tipo === atribucion.tipo && a.idServidor === atribucion.idServidor))
     lista.push(atribucion)
-    s.setItem(claveAtribuidos(usuarioId), JSON.stringify(lista))
+    escribirConPrioridad(s, claveAtribuidos(usuarioId), JSON.stringify(lista))
     return true
   } catch {
     return false

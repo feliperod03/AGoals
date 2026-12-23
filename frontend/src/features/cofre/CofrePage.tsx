@@ -18,6 +18,7 @@ import { hayFiltrosActivos, textoSinResultados } from './filtros'
 import { ListaCofre } from './ListaCofre'
 import { PanelFiltros } from './PanelFiltros'
 import { useCofre } from './useCofre'
+import { errorVisible } from '@/features/copia/estado'
 
 /**
  * Página Cofre (rebanada 8.3b): inventario de todas las tareas con filtros, orden y subtareas anidadas.
@@ -40,7 +41,8 @@ export function CofrePage() {
   const proyectos = useMemo(() => new Map((cofre.proyectos.data ?? []).map((p) => [p.id, p.nombre])), [cofre.proyectos.data])
   const objetivos = useMemo(() => new Map((cofre.objetivos.data ?? []).map((o) => [o.id, o.nombre])), [cofre.objetivos.data])
   const nombres = { proyectos, objetivos }
-  const errorListados = cofre.proyectos.error?.message ?? cofre.objetivos.error?.message ?? null
+  const errorListados = errorVisible(cofre.proyectos)?.message ?? errorVisible(cofre.objetivos)?.message ?? null
+  const errorTareas = errorVisible(cofre.tareas)
   // Mientras se agenda también se bloquean las demás acciones.
   const accionesOcupadas = { ...acciones, pendiente: acciones.pendiente || agendar.isPending }
 
@@ -104,7 +106,7 @@ export function CofrePage() {
         </div>
 
         {cofre.tareas.isPending && <TextoVacio>Cargando tus tareas…</TextoVacio>}
-        {cofre.tareas.error && <ErrorEnLinea mensaje={cofre.tareas.error.message} />}
+        {errorTareas && <ErrorEnLinea mensaje={errorTareas.message} />}
         {acciones.error && (
           <div className="mb-3">
             <ErrorEnLinea mensaje={acciones.error} alDescartar={acciones.limpiarError} />

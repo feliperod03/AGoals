@@ -15,6 +15,7 @@ import { Aviso } from '@/components/Aviso'
 import { useMensajeTemporal } from './useMensajeTemporal'
 import { useEventosDelDia, useProximosEventos } from './useEventos'
 import { useProximosRecordatorios } from './useRecordatorios'
+import { errorVisible } from '@/features/copia/estado'
 
 const estaAbierta = (estado: string) => estado !== 'HECHO' && estado !== 'CANCELADO'
 
@@ -72,13 +73,13 @@ export function HoyPage() {
 
       <div className="flex flex-wrap items-start gap-6">
         <div className="flex min-w-0 flex-[1_1_480px] flex-col gap-6">
-          <ListaDelDia tareas={agenda.data?.sinHora} cargando={agenda.isPending} error={agenda.error} alEditar={(tarea) => setDialogo({ tarea })} acciones={acciones} />
+          <ListaDelDia tareas={agenda.data?.sinHora} cargando={agenda.isPending} error={errorVisible(agenda)} alEditar={(tarea) => setDialogo({ tarea })} acciones={acciones} />
           <PlanificacionPorHoras
             bloques={bloques}
             fecha={hoy}
             ahora={ahora}
             cargando={agenda.isPending || eventosDelDia.isPending}
-            errores={[agenda.error, eventosDelDia.error].flatMap((e) => (e ? [e.message] : []))}
+            errores={[...new Set([errorVisible(agenda), errorVisible(eventosDelDia)].flatMap((e) => (e ? [e.message] : [])))]}
             alEditar={(tarea) => setDialogo({ tarea })}
           />
         </div>
@@ -87,10 +88,10 @@ export function HoyPage() {
           <ProximosRecordatorios
             datos={proximosRecordatorios.data}
             cargando={proximosRecordatorios.isPending}
-            error={proximosRecordatorios.error}
+            error={errorVisible(proximosRecordatorios)}
             alMensaje={confirmacion.mostrar}
           />
-          <ProximosEventos datos={proximosEventos.data} cargando={proximosEventos.isPending} error={proximosEventos.error} />
+          <ProximosEventos datos={proximosEventos.data} cargando={proximosEventos.isPending} error={errorVisible(proximosEventos)} />
         </aside>
       </div>
 

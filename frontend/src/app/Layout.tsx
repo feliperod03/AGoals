@@ -2,6 +2,7 @@ import { Archive, CalendarDays, FolderKanban, Lightbulb, LogOut, Monitor, Moon, 
 import { NavLink, Outlet } from 'react-router-dom'
 
 import { AvisoVencidos } from '@/features/agenda/AvisoVencidos'
+import { MantenerCopia } from '@/features/copia/MantenerCopia'
 import { AdoptarHuerfanas } from '@/features/ideas/AdoptarHuerfanas'
 import { useSeguirEscribiendo } from '@/features/ideas/useSeguirEscribiendo'
 import { PendientesDelLayout } from '@/features/pendientes/PendientesDelLayout'
@@ -123,6 +124,8 @@ export function Layout() {
         <PendientesDelLayout alSeguirEscribiendo={seguirEscribiendo} />
         {/* Ideas nuevas que quedaron sin hoja (la app murió con ella abierta): pasan a la cola. */}
         <AdoptarHuerfanas />
+        {/* S2: trae las listas de la copia que falten o estén viejas (sin interfaz). */}
+        <MantenerCopia />
         <Outlet />
       </main>
     </div>

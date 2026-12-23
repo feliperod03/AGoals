@@ -18,6 +18,8 @@ export function useLogin() {
 
   return useMutation({
     mutationFn: login,
+    // S2: entrar no escribe datos: sale aunque se esté viendo una copia (ver `app/queryClient`).
+    meta: { libreEnCopia: true },
     onSuccess: (usuario) => {
       olvidarSalidaVoluntaria()
       guardarUltimoUsuario(usuario)

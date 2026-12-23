@@ -1,3 +1,4 @@
+import { escribirConPrioridad } from '@/lib/almacenamiento'
 import type { IdeaRequest } from '@/types/idea'
 import type { CamposIdea } from './campos'
 import { avisarBorradores } from './avisoBorradores'
@@ -102,7 +103,8 @@ export function escribirBorrador(
     const a = almacen()
     if (!a) return false
     const b: Borrador = { v: VERSION, base, local, ...(enviado ? { enviado } : {}), ...(intento ? { intento } : {}), guardadoEn: ahora.toISOString() }
-    a.setItem(clave(usuarioId, ideaId), JSON.stringify(b))
+    // Regla A (S2): si no entra, se borra la copia de los datos del servidor y se reintenta una vez.
+    escribirConPrioridad(a, clave(usuarioId, ideaId), JSON.stringify(b))
     if (typeof ideaId === 'string') avisarBorradores()
     return true
   } catch {

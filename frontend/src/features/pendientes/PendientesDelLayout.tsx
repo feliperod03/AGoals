@@ -1,12 +1,14 @@
 import { useQueryClient } from '@tanstack/react-query'
-import { CloudOff, UploadCloud } from 'lucide-react'
+import { CloudOff, RefreshCw, UploadCloud } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 
 import { TACTIL } from '@/components/ui/tactil'
+import { useCopiaEnFranja } from '@/features/copia/estado'
 import { hayConexion, suscribirConexion, useConexion } from '@/features/sesion/conexion'
 import { useConfirmarSesion } from '@/features/sesion/useConfirmarSesion'
 import { useSesion, type UsuarioSesion } from '@/features/sesion/useSesion'
 import { registrarAntesDeSalir } from '@/lib/antesDeSalir'
+import { formatearDatosDe } from '@/lib/fechas'
 import { descartar, reintentar, ronda } from './cola'
 import { crearDependencias } from './dependencias'
 import { PorEnviarDialog } from './PorEnviarDialog'
@@ -79,13 +81,20 @@ function Pendientes({ usuario, alSeguirEscribiendo }: { usuario: UsuarioSesion; 
   // «Salir» y «Actualizar» esperan (5 s) a que la cola envíe lo que pueda. Lo que quede sigue en este dispositivo.
   useEffect(() => registrarAntesDeSalir(() => ronda(usuarioId, dependencias)), [usuarioId, dependencias])
 
-  const texto = textoFranja(conexion, porEnviar, rechazados)
+  const copia = useCopiaEnFranja(conexion)
+  const datos = copia.desde === null ? null : formatearDatosDe(copia.desde)
+  const texto = textoFranja(conexion, porEnviar, rechazados, { actualizando: copia.actualizando, datos })
+  // Lo que se anuncia: el estado, SIN la hora (cambiaría con cada minuto o página y se anunciaría cada vez).
+  const textoVivo = textoFranja(conexion, porEnviar, rechazados, { actualizando: copia.actualizando })
   const conElementos = elementos.length > 0
 
   return (
     <>
       {/* Región viva propia, siempre en el DOM: su texto solo cambia con el estado (no anuncia cada reintento). */}
-      <div role="status" aria-live="polite" className="mb-4 empty:mb-0">
+      <p role="status" aria-live="polite" data-franja-viva className="sr-only">
+        {textoVivo}
+      </p>
+      <div data-franja className="mb-4 empty:mb-0">
         {texto !== '' &&
           (conElementos ? (
             <button
@@ -99,7 +108,7 @@ function Pendientes({ usuario, alSeguirEscribiendo }: { usuario: UsuarioSesion; 
             </button>
           ) : (
             <p className="inline-flex items-center gap-2 rounded-full border border-line bg-card px-3 py-1.5 text-xs font-medium text-mut">
-              <CloudOff className="size-4" aria-hidden="true" />
+              {conexion ? <RefreshCw className="size-4" aria-hidden="true" /> : <CloudOff className="size-4" aria-hidden="true" />}
               {texto}
             </p>
           ))}

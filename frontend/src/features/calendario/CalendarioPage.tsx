@@ -18,6 +18,7 @@ import { useDeslizar, type Sentido } from './useDeslizar'
 import { useEstadoCalendario } from './useEstadoCalendario'
 import { useEventosEnRango } from './useEventosEnRango'
 import { VistaSemana } from './VistaSemana'
+import { errorVisible, MENSAJE_NO_ESTA } from '@/features/copia/estado'
 
 /**
  * Calendario: vista mensual (9a: cuadrícula lunes a domingo con panel de detalle) y semanal (9b: eje de horas y siete
@@ -44,6 +45,16 @@ export function CalendarioPage() {
   const rango = rangoDeFechas(dias[0] as string, dias[dias.length - 1] as string)
   const eventos = useEventosEnRango(rango)
   const tareas = useTodasLasTareas()
+
+  // S2: con datos y sin conexión no se muestra el error (lo dice la franja); sin datos, una sola vez «no está aquí».
+  const erroresDeCarga = [
+    ...new Set(
+      [
+        { error: errorVisible(eventos), que: 'los eventos' },
+        { error: errorVisible(tareas), que: 'las tareas' },
+      ].flatMap(({ error, que }) => (error ? [error.message === MENSAJE_NO_ESTA ? error.message : `No se pudieron cargar ${que}: ${error.message}`] : [])),
+    ),
+  ]
 
   const porDia = useMemo(() => elementosPorDia(dias, eventos.data ?? [], tareas.data ?? []), [dias, eventos.data, tareas.data])
 
@@ -131,10 +142,11 @@ export function CalendarioPage() {
         alReanudar={confirmacion.reanudar}
       />
 
-      {(eventos.error || tareas.error) && (
+      {erroresDeCarga.length > 0 && (
         <div className="mb-4 flex flex-col gap-2">
-          {eventos.error && <ErrorEnLinea mensaje={`No se pudieron cargar los eventos: ${eventos.error.message}`} />}
-          {tareas.error && <ErrorEnLinea mensaje={`No se pudieron cargar las tareas: ${tareas.error.message}`} />}
+          {erroresDeCarga.map((mensaje) => (
+            <ErrorEnLinea key={mensaje} mensaje={mensaje} />
+          ))}
         </div>
       )}
 

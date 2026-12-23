@@ -17,6 +17,8 @@ import { SelectorEstado } from './SelectorEstado'
 import type { ItemJerarquico } from './tipos'
 import { useAccionesJerarquia } from './useAccionesJerarquia'
 import { useListaJerarquia } from './useListaJerarquia'
+import { ErrorDeCarga } from '@/features/copia/ErrorDeCarga'
+import { errorVisible } from '@/features/copia/estado'
 
 /** Lo que la página presta a sus secciones: el aviso flotante, para que haya una sola región `status`. */
 export interface ContextoDetalle {
@@ -93,7 +95,7 @@ export function PaginaDetalle<T extends ItemJerarquico, R>({ config, idParam, da
         {aviso}
         {volver}
         {lista.isPending && <TextoVacio>{config.textos.cargando}</TextoVacio>}
-        {lista.error && <ErrorEnLinea mensaje={lista.error.message} />}
+        <ErrorDeCarga consulta={lista} />
       </div>
     )
   }
@@ -155,7 +157,7 @@ export function PaginaDetalle<T extends ItemJerarquico, R>({ config, idParam, da
         acciones={acciones}
         alMensaje={confirmacion.mostrar}
         todos={lista.data}
-        listaConError={lista.isError}
+        listaConError={errorVisible(lista) !== null}
         objetivos={objetivos}
       />
     </div>

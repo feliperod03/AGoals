@@ -1,5 +1,5 @@
 import { parseISO } from 'date-fns'
-import { useState } from 'react'
+import { useState, type FormEvent } from 'react'
 import { useForm, useWatch } from 'react-hook-form'
 
 import { Button } from '@/components/ui/button'
@@ -9,6 +9,8 @@ import { ErrorDialogo } from '@/features/agenda/ErrorDialogo'
 import { yaPaso, type ConsultaRecordatorio } from '@/features/agenda/recordatorioForm'
 import { useRecordatorioDeEvento } from '@/features/agenda/useRecordatorioDeEvento'
 import { CAMPO } from '@/features/cofre/estilos'
+import { useCongeladoEnCopia } from '@/features/copia/estado'
+import { NotaCopia } from '@/features/copia/NotaCopia'
 import {
   ahora,
   aValorDatetimeLocal,
@@ -201,6 +203,9 @@ function Formulario({ evento, iniciales, acciones, consulta }: FormularioProps &
   // Errores de fecha y hora (dependen de varios campos): se calculan al enviar y se limpian al tocar una fecha u hora.
   const [erroresFecha, setErroresFecha] = useState<Pick<ErroresEvento, 'inicio' | 'fin'>>({})
   const bloqueado = acciones.guardando || acciones.borrando
+  // S2, regla B: editar arma un PUT con el evento capturado al abrir. Abierto sobre una copia, no se guarda ni se borra
+  // hasta cerrarlo (aunque vuelva la conexión).
+  const congelado = useCongeladoEnCopia(evento !== undefined)
 
   // Último inicio válido: al cambiarlo, el fin se corre conservando la duración (estado, no ref: se lee en el render).
   const [inicioAnterior, setInicioAnterior] = useState({ fechaInicio: iniciales.fechaInicio, horaInicio: iniciales.horaInicio })
@@ -286,7 +291,7 @@ function Formulario({ evento, iniciales, acciones, consulta }: FormularioProps &
 
   // Con el título inválido, react-hook-form no llama al primer callback: el segundo también calcula los errores de
   // fecha, así el título y las fechas se ven a la vez.
-  const enviar = handleSubmit(
+  const enviarFormulario = handleSubmit(
     (valores) => {
       if (repite) {
         const resultadoSerie = aRequestSerie(valores, serie, { ahora: ahora(), zona: zonaHoraria() })
@@ -338,6 +343,14 @@ function Formulario({ evento, iniciales, acciones, consulta }: FormularioProps &
     },
   )
 
+  const enviar = (e: FormEvent<HTMLFormElement>) => {
+    if (congelado) {
+      e.preventDefault()
+      return
+    }
+    void enviarFormulario(e)
+  }
+
   const variosDias = evento !== undefined && esDeVariosDias(evento)
 
   return (
@@ -353,6 +366,8 @@ function Formulario({ evento, iniciales, acciones, consulta }: FormularioProps &
         </DialogDescription>
         {variosDias && !siguientes && <p className="mt-1 text-sm text-mut">Dura varios días: los cambios valen para todo el evento.</p>}
       </div>
+
+      {congelado && <NotaCopia />}
 
       {deSerie && (
         <ElegirAlcance
@@ -533,7 +548,7 @@ function Formulario({ evento, iniciales, acciones, consulta }: FormularioProps &
 
       <DialogFooter className="justify-between">
         {evento ? (
-          <Button type="button" variant="destructive" onClick={() => acciones.pedirBorrado(evento)} disabled={bloqueado}>
+          <Button type="button" variant="destructive" onClick={() => acciones.pedirBorrado(evento)} disabled={bloqueado || congelado}>
             Borrar evento
           </Button>
         ) : (
@@ -543,7 +558,7 @@ function Formulario({ evento, iniciales, acciones, consulta }: FormularioProps &
           <Button type="button" variant="secondary" onClick={acciones.cerrarDialogo} disabled={bloqueado}>
             Cancelar
           </Button>
-          <Button type="submit" disabled={bloqueado || esperando || esperandoSerie}>
+          <Button type="submit" disabled={bloqueado || esperando || esperandoSerie || congelado}>
             {acciones.guardando ? 'Guardando…' : repite ? 'Crear serie' : siguientes ? 'Guardar todos' : 'Guardar'}
           </Button>
         </div>

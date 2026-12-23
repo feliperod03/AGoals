@@ -30,6 +30,9 @@ import { UrlActual } from './UbicacionDePrueba'
 // respuestas lentas se retienen con promesas; nada de ventanas de tiempo cortas.
 
 vi.mock('@/api/auth', () => ({ login: vi.fn(), logout: vi.fn(), yo: vi.fn(), pedirCsrf: vi.fn() }))
+// S2: `MantenerCopia` (en el Layout) trae las seis listas con sus propios GET; aquí se prueba la cola, sin ese ruido
+// (se prueba aparte en `features/copia`).
+vi.mock('@/features/copia/MantenerCopia', () => ({ MantenerCopia: () => null }))
 vi.mock('@/api/recordatorios', () => ({ getRecordatoriosVencidos: vi.fn(), marcarRecordatorioEnviado: vi.fn() }))
 vi.mock('@/api/tareas', () => ({ crearTarea: vi.fn(), getTareas: vi.fn() }))
 vi.mock('@/api/ideas', () => ({
@@ -127,7 +130,8 @@ function renderizarApp({
 const titulo = () => screen.getByLabelText('Título') as HTMLTextAreaElement
 const descripcion = () => screen.getByLabelText('Descripción') as HTMLTextAreaElement
 const url = () => screen.getByTestId('url-actual').textContent
-const franja = () => screen.getAllByRole('status').find((r) => r.className.includes('empty:mb-0'))!
+/** La píldora visible de la franja (S2: la región viva va aparte). */
+const franja = () => document.querySelector('[data-franja]') as HTMLElement
 const ideasEnCola = () => leerPendientes(1).filter((p): p is PendienteIdea => p.tipo === 'idea')
 const volverLaRed = async () => {
   hayRed = true

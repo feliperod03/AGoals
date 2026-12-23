@@ -2,6 +2,8 @@ import { useMemo, useState } from 'react'
 
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
+import { useCongeladoEnCopia } from '@/features/copia/estado'
+import { NotaCopia } from '@/features/copia/NotaCopia'
 import { BuscadorTareas } from './BuscadorTareas'
 import { candidatasSubtarea } from './candidatasSubtarea'
 import { ErrorDialogo } from './ErrorDialogo'
@@ -25,6 +27,9 @@ export function SubtareaDialog({ acciones }: { acciones: Acciones }) {
 function Eleccion({ subtarea }: { subtarea: NonNullable<Acciones['subtarea']> }) {
   const { madre, pendiente } = subtarea
   const [vinculando, setVinculando] = useState(false)
+  // S2, regla B: vincular una existente es un PUT completo de esa tarea, tomada de la lista. Abierto sobre una copia, no
+  // se vincula hasta cerrarlo. «Crear una nueva» sigue: pasa por la cola (S1a).
+  const congelado = useCongeladoEnCopia(true)
   // Solo se consulta con el diálogo abierto; comparte la clave del Cofre y del borrado.
   const lista = useTodasLasTareas()
   const candidatas = useMemo(() => (lista.data ? candidatasSubtarea(madre, lista.data) : undefined), [madre, lista.data])
@@ -38,6 +43,8 @@ function Eleccion({ subtarea }: { subtarea: NonNullable<Acciones['subtarea']> })
         <DialogDescription>¿Creas una tarea nueva o vinculas una que ya existe?</DialogDescription>
       </div>
 
+      {congelado && <NotaCopia />}
+
       <Button type="button" variant="secondary" disabled={pendiente} onClick={subtarea.crearNueva}>
         Crear una nueva
       </Button>
@@ -46,7 +53,7 @@ function Eleccion({ subtarea }: { subtarea: NonNullable<Acciones['subtarea']> })
         <Button
           type="button"
           variant="secondary"
-          disabled={pendiente || sinLista}
+          disabled={pendiente || sinLista || congelado}
           aria-expanded={vinculando && !sinLista}
           aria-controls="subtarea-vincular-panel"
           onClick={() => setVinculando((v) => !v)}
@@ -56,7 +63,7 @@ function Eleccion({ subtarea }: { subtarea: NonNullable<Acciones['subtarea']> })
         {nota && <p className="text-xs text-mut">{nota}</p>}
       </div>
 
-      {vinculando && candidatas && (
+      {vinculando && candidatas && !congelado && (
         <BuscadorTareas
           idInput="subtarea-buscar"
           idPanel="subtarea-vincular-panel"

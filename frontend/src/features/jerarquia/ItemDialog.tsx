@@ -5,6 +5,8 @@ import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogTitle } from '@/components/ui/dialog'
 import { Campo } from '@/components/Campo'
 import { CAMPO } from '@/features/cofre/estilos'
+import { useCongeladoEnCopia } from '@/features/copia/estado'
+import { NotaCopia } from '@/features/copia/NotaCopia'
 import { candidatosPadre, opcionesObjetivo } from './candidatosPadre'
 import type { ConfigJerarquia } from './config'
 import { MAX_NOMBRE, valoresIniciales, type ValoresItem } from './formulario'
@@ -64,6 +66,8 @@ function Formulario<T extends ItemJerarquico, R>({
   selectorAbierto,
 }: Omit<Props<T, R>, 'abierto'> & { item: T | undefined; iniciales: Partial<ValoresItem> | undefined; selectorAbierto: MutableRefObject<boolean> }) {
   const guardar = useGuardarJerarquia(config)
+  // S2, regla B: editar arma un PUT con el ítem capturado al abrir. Abierto sobre una copia, no se guarda hasta cerrarlo.
+  const congelado = useCongeladoEnCopia(item !== undefined)
   // `undefined` = el usuario no tocó el campo "Padre": el PUT conserva el padreId original.
   const [padreElegido, setPadreElegido] = useState<PadreElegido>()
   const valoresPorDefecto: ValoresItem = { ...valoresIniciales(item), ...iniciales }
@@ -79,6 +83,7 @@ function Formulario<T extends ItemJerarquico, R>({
   const opcionesDeObjetivo = useMemo(() => (objetivos ? opcionesObjetivo(objetivos.lista, objetivoActual) : []), [objetivos, objetivoActual])
 
   const enviar = handleSubmit((valores) => {
+    if (congelado) return
     const request = config.aRequest(valores, item, padreElegido?.id)
     guardar.mutate(
       { id: item?.id, request },
@@ -98,6 +103,8 @@ function Formulario<T extends ItemJerarquico, R>({
         <DialogTitle>{item ? `Editar ${config.singular}` : `Nuevo ${config.singular}`}</DialogTitle>
         <DialogDescription>{item ? 'Cambia lo que necesites y guarda.' : `Ponle nombre a tu ${config.singular}.`}</DialogDescription>
       </div>
+
+      {congelado && <NotaCopia />}
 
       <Campo id="item-nombre" etiqueta="Nombre" error={errors.nombre?.message}>
         <input
@@ -177,7 +184,7 @@ function Formulario<T extends ItemJerarquico, R>({
         <Button type="button" variant="secondary" onClick={alCerrar}>
           Cancelar
         </Button>
-        <Button type="submit" disabled={guardar.isPending}>
+        <Button type="submit" disabled={guardar.isPending || congelado}>
           {guardar.isPending ? 'Guardando…' : 'Guardar'}
         </Button>
       </DialogFooter>

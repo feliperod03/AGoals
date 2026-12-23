@@ -17,6 +17,9 @@ import { INTERVALO_PENDIENTES_MS } from './textos'
 import type { Pendiente } from './tipos'
 
 vi.mock('@/api/auth', () => ({ login: vi.fn(), logout: vi.fn(), yo: vi.fn(), pedirCsrf: vi.fn() }))
+// S2: `MantenerCopia` (en el Layout) trae las seis listas con sus propios GET; aquí se prueba la cola, sin ese ruido
+// (se prueba aparte en `features/copia`).
+vi.mock('@/features/copia/MantenerCopia', () => ({ MantenerCopia: () => null }))
 vi.mock('@/api/recordatorios', () => ({ getRecordatoriosVencidos: vi.fn(), marcarRecordatorioEnviado: vi.fn() }))
 vi.mock('@/api/tareas', () => ({ crearTarea: vi.fn(), getTareas: vi.fn() }))
 vi.mock('@/api/ideas', () => ({ crearIdea: vi.fn(), getIdeas: vi.fn() }))
@@ -54,9 +57,13 @@ function renderizar(sesion: UsuarioSesion = USUARIO_PRUEBA) {
   return { queryClient, vista }
 }
 
-/** La región de la franja (la del aviso de vencidos es la otra `status`). */
+/** La píldora visible de la franja (S2: la región viva es aparte y no lleva la hora; ver `regionViva`). */
 function franja() {
-  return screen.getAllByRole('status').find((r) => r.className.includes('empty:mb-0'))!
+  return document.querySelector('[data-franja]') as HTMLElement
+}
+
+function regionViva() {
+  return document.querySelector('[data-franja-viva]') as HTMLElement
 }
 
 function cortarRed() {
@@ -88,6 +95,7 @@ describe('Franja', () => {
     renderizar()
     cortarRed()
     expect(franja()).toHaveTextContent('Sin conexión')
+    expect(regionViva()).toHaveTextContent('Sin conexión')
     expect(within(franja()).queryByRole('button')).not.toBeInTheDocument()
   })
 
@@ -147,7 +155,9 @@ describe('Franja', () => {
     expect(leerPendientes(1)).toHaveLength(2)
     await user.click(within(fila).getByRole('button', { name: 'Sí, descartar' }))
     await waitFor(() => expect(leerPendientes(1).map((e) => e.id)).toEqual(['a']))
-    await waitFor(() => expect(franja()).toHaveTextContent('Sin conexión · 1 por enviar'))
+    // S2: la píldora dice además de cuándo son los datos a la vista (los vencidos, a las 10:00); la región viva, no.
+    await waitFor(() => expect(franja()).toHaveTextContent('Sin conexión · datos de las 10:00 · 1 por enviar'))
+    expect(regionViva()).toHaveTextContent(/^Sin conexión · 1 por enviar$/)
   })
 
   it('«Enviar ahora» lanza una ronda', async () => {

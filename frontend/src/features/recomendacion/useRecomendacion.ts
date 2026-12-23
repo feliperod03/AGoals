@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { getObjetivos } from '@/api/objetivos'
 import { getProyectos } from '@/api/proyectos'
 import { getRecomendacion } from '@/api/tareas'
+import { CLAVE_OBJETIVOS, CLAVE_PROYECTOS } from '@/lib/clavesListas'
 import { sumarDias } from '@/lib/fechas'
 import type { OrdenRecomendacion, SentidoOrden } from '@/types/tarea'
 
@@ -34,8 +35,8 @@ export function useRecomendacion(hoy: string) {
     queryKey: ['tareas', 'recomendacion', { fecha: hoy, orden, sentido, proyectoId, objetivoId, hasta }],
     queryFn: () => getRecomendacion({ fecha: hoy, orden, sentido, proyectoId, objetivoId, hasta }),
   })
-  const proyectos = useQuery({ queryKey: ['proyectos'], queryFn: getProyectos })
-  const objetivos = useQuery({ queryKey: ['objetivos'], queryFn: getObjetivos })
+  const proyectos = useQuery({ queryKey: CLAVE_PROYECTOS, queryFn: getProyectos })
+  const objetivos = useQuery({ queryKey: CLAVE_OBJETIVOS, queryFn: getObjetivos })
 
   return {
     orden,

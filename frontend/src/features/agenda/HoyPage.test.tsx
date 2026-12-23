@@ -26,6 +26,7 @@ import { getRecordatorios } from '@/api/recordatorios'
 import { getObjetivos } from '@/api/objetivos'
 import { getProyectos } from '@/api/proyectos'
 import { actualizarTarea, agendarTarea, getAgenda, getRecomendacion, getTarea, getTareas } from '@/api/tareas'
+import { MENSAJE_NO_ESTA } from '@/features/copia/estado'
 
 function tarea(parcial: Partial<Tarea>): Tarea {
   return {
@@ -324,11 +325,21 @@ describe('HoyPage: estados de la página', () => {
 
   it('muestra el mensaje del error de la API sin tumbar el resto', async () => {
     configurar({ recordatorios: [recordatorio({ descripcion: 'Sigue funcionando' })] })
-    vi.mocked(getAgenda).mockRejectedValue(new ApiError(0, 'No se pudo conectar con el servidor.'))
+    vi.mocked(getAgenda).mockRejectedValue(new ApiError(503, 'Error del servidor (503).'))
     renderizar()
     const alertas = await screen.findAllByRole('alert')
     expect(alertas.length).toBeGreaterThan(0)
-    for (const a of alertas) expect(a).toHaveTextContent('No se pudo conectar con el servidor.')
+    for (const a of alertas) expect(a).toHaveTextContent('Error del servidor (503).')
+    expect(await screen.findByText('Sigue funcionando')).toBeInTheDocument()
+  })
+
+  it('S2: sin red y sin nada en este dispositivo, «Esto todavía no está…» (no el error de red)', async () => {
+    configurar({ recordatorios: [recordatorio({ descripcion: 'Sigue funcionando' })] })
+    vi.mocked(getAgenda).mockRejectedValue(new ApiError(0, 'No se pudo conectar con el servidor.'))
+    renderizar()
+    const alertas = await screen.findAllByRole('alert')
+    for (const a of alertas) expect(a).toHaveTextContent(MENSAJE_NO_ESTA)
+    expect(screen.queryByText('No se pudo conectar con el servidor.')).not.toBeInTheDocument()
     expect(await screen.findByText('Sigue funcionando')).toBeInTheDocument()
   })
 
