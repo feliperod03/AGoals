@@ -1,6 +1,6 @@
 # AGoals: decisiones de diseño del frontend (rebanadas 8 y 9)
 
-> Fijadas el 7/11/2026; actualizadas el 23/12/2026 (hecho hasta 5c, 8.3c y los Pulidos 2 y 3; eventos recurrentes completos; login completo (backend L1a `6a2ec6e`, L1b `56fb197`, L2 `57c33da`; frontend F1 `2147306`); fase 0 del despliegue cerrada: P0, D1 `a7cb6d5`, D2 `eeb1053`, D3 `dd81ce5` (en `agoals.vercel.app`) y D4 `617a541` (`docs/despliegue.md`); fase 1: M1a `43e1c9b` (navegación móvil y 44 px), M2 `7c2ec58` (PWA) y M1b `ad67653` (pulido móvil); lista de Felipe: T1 `dd01c52` (tareas puntuales), I1 (idea como hoja: `d832e38`, `7d88725`), C1 `b8d7a8c` (deslizar en el calendario), V1 `7d5c07f` (pulido de lectura) y S1a `4de927a` (tareas sin conexión); ver el orden de rebanadas). Complementa a `agoals-brief.md`; si se contradicen, avisar.
+> Fijadas el 7/11/2026; actualizadas el 23/12/2026 (hecho hasta 5c, 8.3c y los Pulidos 2 y 3; eventos recurrentes completos; login completo (backend L1a `6a2ec6e`, L1b `56fb197`, L2 `57c33da`; frontend F1 `2147306`); fase 0 del despliegue cerrada: P0, D1 `a7cb6d5`, D2 `eeb1053`, D3 `dd81ce5` (en `agoals.vercel.app`) y D4 `617a541` (`docs/despliegue.md`); fase 1: M1a `43e1c9b` (navegación móvil y 44 px), M2 `7c2ec58` (PWA) y M1b `ad67653` (pulido móvil); lista de Felipe: T1 `dd01c52` (tareas puntuales), I1 (idea como hoja: `d832e38`, `7d88725`), C1 `b8d7a8c` (deslizar en el calendario), V1 `7d5c07f` (pulido de lectura), S1a `4de927a` (tareas sin conexión) y S1b `2092329` (ideas nuevas sin conexión); ver el orden de rebanadas). Complementa a `agoals-brief.md`; si se contradicen, avisar.
 
 ## Stack
 - Vite + React + **TypeScript (strict)**.
@@ -8,7 +8,7 @@
 - React Router.
 - Tailwind + shadcn/ui (componentes copiados al repo, no librería opaca).
 - date-fns (todo el manejo de fechas en `src/lib/fechas.ts`, con tests).
-- react-hook-form (zod solo si hace falta). Se instala en 8.2a.
+- react-hook-form.
 - `@radix-ui/react-dialog` y `@radix-ui/react-dropdown-menu` (vía shadcn): por el foco, el teclado y los roles ARIA de diálogos y menús.
 - Vitest + Testing Library.
 - Fuentes autoalojadas con paquetes `@fontsource` (Fraunces e Inter).
@@ -144,7 +144,6 @@ Solo frontend, sin dependencias ni backend. Carpeta `features/eventos/` (`formul
 - **Atajos de mouse:** clic en un chip ancho del mes (≥ 640 px) selecciona el día y abre el evento; clic en un hueco de la semana crea ahí (30 min hacia abajo, 1 h; en «Sin hora», «Todo el día»). El equivalente accesible es «Nuevo evento».
 - **Borrar:** confirmación sobre la edición que consulta el recordatorio (si falla igual deja borrar), foco inicial en Cancelar; 404 → «El evento «X» ya no existía».
 - **Mutaciones:** `useRef` anti doble envío liberado en `onSettled`; el diálogo se cierra DESPUÉS de `await invalidateQueries`. Tras crear, el calendario va al día del evento (replace si ya es visible, push si no; desde p3c también cambia de mes); tras editar solo navega si el evento queda fuera de lo que se ve (p3c).
-- **Foco al cerrar:** estos diálogos conservan su `preventDefault` y `alCerrarFoco` a mano (`DialogosEvento`).
 
 ## Recordatorios de evento (9d; commit `1da4b2e`)
 - Reusa `RecordatorioDialog` (8.5b) con el destino `{ tipo: 'evento', evento }` (el evento GUARDADO). Única entrada: «Recordatorio…» en `EventoDialog`, solo en edición, abierto ENCIMA (lo escrito se conserva); la etiqueta muestra el aviso existente («Recordatorio: <fecha>»). 40 px (44 en móvil).
@@ -231,8 +230,8 @@ Solo frontend, sin dependencias. 2039 tests (125 archivos). Ruta `/ideas/:id`: t
 - **Salidas:** `lib/antesDeSalir.ts` (lo esperan «Salir» y «Actualizar», máx. 5 s), `visibilitychange`, `pagehide`, `online` y `beforeunload` solo con cambios. Con `BrowserRouter` no hay `useBlocker` ni `ScrollRestoration`.
 - **Caché:** `setQueryData(['ideas'])` con cada respuesta; solo si la hoja ya se cerró se cancela e invalida una vez. Las acciones de la lista pasan por el controlador vivo, si lo hay.
 - **Lista:** fila compacta enlazada (dos renglones de adelanto, sin conclusión), filtros y búsqueda en la URL con `replace` (`filtrosUrl.ts`; H-26), y scroll y foco al volver con Atrás.
-- **Idea nueva (I1b):** `/ideas/nueva` es la misma hoja con un controlador sin id: UN solo POST en cuanto hay título; al salir con texto y sin título, el título es la primera línea (`tituloDerivado`); vacía, nada. Al crearse, `navigate(replace)` a `/ideas/<id>` sin desmontar (la `key` viaja en `state.hojaDe`: foco y teclado quedan); si ya se salió, termina en segundo plano. El borrador es `nueva-<token>`; solo se ofrece («Seguir con ella» / «Descartarla») si no tiene un controlador vivo (`nuevaIdea.ts`), nunca se envía solo. Atajo «Nueva idea» en `manifest.shortcuts`.
-- **Límites:** sin fecha de modificación en el backend no se sabe qué versión es más nueva; si se pierde la respuesta del POST la idea puede duplicarse; con ~180 KB de texto cada tecla tarda ~0,6 s.
+- **Idea nueva (I1b):** `/ideas/nueva` es la misma hoja con un controlador sin id: UN solo POST en cuanto hay título; al salir con texto y sin título, el título es la primera línea (`tituloDerivado`); vacía, nada. Al crearse, `navigate(replace)` a `/ideas/<id>` sin desmontar (la `key` viaja en `state.hojaDe`: foco y teclado quedan); si ya se salió, termina en segundo plano. El borrador es `nueva-<token>`; desde S1b se envía solo. Atajo «Nueva idea» en `manifest.shortcuts`.
+- **Límites:** sin fecha de modificación en el backend no se sabe qué versión es más nueva; con ~180 KB de texto cada tecla tarda ~0,6 s.
 
 ## Deslizar en el calendario (C1; commit `b8d7a8c`)
 Solo frontend, sin dependencias. 36 tests nuevos. En táctil, dedo a la izquierda = mes o semana siguiente; a la derecha, anterior.
@@ -257,15 +256,18 @@ Solo frontend, sin dependencias; el service worker no cambia. 2212 tests (135 ar
 - **`TareaDialog` al crear:** sin red, con 5xx o tras 5 s se cierra con «Quedó en este dispositivo…»; cerrar durante «Guardando…» no cancela el envío; un 4xx sale en el diálogo.
 - **Límites:** lo pendiente no se ve en Hoy ni en el Cofre, y sin red las páginas muestran su error (S2); con el reloj del teléfono adelantado más de 5 min puede duplicarse.
 
-## Orden de rebanadas
-- Fases 8 y 9: completas; el commit de cada rebanada está en el título de su sección. Las que no tienen sección: 8.0 `07c1c25`; 8.1 `e9ba44d`; 8.2a `58d3df1`; 8.2b `fadac2b`; refactor previo al cofre `1e3256f`; 5e (backend) `f17aa98` y 5f (backend) `43ecec5` (semántica en el brief).
-- Pulido 2: 2a `eed9465`; 2b `fea13c6`, `6666020`; 2c `c56d5ad`, `f9ec6bc`.
-- Pulido 3: p2d `69d5fcf`, p3a `646228b`, p3b `0bd4cf1`, p3c `df3310c`.
-- Eventos recurrentes (completos): backend `5417722` (845 tests de backend); frontend A `f5a79cb` y B `3e5749a` (1704 tests de frontend, 102 archivos).
-- Login, despliegue (fase 0) y móvil (M1a, M2, M1b): completos; hashes en la cabecera y detalle en el brief. Lista de Felipe: T1 `dd01c52`, I1 `d832e38` y `7d88725`, C1 `b8d7a8c`, V1 `7d5c07f`, S1a tareas sin conexión `4de927a`; siguen ← S1b ideas sin conexión (diseño en `claude/s1-sin-conexion.md` del proyecto), S2 y S3 (hasta el jueves 24/12, último despliegue) e I2 vincular ideas si hay hueco; después del viaje, S4 (editar sin conexión), T2 página de la tarea y 9f (decisiones en el brief).
-- Opcional: 9f Vista de día (ver «Pulido 2»).
+## Ideas nuevas sin conexión, S1b (commit `2092329`)
+Solo frontend, sin dependencias. 2288 tests (139 archivos). Probado en el Android de Felipe el 23/12. **Cambia I1b:** el borrador de una idea NUEVA se envía solo.
+- **Un solo dueño:** la hoja abierta o la cola, con el mismo id (el token). Al quedar sin pantalla y sin crearse, `autoguardado.ts` la traspasa: primero escribe la cola y DESPUÉS borra el borrador. Un 401 pasa sin `rechazo`. La hoja anota el `intento` antes del POST y concilia antes de repetir.
+- **Texto escrito después del intento:** si aquel POST llegó, sale por PUT; si la idea cambió en otro dispositivo, NO se pisa y sale como nueva (`liberarAtribucion`).
+- **Token reutilizado:** `encolar` con un id ocupado por otro contenido o ya enviado usa uno nuevo; `state.token` vale solo si existe su borrador (queda en el historial).
+- **Huérfanas** (la app murió con la hoja abierta): `AdoptarHuerfanas` las pasa a la cola al montar y al volver a primer plano, solo con Web Locks (`lib/candados.ts`; la hoja viva sostiene un candado con su token). Sin Web Locks se ofrecen como en I1b.
+- **A la vista:** «Guardada en este dispositivo · se enviará sola» (fase `enDispositivo`, reintenta cada 30 s) y «Seguir escribiendo» en «Por enviar».
+- **Límite:** una idea que YA se creó y se sigue escribiendo sin red queda en su borrador («Sin guardar») y sale al volver a abrirla; lo resuelve S4.
 
-Sesiones con Sonnet; `/clear` entre rebanadas. Escritorio primero, móvil después (layout responsive desde el inicio, PWA más adelante).
+## Orden de rebanadas
+- Fases 8 y 9, Pulidos y eventos recurrentes: completos; el commit de cada rebanada está en el título de su sección. Las que no tienen sección: 8.0 `07c1c25`; 8.1 `e9ba44d`; 8.2a `58d3df1`; 8.2b `fadac2b`; refactor previo al cofre `1e3256f`; 5e (backend) `f17aa98` y 5f (backend) `43ecec5` (semántica en el brief).
+- Login, despliegue (fase 0) y móvil (M1a, M2, M1b): completos; hashes en la cabecera y detalle en el brief. Lista de Felipe: T1 `dd01c52`, I1 `d832e38` y `7d88725`, C1 `b8d7a8c`, V1 `7d5c07f`, S1a `4de927a`, S1b `2092329`; siguen ← S2 ver la última copia (diseño en `claude/s2-ver-sin-conexion.md` del proyecto) y S3 (hasta el jueves 24/12, último despliegue) e I2 vincular ideas si hay hueco; después del viaje, S4 (editar sin conexión), T2 página de la tarea y 9f (decisiones en el brief).
 
 ## Estilo visual (decidido: par A)
 Boceto de referencia: canvas "AGoals — Pantalla Hoy (claro y oscuro)" en claude.ai.
@@ -304,6 +306,5 @@ Boceto de referencia: canvas "AGoals — Pantalla Hoy (claro y oscuro)" en claud
   - Mostrar el proyecto/objetivo en las filas de Hoy (8.4b lo dejó fuera); filtro de vínculo del Cofre con búsqueda si la lista de proyectos crece.
   - `useCofre` y `useRecomendacion` siguen con la consulta directa de `['proyectos']`/`['objetivos']` (2c los dejó fuera a propósito); pasarlos a `useListasVinculo` si se toca alguno.
   - Foco a `body` cuando la acción elimina el control usado: cubierto en Hoy, Cofre, Ideas, vínculos y recordatorios; revisar el resto al tocarlo.
-  - Hallazgos de usabilidad pendientes, móvil y «Entendido todos»: ver Pulido 3. Lo móvil que sigue pendiente, en «Móvil (M1a)».
   - Suite lenta con timeouts intermitentes bajo carga (con `--maxWorkers=2` y timeouts de 60 s pasa entera; el fallo de `HojaIdea` era una carrera del test, corregida en `2b06bed`): probar reusar jsdom (`pool: 'vmThreads'` o `isolate: false`).
 - **Descartado (12/11):** selector de hora propio, % de progreso en objetivos, hora del aviso parametrizable, evento y recordatorio en un paso, campana de recordatorio en el calendario y ampliar la tarjeta «Próximos» (3, intencional). **21/12:** widgets de Android (exigen app nativa).
