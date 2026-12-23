@@ -1,6 +1,6 @@
 # AGoals: decisiones de diseño del frontend (rebanadas 8 y 9)
 
-> Fijadas el 7/11/2026; actualizadas el 22/12/2026 (hecho hasta 5c, 8.3c y los Pulidos 2 y 3; eventos recurrentes completos; login completo (backend L1a `6a2ec6e`, L1b `56fb197`, L2 `57c33da`; frontend F1 `2147306`); fase 0 del despliegue cerrada: P0, D1 `a7cb6d5`, D2 `eeb1053`, D3 `dd81ce5` (en `agoals.vercel.app`) y D4 `617a541` (`docs/despliegue.md`); fase 1: M1a `43e1c9b` (navegación móvil y 44 px), M2 `7c2ec58` (PWA) y M1b `ad67653` (pulido móvil); lista de Felipe: T1 `dd01c52` (tareas puntuales), I1 (idea como hoja: `d832e38`, `7d88725`) y C1 `b8d7a8c` (deslizar en el calendario); ver el orden de rebanadas). Complementa a `agoals-brief.md`; si se contradicen, avisar.
+> Fijadas el 7/11/2026; actualizadas el 22/12/2026 (hecho hasta 5c, 8.3c y los Pulidos 2 y 3; eventos recurrentes completos; login completo (backend L1a `6a2ec6e`, L1b `56fb197`, L2 `57c33da`; frontend F1 `2147306`); fase 0 del despliegue cerrada: P0, D1 `a7cb6d5`, D2 `eeb1053`, D3 `dd81ce5` (en `agoals.vercel.app`) y D4 `617a541` (`docs/despliegue.md`); fase 1: M1a `43e1c9b` (navegación móvil y 44 px), M2 `7c2ec58` (PWA) y M1b `ad67653` (pulido móvil); lista de Felipe: T1 `dd01c52` (tareas puntuales), I1 (idea como hoja: `d832e38`, `7d88725`), C1 `b8d7a8c` (deslizar en el calendario) y V1 `7d5c07f` (pulido de lectura); ver el orden de rebanadas). Complementa a `agoals-brief.md`; si se contradicen, avisar.
 
 ## Stack
 - Vite + React + **TypeScript (strict)**.
@@ -18,7 +18,7 @@
 
 ## Conexión con el backend
 - Proxy de desarrollo de Vite: `server.proxy['/api'] -> http://localhost:8080`. El frontend usa rutas relativas. No hay CORS ni cambios en Spring.
-- En producción (D3 `dd81ce5`, en `https://agoals.vercel.app`): `frontend/vercel.json` reenvía `/api/(.*)` al backend de Cloud Run con `routes` (destino `${AGOALS_BACKEND_URL}`, cabecera `x-agoals-origen` con `set` desde `$AGOALS_SECRETO_ORIGEN`, sin caché: `respectOriginCacheControl: false` y `x-vercel-enable-rewrite-caching: 0`) y `rewrites` manda el resto a `/index.html` excluyendo `/api` con un lookahead. Mismo dominio, sin CORS; las dos variables, solo en Production (Preview no llega al backend). Detalle en `CLAUDE.md` («D3») y en `claude/plan-despliegue.md` del proyecto.
+- En producción (D3 `dd81ce5`, en `https://agoals.vercel.app`): `frontend/vercel.json` reenvía `/api/(.*)` al backend con `routes` (cabecera secreta de origen, sin caché) y `rewrites` manda el resto a `/index.html` excluyendo `/api`. Mismo dominio, sin CORS; las dos variables, solo en Production. Detalle en `CLAUDE.md` («D3»).
 - Query params siempre con `URLSearchParams` (el `+` del desfase horario).
 - Fechas con desfase: helper propio (`2026-11-10T15:00:00-03:00`), nunca `toISOString()` (da UTC). `hoy()`, `ahora()` y `rangoDelDia()` (00:00 a 00:00 del día siguiente) en `lib/fechas.ts`.
 
@@ -62,14 +62,14 @@ Sin cambios de backend (ya aceptaba `{fecha}`). `PosponerDialog` (montado una ve
 Inventario de **todas** las tareas, sin cambios de backend (`GET /api/tareas`; filtros, orden y anidado en el cliente; clave `['tareas','todas']`). Vista por defecto: abiertas sin fecha ("Volver a la vista por defecto" restablece todo).
 - **Filtros (AND):** fecha (todas / con / sin / atrasadas / futuras / rango inclusivo; las sin fecha quedan fuera del rango), estado (abiertas por defecto), prioridad, vínculo directo (suelta / de un proyecto / de un objetivo; `<select>` nativos) y título (sin tildes ni mayúsculas).
 - **Orden:** fecha (sin fecha al final), prioridad (alta primero) o antigüedad, con botón de sentido; al cambiar de orden el sentido vuelve al natural. Por defecto prioridad desc; desempate por id.
-- **Accesos rápidos:** hasta 3, de una dimensión (Sin fecha, Con fecha, Atrasadas, Futuras, Prioridad alta/media, Sin prioridad, Pendientes, En progreso, Sueltas); pulsar uno reemplaza solo su dimensión y, si ya está activo, la devuelve a neutro. Por defecto: Sin fecha, Atrasadas, Prioridad alta. Se eligen en "Más filtros" y se guardan en `localStorage['agoals:cofre:anclados']` (los filtros no se persisten).
+- **Accesos rápidos:** hasta 3, de una dimensión; pulsar uno reemplaza solo su dimensión y, si ya está activo, la devuelve a neutro. Por defecto: Sin fecha, Atrasadas, Prioridad alta. Se eligen en "Más filtros" y se guardan en `localStorage['agoals:cofre:anclados']` (los filtros no se persisten).
 - **Subtareas anidadas:** una hija que cumple se anida bajo su madre si esta también cumple; si no, sube a raíz con "Subtarea de «madre»"; "+N subtareas ocultas por el filtro". A prueba de ciclos y padres inexistentes.
 - **Acciones:** las de Hoy más "Agendar para hoy" en abiertas sin fecha, atrasadas o futuras (sin subtareas candidatas agenda directo; con candidatas abre un diálogo con "Incluir N subtareas"; `subtareasCandidatas` replica la regla del backend). "Nueva tarea" en el encabezado.
 - **Chips de filtros activos (P1b; `4ff8cc8`):** `<ul aria-label="Filtros activos">` con un chip por dimensión fuera de su neutro sin acceso rápido encendido; "×" la devuelve a neutro (la búsqueda no genera chip). "Más filtros (N)" sin "(0)". Textos de vacío: "No hay tareas con estos filtros: …", "No hay tareas abiertas." y "No hay tareas sin fecha.". Al quitar un chip el foco pasa al que ocupa su lugar (2b).
 
 ## Aviso flotante y color-scheme (P1a; commit `1642c9a`)
-- `components/Aviso.tsx` reemplaza el texto plano de Hoy y Cofre: burbuja abajo a la derecha (abajo y centrada en pantallas angostas) con entrada y salida cortas (`motion-safe:`), se cierra sola (6 s, salida de 200 ms por temporizador, no por `transitionend`), con "×", y se pausa con el mouse o el foco. Un aviso nuevo reemplaza al anterior.
-- La región `role="status"` es única por página y siempre está en el DOM; los diálogos conservan la suya (Radix deja la página con `aria-hidden`). Queda sobre el overlay (`z-[60]`); el "×" frena `pointerdown` para no cerrar el diálogo modal.
+- `components/Aviso.tsx`: burbuja abajo a la derecha (centrada en pantallas angostas) que se cierra sola (6 s), con «×», y se pausa con el mouse o el foco. Un aviso nuevo reemplaza al anterior.
+- La región `role="status"` es única por página y siempre está en el DOM; los diálogos conservan la suya. Queda sobre el overlay (`z-[60]`); el «×» frena `pointerdown` para no cerrar el diálogo modal.
 - `color-scheme` claro/oscuro en `index.css` para los controles nativos.
 
 ## Proyectos y objetivos (8.4a `a388d07`; 8.4a2 `0655bf0`; 8.4a3 `9fd2703`)
@@ -103,7 +103,7 @@ Tarjeta en el detalle de proyectos y objetivos (`ideas/IdeasLigadas.tsx` + `liga
 Solo frontend, sin dependencias nuevas. Contrato (sin cambios): `GET /api/recordatorios/vencidos?ahora=` devuelve los no enviados con `fechaHora <= ahora` (por fecha e id, sin mirar el estado de la tarea) y `PATCH /api/recordatorios/{id}/marcar-enviado` (sin cuerpo, idempotente, 404 si no existe).
 - **Dónde:** banner EN LÍNEA en el Layout (`<AvisoVencidos />` arriba del `<Outlet/>`), en todas las páginas, persistente hasta «Entendido». Se marca como enviado SOLO al pulsarlo (decisión del 10/11; mostrarlo no lo marca). Solo canal APP: avisa únicamente con la app abierta.
 - **Datos (`useRecordatoriosVencidos`):** clave `['recordatorios','vencidos']` SIN el instante; la `queryFn` llama a `ahora()` dentro. `refetchInterval` de 30 s (`INTERVALO_VENCIDOS_MS`), sin polling en segundo plano, `refetchOnWindowFocus` true solo aquí, `staleTime` 0; invalidar `['recordatorios']` la refresca. Un fallo del polling no se muestra.
-- **Banner:** región `role="status"` `aria-live="polite"` siempre en el DOM (una región que aparece con su contenido no se anuncia). Una fila por recordatorio: texto (descripción o título de la tarea/evento con `useTituloRecordatorio`), «Para el <fecha y hora corta>» y «Entendido»; máximo 5 (`MAX_VENCIDOS_VISIBLES`) y «+N más pendientes». Un vencido de una tarea cerrada se muestra igual (ver `modelo-datos.md`).
+- **Banner:** región `role="status"` siempre en el DOM (una que aparece con su contenido no se anuncia). Una fila por recordatorio con «Entendido»; máximo 5 (`MAX_VENCIDOS_VISIBLES`) y «+N más pendientes». Un vencido de una tarea cerrada se muestra igual (ver `modelo-datos.md`).
 - **«Entendido» (`useMarcarEnviado`):** una mutación a la vez (guard `useRef`, tomado hasta refrescar `['recordatorios']`). Un error queda bajo esa fila; con 404 se refresca y la fila se va.
 
 ## Recordatorios: crear, editar y borrar (8.5b; commit `2780858`)
@@ -116,7 +116,7 @@ Solo frontend, sin dependencias nuevas. Contrato (sin cambios): `POST` y `PUT /a
 - **Dónde se abre (tareas):** ítem «Recordatorio…» del menú y botón en `TareaDialog`, solo en tareas **abiertas** (reusa `esTareaAbierta`). En la tarjeta «Próximos recordatorios» de Hoy: «Nuevo recordatorio» y «Editar» por fila (la tarjeta muestra solo los 3 siguientes sin enviar: un vencido o el cuarto no se edita desde ahí).
 
 ## Mover el recordatorio al posponer (8.5c; commit `e7aa911`)
-- **`PosponerDialog`** consulta el recordatorio (`useRecordatorioDeTarea`); si existe, no fue enviado y la tarea tiene fecha, ofrece «Mover también el recordatorio (cae el …)», marcada por defecto, para «Mañana» y «Elegir fecha», con el instante nuevo de cada destino y «Seguirá vencido…» si queda en el pasado (se mueve igual). Desmarcada: «se queda donde está». «Dejar sin fecha» nunca lo mueve y lo avisa. Si la consulta falla, se pospone sin mover y una nota lo dice.
+- **`PosponerDialog`** consulta el recordatorio; si existe, no fue enviado y la tarea tiene fecha, ofrece «Mover también el recordatorio (cae el …)», marcada por defecto, para «Mañana» y «Elegir fecha» (se mueve aunque quede vencido). «Dejar sin fecha» nunca lo mueve y lo avisa. Si la consulta falla, se pospone sin mover y una nota lo dice.
 - **Cómputo:** `diasEntre` y `moverInstanteDias` (`addDays` local: conserva la hora de pared).
 - **`useAccionesTarea.ejecutar(tipo, tarea, fecha?, recordatorio?)`:** PATCH y luego PUT de cinco campos (`requestMovido`); si el PUT falla, la tarea queda pospuesta y el aviso lleva el mensaje del servidor (sin reintento). Guard `enCurso` contra el doble clic.
 
@@ -167,7 +167,7 @@ Solo frontend, sin dependencias.
 
 ## Pulido 3: revisión de usabilidad y sus arreglos (p2d `69d5fcf`; p3a `646228b`; p3b `0bd4cf1`; p3c `df3310c`)
 Solo frontend, sin dependencias.
-- **Revisión (15/11):** `docs/casos-de-uso.md` (20 casos, C01–C20; datos `ZZ-uso`), recorridos con Playwright: 42 hallazgos (H-01…H-42; 0 altos, 11 medios) en `.playwright-mcp/hallazgos-uso.md`.
+- **Revisión (15/11):** `docs/casos-de-uso.md` (C01–C20) dio 42 hallazgos (H-01…H-42) en `.playwright-mcp/hallazgos-uso.md`.
 - **p3a:** H-02, H-05 a H-09 y H-13 (avisos y hora por defecto). `ui/focoRespaldo.ts` (`enfocarRespaldo`) lleva el foco al `<h1 data-foco-respaldo tabIndex=-1>` cuando se pierde.
 - **p3b (15 hallazgos de foco y texto):** `focoRespaldo.ts` suma `vecinoDe` y `enfocarDespues` (reintenta ~0,5 s; si no, cae al `h1`); el foco se mueve en el `onSuccess`, nunca ante un error.
 - **p3c (4 hallazgos):** H-30 la semana abre en la zona útil (`minutoInicialSemana`); H-36 banner de vencidos `sticky top-0 z-30` con scroll y `--alto-vencidos` en `<html>`; H-34 cambio de mes al guardar un evento fuera del mes; H-31 `title` y `text-ellipsis`.
@@ -195,15 +195,15 @@ Entran en la v1. Una serie guarda la regla y MATERIALIZA eventos reales desde ho
 Sobre el backend L1a/L1b/L2 (contrato en el brief y `CLAUDE.md`). Sin dependencias ni backend. 1791 tests (109 archivos).
 - **`api/client.ts`:** toda escritura lleva `X-XSRF-TOKEN` leído de `document.cookie` en cada petición; sin cookie, antes `pedirCsrf()` (GET `/api/auth/csrf`, una promesa compartida que se libera al resolverse o fallar). Un 403 en una escritura: `pedirCsrf` y reintento UNA vez (P2). Un 401 fuera de `/api/auth/*` avisa a los oyentes de `alPerderSesion` y lanza el `ApiError` (P3). `api/auth.ts` (login, logout, yo, csrf), `types/usuario.ts`.
 - **`features/sesion/`:** `useSesion` (`['sesion']` → `/yo`; un 401 es `null`, no error; `staleTime` infinito); `RequiereSesion` envuelve al `Layout` y no monta páginas hasta que `/yo` responda (carga → `PantallaCargando`; `null` → `/login?volver=`; red/5xx → «Reintentar», P6); `VigiaSesion` (en `App`, fuera de las rutas) se suscribe a `alPerderSesion` y llama a `cerrarSesionLocal`; `limpiar.ts`: `limpiarDatos` (como `clear()` pero conserva `['sesion']`, P5) y la marca de «salida voluntaria» para que «Salir» no deje `?volver=`; `volver.ts` (`volverSeguro`: ruta interna, sin `//`, `/\` ni `/login`).
-- **`LoginPage` (`/login`, fuera del Layout):** email (`autoFocus`, `autocomplete=username`), contraseña, «Recordarme» marcada por defecto (P1, «30 días»), «Entrar»/«Entrando…»; error del servidor con `ErrorEnLinea`. 401 → vacía la contraseña y la enfoca (P4); 429 conserva todo y el foco vuelve a «Entrar». Al entrar: `limpiarDatos`, `['sesion']` y `volver` validado.
-- **«Salir»** en la barra lateral (en móvil, en el encabezado desde M1a): logout y, salga bien o mal, limpia y va a `/login`.
+- **`LoginPage` (`/login`, fuera del Layout):** «Recordarme» marcada por defecto (P1, «30 días»). 401 → vacía la contraseña y la enfoca (P4); 429 conserva todo. Al entrar: `limpiarDatos`, `['sesion']` y `volver` validado.
+- **«Salir»:** logout y, salga bien o mal, limpia y va a `/login`.
 - **Pendiente conocido:** un 401 tardío de una petición anterior al login podría cerrar la sesión nueva (ventana de segundos).
 
 ## Móvil: navegación y objetivos táctiles (M1a; commit `43e1c9b`)
 Solo frontend, sin dependencias. 1804 tests (111 archivos). Resuelve H-39 y, en lo central, H-40.
 - **Navegación:** debajo de `md`, el mismo `<nav aria-label="Secciones">` pasa a ser una barra inferior fija (`grid-cols-6`, ícono + etiqueta, `z-40`, alto `--alto-nav-movil` + `env(safe-area-inset-bottom)`). El encabezado móvil es una fila (AGoals · Tema · Salir) y el nombre de usuario queda oculto (solo `title`). `main` y el `Aviso` reservan el alto de la barra; `index.html` lleva `viewport-fit=cover`.
 - **44 px por tipo de puntero, no por ancho:** `components/ui/tactil.ts` (`TACTIL` = `pointer-coarse:min-h-11`; `TACTIL_CUADRADO` suma `min-w-11`) en `Button`, `DropdownMenuItem`, la X de `dialog.tsx` y los controles hechos a mano; `chip.ts` (`claseChip`); regla `@media (pointer: coarse)` en `index.css` para `input` y `select`. Con mouse no cambia nada.
-- **Pendientes:** bloques cortos de Hoy y celdas del calendario, zona segura real; `chip.ts` repite la constante de foco (tercera copia).
+- **Pendientes:** bloques cortos de Hoy, celdas del calendario y zona segura real; `chip.ts` repite la constante de foco.
 
 ## PWA instalable (M2; commit `7c2ec58`)
 Solo frontend; `vite-plugin-pwa` 2.0.0 (desarrollo, aprobada el 20/12). Instalada en el Android de Felipe el 21/12.
@@ -221,12 +221,12 @@ Solo frontend, sin dependencias. 1841 tests (115 archivos). Probado en el Androi
 ## Tareas puntuales (T1; commit `dd01c52`)
 Solo frontend, sin dependencias. 1881 tests (115 archivos). Una tarea con `horaInicio` y sin `horaFin` ES puntual: sin campo nuevo (el backend ya lo aceptaba).
 - **Lógica (`agenda/horario.ts`):** se quitó `DURACION_POR_DEFECTO_MIN` (los 30 min inventados); `finDeTarea` sin fin = inicio; `esPuntual`, `etiquetaPuntual` («Tarea, a las 17:00, …») y `Bloque.puntual`. En `distribuirSolapes` y `calcularRango` (acotado a 0–24) una puntual ocupa `inicio ± MARGEN_PUNTUAL_MIN` (15).
-- **Dibujo (`agenda/MarcaPuntual.tsx`):** línea discontinua a lo ancho, detrás de los bloques, más punto hueco y píldora (hora, estado, prioridad, título); se distingue de «ahora». En Hoy es un botón (44 px en táctil) que abre la edición; en la semana no es control, como las demás tareas ahí. «17:00» y «a las 17:00» en `calendario.ts`. `TareaDialog`: nota «Sin hora de fin: queda como un momento puntual.» (`Campo` suma `ayuda`); `textosTarea.ts` comparte los textos de estado y prioridad.
+- **Dibujo (`agenda/MarcaPuntual.tsx`):** línea discontinua detrás de los bloques, punto hueco y píldora (hora, estado, prioridad, título). En Hoy es un botón (44 px en táctil) que abre la edición; en la semana no es control. `TareaDialog` avisa «Sin hora de fin: queda como un momento puntual.» (`Campo` suma `ayuda`); textos compartidos en `textosTarea.ts`.
 - **Límites:** la línea es tenue en oscuro; «ahora» pasa por delante de una puntual que coincide; en columnas angostas de la semana solo se ve la hora.
 
 ## Idea como hoja (I1a `d832e38`; I1b `7d88725`)
 Solo frontend, sin dependencias. 2039 tests (125 archivos). Ruta `/ideas/:id`: título editable, estado, vínculo y fecha, «⋯» (Ligada a, Concluir/Reabrir, Borrar), descripción como bloc de notas sin recortar y conclusión debajo. En el celular ocupa toda la pantalla (CSS con `[data-hoja-idea]`; el banner de vencidos sigue arriba).
-- **`ideas/autoguardado.ts` (sin React):** un controlador por usuario e idea en un registro que sobrevive al desmontaje. PUT ~1 s tras la última tecla, siempre con los cinco campos, uno en vuelo; ninguna respuesta pisa lo escrito. Título vacío: se conserva el último válido. 404: «Guardarla como idea nueva».
+- **`ideas/autoguardado.ts` (sin React):** un controlador por usuario e idea en un registro que sobrevive al desmontaje. PUT ~1 s tras la última tecla, siempre con los cinco campos, uno en vuelo; ninguna respuesta pisa lo escrito. Título vacío: se conserva el último válido. 404: «Guardarla como idea nueva» (un solo POST aunque se pulse dos veces: `creandoCopia`, `2b06bed`).
 - **Ningún PUT sin GET fresco** al abrir, tras un fallo de red o 5xx, al volver a primer plano o la conexión, y al escribir en una hoja limpia con más de 30 s sin respuesta del servidor (`requiereGet`, `REVALIDAR_TRAS_MS`). `fusion.ts` compara por campo ancestro, local y servidor: si el MISMO campo cambió en los dos lados, `ConflictoBorrador` muestra ambas versiones y elige la persona. El último cuerpo sin confirmar se recuerda para no ver un conflicto falso.
 - **`borrador.ts`:** copia en `localStorage['agoals:idea-borrador:<usuario>:<id>']` hasta que el servidor confirma ese texto; la fila de la lista dice «Sin guardar».
 - **Salidas:** `lib/antesDeSalir.ts` (lo esperan «Salir» y «Actualizar», máx. 5 s), `visibilitychange`, `pagehide`, `online` y `beforeunload` solo con cambios. Con `BrowserRouter` no hay `useBlocker` ni `ScrollRestoration`.
@@ -242,12 +242,19 @@ Solo frontend, sin dependencias. 36 tests nuevos. En táctil, dedo a la izquierd
 - **Navegación:** la misma de ‹ › (`irAnterior`/`irSiguiente`, push). Solo el gesto lleva antes el título a la vista (`tituloRef`, `scroll-mt` con `--alto-vencidos`); en la grilla semanal manda H-30.
 - **Clic tras el gesto:** una guarda en captura lo corta hasta el siguiente `pointerdown` (el teclado, `detail 0`, no).
 
+## Pulido de lectura (V1; commit `7d5c07f`)
+Solo frontend, sin dependencias. 2112 tests (127 archivos). Probado en el Android de Felipe el 22/12.
+- **Semana en lista (`ListaSemana`):** cada día es su propia tarjeta (`gap-3`); el gesto de C1 también vale en el hueco.
+- **Renglones de la descripción de una idea:** `@utility renglones` (`index.css`): gradiente de 1 px `--line` cada `--renglon` (28 px), en `content-box`, mínimo 8 renglones. El interlineado va con `leading-(--renglon)`: un `line-height` en la utilidad perdería contra `text-base`. jsdom no ve el CSS: se comprueba en el navegador.
+- **Hoy por horas:** `plegarHorasPasadas` (`agenda/horario.ts`, pura; `calcularRango` no cambia): corte = hora actual − 1; se pliega solo si es posterior al inicio del rango; el fin llega al menos a la hora actual + 2 (tope 24). «Ver horas anteriores (N)»: N = tareas y eventos escondidos enteros, en cualquier estado (con duración si su fin ≤ corte; puntual si su hora < corte); sin «(0)» y sin número al cargar o con error. Lo que sigue en curso se ve recortado (`inicioRealMin`, borde superior recto, horas reales) y no cuenta. Plegado al entrar; desplegado dura hasta ocultarlo, salir o cambiar el día. Si el paso de la hora pliega lo enfocado, el foco va al botón.
+- **Límites aceptados:** al ocultar, si la página queda más corta, el botón baja; un evento recortado puede cambiar de columna; N no distingue lo pendiente de lo hecho.
+
 ## Orden de rebanadas
 - Hechas (con su commit): 8.0 `07c1c25`; 8.1 `e9ba44d`; 8.2a `58d3df1`; 8.2b `fadac2b`; 8.3 `f2d0052`; 8.2c `2a78695`; refactor previo al cofre `1e3256f`; 8.3b Cofre `a33fcce`; 8.2d `ceab9d9`; 5d (backend) `dc6c3c1`; 8.2e `be0913b`; 8.2f `f195a8b`; 8.2g `c6afad8`; Pulido 1 (P1a `1642c9a`, P1b `4ff8cc8`); 8.4a `a388d07`; 8.4a2 `0655bf0`; 5e (backend) `f17aa98` (semántica en el brief); 5f (backend) `43ecec5`; 8.4a3 `9fd2703`; 8.4b `0417230`; 8.4c `3548350`; 8.4d `8c447ca`; 8.5a `76719fd`; 8.5b `2780858`; 8.5c `e7aa911`; 9a `26c36bd`; 9b `7f10dce`; 9c `ffa1562`; 9d `1da4b2e`; 9e `d949a6b` (con ella queda completa la fase 9); 5c (backend) + 8.3c `c3ff1dc` y `7a3dd9e`.
 - Pulido 2: 2a `eed9465`; 2b `fea13c6`, `6666020`; 2c `c56d5ad`, `f9ec6bc`.
-- Pulido 3 Revisión de usabilidad: hecha (p2d `69d5fcf`, p3a `646228b`, p3b `0bd4cf1`, p3c `df3310c`). 1534 tests de frontend (97 archivos).
+- Pulido 3: p2d `69d5fcf`, p3a `646228b`, p3b `0bd4cf1`, p3c `df3310c`.
 - Eventos recurrentes (completos): backend `5417722` (845 tests de backend); frontend A `f5a79cb` y B `3e5749a` (1704 tests de frontend, 102 archivos).
-- Login y multiusuario (17/11; detalle en el brief y `CLAUDE.md`): completo: backend L1a `6a2ec6e`, L1b `56fb197`, L2 `57c33da`; frontend F1 `2147306` (1791 tests, 109 archivos). Despliegue (plan en `claude/plan-despliegue.md`): P0 hecha (20/12), D1 backend listo para producción `a7cb6d5`, D2 backend en Cloud Run `eeb1053` y D3 frontend en Vercel `dd81ce5` y D4 cierre `617a541` (`docs/despliegue.md`); fase 1 adelantada (el viaje de Felipe es la prueba en el teléfono): M1a navegación móvil `43e1c9b`, M2 PWA `7c2ec58` y M1b pulido móvil `ad67653`; lista de Felipe (21/12): T1 tareas puntuales `dd01c52`, I1 idea como hoja `d832e38` y `7d88725` y C1 deslizar en el calendario `b8d7a8c`; siguen ← V1 pulido de lectura, S1 a S3 sin conexión (jueves 24/12, último despliegue) e I2 vincular ideas si hay hueco; después del viaje, S4 (editar sin conexión), T2 página de la tarea y 9f (decisiones en el brief).
+- Login, despliegue (fase 0) y móvil (M1a, M2, M1b): completos; hashes en la cabecera y detalle en el brief. Lista de Felipe: T1 `dd01c52`, I1 `d832e38` y `7d88725`, C1 `b8d7a8c`, V1 `7d5c07f`; siguen ← S1 anotar sin conexión (S1a tareas, S1b ideas; diseño en `claude/s1-sin-conexion.md` del proyecto), S2 y S3 (hasta el jueves 24/12, último despliegue) e I2 vincular ideas si hay hueco; después del viaje, S4 (editar sin conexión), T2 página de la tarea y 9f (decisiones en el brief).
 - Opcional: 9f Vista de día (ver «Pulido 2»).
 
 Sesiones con Sonnet; `/clear` entre rebanadas. Escritorio primero, móvil después (layout responsive desde el inicio, PWA más adelante).
@@ -290,5 +297,5 @@ Boceto de referencia: canvas "AGoals — Pantalla Hoy (claro y oscuro)" en claud
   - `useCofre` y `useRecomendacion` siguen con la consulta directa de `['proyectos']`/`['objetivos']` (2c los dejó fuera a propósito); pasarlos a `useListasVinculo` si se toca alguno.
   - Foco a `body` cuando la acción elimina el control usado: el Pulido 3 lo cubrió en Hoy, Cofre, Ideas, vínculos y recordatorios; revisar el resto al tocarlo. El retorno desde «⋯» depende de que el diálogo se monte en el mismo ciclo que el `onSelect`.
   - Hallazgos de usabilidad pendientes, móvil y «Entendido todos»: ver Pulido 3. Lo móvil que sigue pendiente, en «Móvil (M1a)».
-  - Suite lenta (~400 s) con timeouts intermitentes bajo carga (SubtareaDialog en M1b; AccionesTarea e IdeasPage en T1): probar reusar jsdom (`pool: 'vmThreads'` o `isolate: false`).
+  - Suite lenta con timeouts intermitentes bajo carga (con `--maxWorkers=2` y timeouts de 60 s pasa entera; el fallo de `HojaIdea` era una carrera del test, corregida en `2b06bed`): probar reusar jsdom (`pool: 'vmThreads'` o `isolate: false`).
 - **Descartado (12/11):** selector de hora propio, % de progreso en objetivos, hora del aviso parametrizable, evento y recordatorio en un paso, campana de recordatorio en el calendario y ampliar la tarjeta «Próximos» (3, intencional). **21/12:** widgets de Android (exigen app nativa).
