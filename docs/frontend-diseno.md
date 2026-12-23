@@ -1,6 +1,6 @@
 # AGoals: decisiones de diseño del frontend (rebanadas 8 y 9)
 
-> Fijadas el 7/11/2026; actualizadas el 23/12/2026 (hecho hasta 5c, 8.3c y los Pulidos 2 y 3; eventos recurrentes completos; login completo (backend L1a `6a2ec6e`, L1b `56fb197`, L2 `57c33da`; frontend F1 `2147306`); fase 0 del despliegue cerrada: P0, D1 `a7cb6d5`, D2 `eeb1053`, D3 `dd81ce5` (en `agoals.vercel.app`) y D4 `617a541` (`docs/despliegue.md`); fase 1: M1a `43e1c9b` (navegación móvil y 44 px), M2 `7c2ec58` (PWA) y M1b `ad67653` (pulido móvil); lista de Felipe: T1 `dd01c52` (tareas puntuales), I1 (idea como hoja: `d832e38`, `7d88725`), C1 `b8d7a8c` (deslizar en el calendario), V1 `7d5c07f` (pulido de lectura), S1a `4de927a` (tareas sin conexión) y S1b `2092329` (ideas nuevas sin conexión); ver el orden de rebanadas). Complementa a `agoals-brief.md`; si se contradicen, avisar.
+> Fijadas el 7/11/2026; actualizadas el 23/12/2026 (hecho hasta 5c, 8.3c y los Pulidos 2 y 3; eventos recurrentes completos; login completo (backend L1a `6a2ec6e`, L1b `56fb197`, L2 `57c33da`; frontend F1 `2147306`); fase 0 del despliegue cerrada: P0, D1 `a7cb6d5`, D2 `eeb1053`, D3 `dd81ce5` (en `agoals.vercel.app`) y D4 `617a541` (`docs/despliegue.md`); fase 1: M1a `43e1c9b` (navegación móvil y 44 px), M2 `7c2ec58` (PWA) y M1b `ad67653` (pulido móvil); lista de Felipe: T1 `dd01c52` (tareas puntuales), I1 (idea como hoja: `d832e38`, `7d88725`), C1 `b8d7a8c` (deslizar en el calendario), V1 `7d5c07f` (pulido de lectura), S1a `4de927a` (tareas sin conexión), S1b `2092329` (ideas nuevas sin conexión) y S2 `0aafa5e` (ver la última copia); ver el orden de rebanadas). Complementa a `agoals-brief.md`; si se contradicen, avisar.
 
 ## Stack
 - Vite + React + **TypeScript (strict)**.
@@ -195,7 +195,6 @@ Sobre el backend L1a/L1b/L2 (contrato en el brief y `CLAUDE.md`). Sin dependenci
 - **`features/sesion/`:** `useSesion` (`['sesion']` → `/yo`; un 401 es `null`, no error; `staleTime` infinito); `RequiereSesion` envuelve al `Layout` y no monta páginas hasta que `/yo` responda (carga → `PantallaCargando`; `null` → `/login?volver=`; red/5xx → «Reintentar», P6); `VigiaSesion` (en `App`, fuera de las rutas) se suscribe a `alPerderSesion` y llama a `cerrarSesionLocal`; `limpiar.ts`: `limpiarDatos` (como `clear()` pero conserva `['sesion']`, P5) y la marca de «salida voluntaria» para que «Salir» no deje `?volver=`; `volver.ts` (`volverSeguro`: ruta interna, sin `//`, `/\` ni `/login`).
 - **`LoginPage` (`/login`, fuera del Layout):** «Recordarme» marcada por defecto (P1, «30 días»). 401 → vacía la contraseña y la enfoca (P4); 429 conserva todo. Al entrar: `limpiarDatos`, `['sesion']` y `volver` validado.
 - **«Salir»:** logout y, salga bien o mal, limpia y va a `/login`.
-- **Pendiente conocido:** un 401 tardío de una petición anterior al login podría cerrar la sesión nueva (ventana de segundos).
 
 ## Móvil: navegación y objetivos táctiles (M1a; commit `43e1c9b`)
 Solo frontend, sin dependencias. 1804 tests (111 archivos). Resuelve H-39 y, en lo central, H-40.
@@ -254,7 +253,7 @@ Solo frontend, sin dependencias; el service worker no cambia. 2212 tests (135 ar
 - **Sesión sin confirmar:** si `/yo` falla con status 0 y hay `agoals:ultimo-usuario`, la app se abre con él (`sinConfirmar`) y nada se envía hasta que `/yo` responda; a los 4 s, «Anotar mientras tanto». Solo «Salir» borra el último usuario; no pregunta, y lo pendiente queda en el dispositivo.
 - **Conexión (`sesion/conexion.ts`):** la dicen las peticiones, no solo `navigator.onLine`. `networkMode: 'always'` (`app/queryClient.ts`): por defecto TanStack deja PAUSADO un guardado sin red, sin error. `/yo`, el CSRF y la cola tienen tiempo máximo: una petición compartida colgada trababa todo.
 - **`TareaDialog` al crear:** sin red, con 5xx o tras 5 s se cierra con «Quedó en este dispositivo…»; cerrar durante «Guardando…» no cancela el envío; un 4xx sale en el diálogo.
-- **Límites:** lo pendiente no se ve en Hoy ni en el Cofre, y sin red las páginas muestran su error (S2); con el reloj del teléfono adelantado más de 5 min puede duplicarse.
+- **Límites:** lo pendiente no se ve en Hoy ni en el Cofre; con el reloj del teléfono adelantado más de 5 min puede duplicarse.
 
 ## Ideas nuevas sin conexión, S1b (commit `2092329`)
 Solo frontend, sin dependencias. 2288 tests (139 archivos). Probado en el Android de Felipe el 23/12. **Cambia I1b:** el borrador de una idea NUEVA se envía solo.
@@ -265,9 +264,19 @@ Solo frontend, sin dependencias. 2288 tests (139 archivos). Probado en el Androi
 - **A la vista:** «Guardada en este dispositivo · se enviará sola» (fase `enDispositivo`, reintenta cada 30 s) y «Seguir escribiendo» en «Por enviar».
 - **Límite:** una idea que YA se creó y se sigue escribiendo sin red queda en su borrador («Sin guardar») y sale al volver a abrirla; lo resuelve S4.
 
+## Ver la última copia sin conexión, S2 (commit `0aafa5e`)
+Solo frontend, sin dependencias; el service worker no cambia. 2375 tests (148 archivos) antes de los últimos arreglos. Probado en el Android de Felipe el 23/12. SOLO LECTURA. Todo en `features/copia/`.
+- **Qué se guarda:** seis listas completas (tareas, eventos, recordatorios, proyectos, objetivos, ideas) en `localStorage['agoals:copia:<usuario>:<lista>']`; claves en `lib/clavesListas.ts`. `VERSION_COPIA` SE SUBE si cambia uno de esos DTO. La cola y los borradores mandan: si no caben, se borran las copias (`lib/almacenamiento.ts`).
+- **Al día:** `volcado.ts` escribe cada cambio (solo con sesión confirmada); `MantenerCopia` trae de a una lo que falte, esté invalidado o tenga más de 5 min. `gcTime: Infinity` en las seis.
+- **Al entrar:** `ConCopia` (entre `RequiereSesion` y `Layout`) pone la copia en la caché antes de montar las páginas y la vacía al cambiar de cuenta. Agenda, eventos por rango y elementos por id se derivan (`derivar.ts`, `iniciales.ts` como `initialData`): sirve cualquier día. `agendaDesde` COPIA el orden de `TareaService.agendaDelDia`: si cambia uno, cambia el otro.
+- **`enCopia` (nunca se escribe desde la copia):** true con la sesión sin confirmar, sin conexión o con datos a la vista anteriores al último momento en que se confirmó la sesión o volvió la conexión. El `onMutate` de la `MutationCache` frena entonces TODA `useMutation` (exentas con `meta: { libreEnCopia: true }`: login y salir). La cola y el autoguardado no pasan por ahí.
+- **Diálogos:** los que arman un PUT con lo capturado al abrirse usan `useCongeladoEnCopia` y `NotaCopia`: abiertos sobre la copia no guardan hasta cerrarlos. Un diálogo de edición nuevo debe usarlo.
+- **A la vista:** franja «Sin conexión · datos de las 10:32» o «Actualizando · …» (más de 1 s); errores de carga por `errorVisible`; «Ver la última copia» a los 4 s. «Salir» borra la copia; un 401, no.
+- **Límites:** sin red no hay Recomendación, vista previa de borrado ni vencidos. Un diálogo abierto con señal y guardado horas después puede pisar cambios de otro dispositivo (S4).
+
 ## Orden de rebanadas
 - Fases 8 y 9, Pulidos y eventos recurrentes: completos; el commit de cada rebanada está en el título de su sección. Las que no tienen sección: 8.0 `07c1c25`; 8.1 `e9ba44d`; 8.2a `58d3df1`; 8.2b `fadac2b`; refactor previo al cofre `1e3256f`; 5e (backend) `f17aa98` y 5f (backend) `43ecec5` (semántica en el brief).
-- Login, despliegue (fase 0) y móvil (M1a, M2, M1b): completos; hashes en la cabecera y detalle en el brief. Lista de Felipe: T1 `dd01c52`, I1 `d832e38` y `7d88725`, C1 `b8d7a8c`, V1 `7d5c07f`, S1a `4de927a`, S1b `2092329`; siguen ← S2 ver la última copia (diseño en `claude/s2-ver-sin-conexion.md` del proyecto) y S3 (hasta el jueves 24/12, último despliegue) e I2 vincular ideas si hay hueco; después del viaje, S4 (editar sin conexión), T2 página de la tarea y 9f (decisiones en el brief).
+- Login, despliegue (fase 0) y móvil (M1a, M2, M1b): completos; hashes en la cabecera y detalle en el brief. Lista de Felipe: T1 `dd01c52`, I1 `d832e38` y `7d88725`, C1 `b8d7a8c`, V1 `7d5c07f`, S1a `4de927a`, S1b `2092329`, S2 `0aafa5e`; sigue ← S3 altas de proyectos y objetivos y vínculos sin conexión (falta el diseño; hasta el jueves 24/12, último despliegue) e I2 vincular ideas si hay hueco; después del viaje, S4 (editar sin conexión), T2 página de la tarea y 9f (decisiones en el brief).
 
 ## Estilo visual (decidido: par A)
 Boceto de referencia: canvas "AGoals — Pantalla Hoy (claro y oscuro)" en claude.ai.
@@ -305,6 +314,5 @@ Boceto de referencia: canvas "AGoals — Pantalla Hoy (claro y oscuro)" en claud
   - Plegar horas vacías en Hoy y en la semana (un evento nocturno estira el rango a 00–24).
   - Mostrar el proyecto/objetivo en las filas de Hoy (8.4b lo dejó fuera); filtro de vínculo del Cofre con búsqueda si la lista de proyectos crece.
   - `useCofre` y `useRecomendacion` siguen con la consulta directa de `['proyectos']`/`['objetivos']` (2c los dejó fuera a propósito); pasarlos a `useListasVinculo` si se toca alguno.
-  - Foco a `body` cuando la acción elimina el control usado: cubierto en Hoy, Cofre, Ideas, vínculos y recordatorios; revisar el resto al tocarlo.
   - Suite lenta con timeouts intermitentes bajo carga (con `--maxWorkers=2` y timeouts de 60 s pasa entera; el fallo de `HojaIdea` era una carrera del test, corregida en `2b06bed`): probar reusar jsdom (`pool: 'vmThreads'` o `isolate: false`).
 - **Descartado (12/11):** selector de hora propio, % de progreso en objetivos, hora del aviso parametrizable, evento y recordatorio en un paso, campana de recordatorio en el calendario y ampliar la tarjeta «Próximos» (3, intencional). **21/12:** widgets de Android (exigen app nativa).
