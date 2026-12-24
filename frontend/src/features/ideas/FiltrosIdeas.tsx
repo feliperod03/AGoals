@@ -51,7 +51,7 @@ export function FiltrosIdeas({ filtros, alCambiar, proyectos, objetivos }: Props
           </select>
         </label>
         {(vinculo.tipo === 'proyecto' || vinculo.tipo === 'objetivo') && (
-          <label className="flex flex-col gap-1 text-sm font-medium">
+          <label className="flex max-w-full flex-col gap-1 text-sm font-medium">
             {vinculo.tipo === 'proyecto' ? 'Proyecto' : 'Objetivo'}
             <select
               className={CAMPO}

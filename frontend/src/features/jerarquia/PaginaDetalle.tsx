@@ -133,7 +133,7 @@ export function PaginaDetalle<T extends ItemJerarquico, R>({ config, idParam, da
 
       <Tarjeta titulo="Datos">
         <p className={item.descripcion ? 'mb-4 text-sm whitespace-pre-wrap' : 'mb-4 text-sm text-mut'}>{item.descripcion || 'Sin descripción.'}</p>
-        <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-sm">
+        <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-2 text-sm">
           <dt className="text-mut">Padre</dt>
           <dd>
             {item.padreId === null ? (
