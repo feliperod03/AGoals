@@ -29,20 +29,28 @@ import type { Acciones } from './useAccionesTarea'
 import { useGuardarTarea } from './useGuardarTarea'
 import { useTareaMadre } from './useTareaMadre'
 
-/** `{}` crea una tarea; `{ tarea }` edita; `{ padre }` crea una subtarea de `padre`. */
-export interface EstadoTareaDialog {
-  tarea?: Tarea
+/** `{}` crea una tarea; `{ padre }`, una subtarea de `padre`; `vinculo` = el proyecto u objetivo ya elegido al abrir (I2). */
+export interface CrearTarea {
+  tarea?: undefined
   padre?: Tarea
+  vinculo?: Partial<VinculoTarea>
 }
 
-interface Props {
-  /** Cerrado si es `null`. */
-  abierto: EstadoTareaDialog | null
+interface EditarTarea {
+  tarea: Tarea
+  padre?: undefined
+}
+
+export type EstadoTareaDialog = CrearTarea | EditarTarea
+
+interface PropsComunes {
   alCerrar: () => void
   /** Se llama tras guardar con el mensaje de confirmación (para el aria-live de la página). */
   alGuardar: (mensaje: string) => void
-  acciones: Acciones
 }
+
+/** `abierto` es `null` si está cerrado. Editar exige `acciones`; una página que solo crea no las necesita. */
+type Props = PropsComunes & ({ abierto: EstadoTareaDialog | null; acciones: Acciones } | { abierto: CrearTarea | null; acciones?: undefined })
 
 /** Diálogo para crear o editar una tarea (mismo formulario). El formulario se monta de nuevo cada vez que se abre. */
 export function TareaDialog({ abierto, alCerrar, alGuardar, acciones }: Props) {
@@ -58,6 +66,7 @@ export function TareaDialog({ abierto, alCerrar, alGuardar, acciones }: Props) {
           <Formulario
             tarea={abierto.tarea}
             padre={abierto.padre}
+            vinculoInicial={abierto.tarea ? undefined : abierto.vinculo}
             alCerrar={alCerrar}
             alGuardar={alGuardar}
             acciones={acciones}
@@ -73,6 +82,7 @@ export function TareaDialog({ abierto, alCerrar, alGuardar, acciones }: Props) {
 function Formulario({
   tarea,
   padre,
+  vinculoInicial,
   alCerrar,
   alGuardar,
   acciones,
@@ -81,9 +91,10 @@ function Formulario({
 }: {
   tarea?: Tarea
   padre?: Tarea
+  vinculoInicial?: Partial<VinculoTarea>
   alCerrar: () => void
   alGuardar: (mensaje: string) => void
-  acciones: Acciones
+  acciones?: Acciones
   selectorAbierto: MutableRefObject<boolean>
   cierreRef: MutableRefObject<(() => void) | null>
 }) {
@@ -96,8 +107,8 @@ function Formulario({
   const congelado = useCongeladoEnCopia(tarea !== undefined)
   // `undefined` = el usuario no tocó el campo "Madre": el PUT conserva el padreId original.
   const [madreElegida, setMadreElegida] = useState<MadreElegida>()
-  // Solo al crear (S3b). Vacío siempre: una subtarea no hereda el proyecto ni el objetivo de su madre.
-  const [vinculo, setVinculo] = useState<VinculoTarea>({ proyectoId: null, objetivoId: null })
+  // Solo al crear (S3b). Vacío salvo que se abra desde un detalle (I2): una subtarea no hereda el vínculo de su madre.
+  const [vinculo, setVinculo] = useState<VinculoTarea>({ proyectoId: null, objetivoId: null, ...vinculoInicial })
   const {
     register,
     handleSubmit,
@@ -239,19 +250,19 @@ function Formulario({
         </Campo>
       </div>
 
-      {(guardar.error || acciones.error || alta.error) && (
+      {(guardar.error || acciones?.error || alta.error) && (
         <p role="alert" className="rounded-xl border border-alta px-3 py-2 text-sm text-tx">
-          {alta.error ?? guardar.error?.message ?? acciones.error}
+          {alta.error ?? guardar.error?.message ?? acciones?.error}
         </p>
       )}
 
       <DialogFooter className="justify-between">
-        {tarea ? <AccionesDeLaTarea tarea={tarea} acciones={acciones} bloqueado={guardando || congelado} /> : <span />}
+        {tarea && acciones ? <AccionesDeLaTarea tarea={tarea} acciones={acciones} bloqueado={guardando || congelado} /> : <span />}
         <div className="flex flex-wrap justify-end gap-2">
           <Button type="button" variant="secondary" onClick={cerrar}>
             Cancelar
           </Button>
-          <Button type="submit" disabled={guardando || acciones.pendiente || congelado}>
+          <Button type="submit" disabled={guardando || acciones?.pendiente || congelado}>
             {guardando ? 'Guardando…' : 'Guardar'}
           </Button>
         </div>

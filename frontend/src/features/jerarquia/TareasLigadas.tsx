@@ -28,19 +28,21 @@ interface Props {
   textoVacio: string
   /** Nombre del proyecto/objetivo (para los avisos). */
   nombre: string
-  /** Solo con el proyecto/objetivo abierto se ofrece «Vincular una existente» (como «Agregar proyecto» de 8.4a2). */
+  /** Solo con el proyecto/objetivo abierto se ofrecen «Nueva tarea» y «Vincular una existente» (como «Agregar proyecto» de 8.4a2). */
   abierto: boolean
+  /** «Nueva tarea» (I2): el diálogo lo monta la página, porque esta carpeta no puede importar `TareaDialog`. */
+  alNuevaTarea: () => void
   /** Aviso flotante de la página (la región `status` es única por página). */
   alMensaje: (mensaje: string) => void
 }
 
 /**
  * Tareas ligadas directamente a un proyecto u objetivo, con «Quitar» en cada una (solo las ligadas directamente,
- * no las subtareas anidadas) y «Vincular una existente» (8.4b). Aquí no hay «crear nueva»: desde S3b una tarea se
- * crea ya ligada (en un solo POST) eligiendo el proyecto o el objetivo en «Nueva tarea». Sale de `useTodasLasTareas` (`['tareas','todas']`): cada mutación de tarea ya invalida el prefijo `['tareas']`,
- * así que se mantiene fresca sin código extra. Las subtareas ligadas también se anidan bajo su madre.
+ * no las subtareas anidadas), «Vincular una existente» (8.4b) y «Nueva tarea» (I2), que solo avisa a la página: ella
+ * monta el diálogo con este proyecto u objetivo ya elegido. Sale de `useTodasLasTareas` (`['tareas','todas']`): cada
+ * mutación de tarea ya invalida el prefijo `['tareas']`, así que se mantiene fresca sin código extra. Las subtareas ligadas también se anidan bajo su madre.
  */
-export function TareasLigadas({ campo, id, titulo, aclaracion, textoVacio, nombre, abierto, alMensaje }: Props) {
+export function TareasLigadas({ campo, id, titulo, aclaracion, textoVacio, nombre, abierto, alNuevaTarea, alMensaje }: Props) {
   const tipo: TipoVinculo = campo === 'proyectoId' ? 'proyecto' : 'objetivo'
   const tareas = useTodasLasTareas()
   // Mismas claves que el resto de la app (la página ya las tiene en caché); sirven para nombrar el otro proyecto/objetivo.
@@ -66,23 +68,29 @@ export function TareasLigadas({ campo, id, titulo, aclaracion, textoVacio, nombr
   return (
     <Tarjeta titulo={titulo}>
       {aclaracion && <p className="mb-3 text-sm text-mut">{aclaracion}</p>}
-      {abierto && tareas.data && (
+      {abierto && (
         <div className="mb-3 flex flex-col gap-3">
-          <div>
-            <Button
-              type="button"
-              variant="secondary"
-              size="sm"
-              disabled={vinculo.pendiente}
-              aria-expanded={vinculando}
-              aria-controls={`ligadas-vincular-${campo}`}
-              data-vincular-existente
-              onClick={() => setVinculando((v) => !v)}
-            >
-              Vincular una existente
+          <div className="flex flex-wrap gap-2">
+            {/* No espera a la lista de tareas: también sirve sin red. */}
+            <Button type="button" variant="secondary" size="sm" onClick={alNuevaTarea}>
+              Nueva tarea
             </Button>
+            {tareas.data && (
+              <Button
+                type="button"
+                variant="secondary"
+                size="sm"
+                disabled={vinculo.pendiente}
+                aria-expanded={vinculando}
+                aria-controls={`ligadas-vincular-${campo}`}
+                data-vincular-existente
+                onClick={() => setVinculando((v) => !v)}
+              >
+                Vincular una existente
+              </Button>
+            )}
           </div>
-          {vinculando && (
+          {vinculando && tareas.data && (
             <BuscadorTareas
               idInput={`ligadas-buscar-${campo}`}
               idPanel={`ligadas-vincular-${campo}`}

@@ -3,6 +3,7 @@ import { useParams } from 'react-router-dom'
 
 import { ErrorEnLinea, Tarjeta, TextoVacio } from '@/components/Tarjeta'
 import { Button } from '@/components/ui/button'
+import { TareaDialog, type CrearTarea } from '@/features/agenda/TareaDialog'
 import { IdeasLigadas } from '@/features/ideas/IdeasLigadas'
 import { CONFIG_OBJETIVO, CONFIG_PROYECTO } from '@/features/jerarquia/config'
 import { ItemDialog } from '@/features/jerarquia/ItemDialog'
@@ -20,9 +21,10 @@ import { AgregarProyectoDialog } from './AgregarProyectoDialog'
 import { ErrorDeCarga } from '@/features/copia/ErrorDeCarga'
 import { errorVisible } from '@/features/copia/estado'
 
-/** Detalle de un objetivo (8.4a): datos, subobjetivos, sus proyectos (8.4a2: agregar y quitar) y las tareas ligadas directamente (8.4b: quitar y vincular). */
+/** Detalle de un objetivo (8.4a): datos, subobjetivos, sus proyectos (8.4a2: agregar y quitar) y las tareas ligadas directamente (8.4b: quitar y vincular; I2: crear). */
 export function ObjetivoPage() {
   const { id } = useParams()
+  const [nuevaTarea, setNuevaTarea] = useState<CrearTarea | null>(null)
   return (
     <PaginaDetalle
       config={CONFIG_OBJETIVO}
@@ -38,9 +40,14 @@ export function ObjetivoPage() {
             textoVacio="Este objetivo no tiene tareas ligadas directamente."
             nombre={o.nombre}
             abierto={esAbierto(o.estado)}
+            alNuevaTarea={() => {
+              contexto.cerrarAviso()
+              setNuevaTarea({ vinculo: { objetivoId: o.id } })
+            }}
             alMensaje={contexto.alMensaje}
           />
           <IdeasLigadas campo="objetivoId" id={o.id} />
+          <TareaDialog abierto={nuevaTarea} alCerrar={() => setNuevaTarea(null)} alGuardar={contexto.alMensaje} />
         </>
       )}
     />

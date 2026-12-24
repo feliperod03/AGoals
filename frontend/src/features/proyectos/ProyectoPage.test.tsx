@@ -119,8 +119,8 @@ describe('ProyectoPage: datos', () => {
     expect(within(tareas).queryByText('De otro proyecto')).not.toBeInTheDocument()
     expect(within(tareas).queryByText('De un objetivo')).not.toBeInTheDocument()
     expect(within(tareas).queryByText('Suelta')).not.toBeInTheDocument()
-    // Solo «Quitar» por tarea ligada directamente y «Vincular una existente»: ni menús ni enlaces.
-    expect(within(tareas).getAllByRole('button').map((b) => b.textContent)).toEqual(['Vincular una existente', 'Quitar', 'Quitar', 'Quitar'])
+    // Solo «Quitar» por tarea ligada directamente, «Nueva tarea» y «Vincular una existente»: ni menús ni enlaces.
+    expect(within(tareas).getAllByRole('button').map((b) => b.textContent)).toEqual(['Nueva tarea', 'Vincular una existente', 'Quitar', 'Quitar', 'Quitar'])
     expect(within(tareas).queryByRole('link')).not.toBeInTheDocument()
     // La subtarea ligada cuelga de su madre.
     const madre = within(tareas).getByText('Pedir presupuesto').closest('li')!

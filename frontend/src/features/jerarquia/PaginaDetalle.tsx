@@ -23,6 +23,8 @@ import { errorVisible } from '@/features/copia/estado'
 /** Lo que la página presta a sus secciones: el aviso flotante, para que haya una sola región `status`. */
 export interface ContextoDetalle {
   alMensaje: (mensaje: string) => void
+  /** Quita el aviso al abrir un diálogo: flota encima y taparía «Guardar» (como en Hoy y en el Cofre). */
+  cerrarAviso: () => void
 }
 
 interface Props<T extends ItemJerarquico, R> {
@@ -61,7 +63,7 @@ export function PaginaDetalle<T extends ItemJerarquico, R>({ config, idParam, da
   const padre = item?.padreId != null ? lista.data?.find((i) => i.id === item.padreId) : undefined
   const hijos = item && lista.data ? ordenar(filtrar(lista.data.filter((i) => i.padreId === item.id && i.id !== item.id), { estado: 'todos', busqueda: '' })) : []
 
-  const contexto: ContextoDetalle = { alMensaje: confirmacion.mostrar }
+  const contexto: ContextoDetalle = { alMensaje: confirmacion.mostrar, cerrarAviso: confirmacion.cerrarTemporal }
 
   const volver = (
     <Link to={config.rutaBase} className={`mb-4 inline-flex items-center gap-1 text-sm text-mut hover:text-tx ${ENLACE}`}>
