@@ -1,6 +1,6 @@
 # AGoals: decisiones de diseño del frontend (rebanadas 8 y 9)
 
-> Fijadas el 7/11/2026; actualizadas el 24/12/2026 (hecho hasta 5c, 8.3c y los Pulidos 2 y 3; eventos recurrentes completos; login completo (backend L1a `6a2ec6e`, L1b `56fb197`, L2 `57c33da`; frontend F1 `2147306`); fase 0 del despliegue cerrada: P0, D1 `a7cb6d5`, D2 `eeb1053`, D3 `dd81ce5` (en `agoals.vercel.app`) y D4 `617a541` (`docs/despliegue.md`); fase 1: M1a `43e1c9b` (navegación móvil y 44 px), M2 `7c2ec58` (PWA) y M1b `ad67653` (pulido móvil); lista de Felipe: T1 `dd01c52` (tareas puntuales), I1 (idea como hoja: `d832e38`, `7d88725`), C1 `b8d7a8c` (deslizar en el calendario), V1 `7d5c07f` (pulido de lectura), S1a `4de927a` (tareas sin conexión), S1b `2092329` (ideas nuevas sin conexión), S2 `0aafa5e` (ver la última copia) y S3a `e222745` (proyectos y objetivos sin conexión); ver el orden de rebanadas). Complementa a `agoals-brief.md`; si se contradicen, avisar.
+> Fijadas el 7/11/2026; actualizadas el 24/12/2026 (hecho hasta 5c, 8.3c y los Pulidos 2 y 3; eventos recurrentes completos; login completo (backend L1a `6a2ec6e`, L1b `56fb197`, L2 `57c33da`; frontend F1 `2147306`); fase 0 del despliegue cerrada: P0, D1 `a7cb6d5`, D2 `eeb1053`, D3 `dd81ce5` (en `agoals.vercel.app`) y D4 `617a541` (`docs/despliegue.md`); fase 1: M1a `43e1c9b` (navegación móvil y 44 px), M2 `7c2ec58` (PWA) y M1b `ad67653` (pulido móvil); lista de Felipe: T1 `dd01c52` (tareas puntuales), I1 (idea como hoja: `d832e38`, `7d88725`), C1 `b8d7a8c` (deslizar en el calendario), V1 `7d5c07f` (pulido de lectura), S1a `4de927a` (tareas sin conexión), S1b `2092329` (ideas nuevas sin conexión), S2 `0aafa5e` (ver la última copia), S3a `e222745` (proyectos y objetivos sin conexión) y S3b `c863085` (tarea nueva ya ligada); ver el orden de rebanadas). Complementa a `agoals-brief.md`; si se contradicen, avisar.
 
 ## Stack
 - Vite + React + **TypeScript (strict)**.
@@ -282,9 +282,17 @@ Solo frontend, sin dependencias. 2450 tests (152 archivos). Probado en el Androi
 - **`queryFn` siempre envuelta** (`() => getProyectos()`): con `opciones` en la firma, TanStack le pasaría su contexto.
 - **Límites:** lo pendiente se ve solo en «Por enviar»; si el padre o el objetivo se borró mientras tanto, queda rechazado con el motivo y el texto a la vista, y hay que crearlo de nuevo.
 
+## Tarea nueva ya ligada, S3b (commit `c863085`)
+Backend y frontend, sin dependencias ni migraciones. 2484 tests de frontend (154 archivos) y 962 de backend. Desplegada y probada en el Android de Felipe el 24/12.
+- **Un solo POST:** `POST /api/tareas` acepta `proyectoId` y `objetivoId`, opcionales y compatibles entre sí (inexistente o ajeno: 400, sin crear nada). El PUT los ignora: el vínculo se cambia con «Proyecto y objetivo…» (8.4b).
+- **`agenda/CamposVinculo.tsx`:** dos `<select>` en `TareaDialog`, solo al crear (tarea o subtarea; no se hereda de la madre). Ofrecen los abiertos y siempre el elegido. Se deshabilitan solo si no hay `data`, NO por `isError`: sin red la lista de la copia está, aunque su refresco falle.
+- **Cola:** `CAMPOS.tarea` suma los dos ids; lo guardado por versiones anteriores no los trae y se sigue leyendo (ausente = `null`). «Por enviar» dice «Ligada a un proyecto» y «Ligada a un objetivo».
+- **Arreglos de paso:** «Por enviar» queda cerrado al vaciarse la cola (antes reaparecía solo) y más margen en un test inestable de S2.
+- **Límites:** no hay «Nueva tarea» en el detalle de un proyecto u objetivo; un vínculo cambiado en otro dispositivo tras perderse la respuesta puede dejar un duplicado.
+
 ## Orden de rebanadas
 - Fases 8 y 9, Pulidos y eventos recurrentes: completos; el commit de cada rebanada está en el título de su sección. Las que no tienen sección: 8.0 `07c1c25`; 8.1 `e9ba44d`; 8.2a `58d3df1`; 8.2b `fadac2b`; refactor previo al cofre `1e3256f`; 5e (backend) `f17aa98` y 5f (backend) `43ecec5` (semántica en el brief).
-- Login, despliegue (fase 0) y móvil (M1a, M2, M1b): completos; hashes en la cabecera y detalle en el brief. Lista de Felipe: T1 `dd01c52`, I1 `d832e38` y `7d88725`, C1 `b8d7a8c`, V1 `7d5c07f`, S1a `4de927a`, S1b `2092329`, S2 `0aafa5e`, S3a `e222745`; sigue ← S3b crear una tarea ya ligada a un proyecto u objetivo, con y sin conexión (el POST de tareas acepta los ids; el backend se despliega antes del push; hasta el jueves 24/12, último despliegue) e I2 vincular ideas si hay hueco; después del viaje, S4 (editar sin conexión), T2 página de la tarea y 9f (decisiones en el brief).
+- Login, despliegue (fase 0) y móvil (M1a, M2, M1b): completos; hashes en la cabecera y detalle en el brief. Lista de Felipe: T1 `dd01c52`, I1 `d832e38` y `7d88725`, C1 `b8d7a8c`, V1 `7d5c07f`, S1a `4de927a`, S1b `2092329`, S2 `0aafa5e`, S3a `e222745`, S3b `c863085`; pausa por el viaje desde el 25/12; sigue ← I2 vincular ideas si hay hueco; después del viaje, S4 (editar sin conexión), T2 página de la tarea y 9f (decisiones en el brief).
 
 ## Estilo visual (decidido: par A)
 Boceto de referencia: canvas "AGoals — Pantalla Hoy (claro y oscuro)" en claude.ai.
