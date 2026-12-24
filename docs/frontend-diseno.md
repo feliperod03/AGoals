@@ -1,6 +1,6 @@
 # AGoals: decisiones de diseño del frontend (rebanadas 8 y 9)
 
-> Fijadas el 7/11/2026; actualizadas el 24/12/2026 (hecho hasta 5c, 8.3c y los Pulidos 2 y 3; eventos recurrentes completos; login completo (backend L1a `6a2ec6e`, L1b `56fb197`, L2 `57c33da`; frontend F1 `2147306`); fase 0 del despliegue cerrada: P0, D1 `a7cb6d5`, D2 `eeb1053`, D3 `dd81ce5` (en `agoals.vercel.app`) y D4 `617a541` (`docs/despliegue.md`); fase 1: M1a `43e1c9b` (navegación móvil y 44 px), M2 `7c2ec58` (PWA) y M1b `ad67653` (pulido móvil); lista de Felipe: T1 `dd01c52` (tareas puntuales), I1 (idea como hoja: `d832e38`, `7d88725`), C1 `b8d7a8c` (deslizar en el calendario), V1 `7d5c07f` (pulido de lectura), S1a `4de927a` (tareas sin conexión), S1b `2092329` (ideas nuevas sin conexión), S2 `0aafa5e` (ver la última copia), S3a `e222745` (proyectos y objetivos sin conexión) y S3b `c863085` (tarea nueva ya ligada); ver el orden de rebanadas). Complementa a `agoals-brief.md`; si se contradicen, avisar.
+> Fijadas el 7/11/2026; actualizadas el 24/12/2026 (hecho hasta 5c, 8.3c y los Pulidos 2 y 3; eventos recurrentes completos; login completo (backend L1a `6a2ec6e`, L1b `56fb197`, L2 `57c33da`; frontend F1 `2147306`); fase 0 del despliegue cerrada: P0, D1 `a7cb6d5`, D2 `eeb1053`, D3 `dd81ce5` (en `agoals.vercel.app`) y D4 `617a541` (`docs/despliegue.md`); fase 1: M1a `43e1c9b` (navegación móvil y 44 px), M2 `7c2ec58` (PWA) y M1b `ad67653` (pulido móvil); lista de Felipe: T1 `dd01c52` (tareas puntuales), I1 (idea como hoja: `d832e38`, `7d88725`), C1 `b8d7a8c` (deslizar en el calendario), V1 `7d5c07f` (pulido de lectura), S1a `4de927a` (tareas sin conexión), S1b `2092329` (ideas nuevas sin conexión), S2 `0aafa5e` (ver la última copia), S3a `e222745` (proyectos y objetivos sin conexión), S3b `c863085` (tarea nueva ya ligada), I2a `1140c1d` («Nueva tarea» en el detalle) y A1 `fb8f3f7` (respuesta táctil y animaciones); arreglo del selector de objetivo `0a5761d`; ver el orden de rebanadas). Complementa a `agoals-brief.md`; si se contradicen, avisar.
 
 ## Stack
 - Vite + React + **TypeScript (strict)**.
@@ -288,11 +288,28 @@ Backend y frontend, sin dependencias ni migraciones. 2484 tests de frontend (154
 - **`agenda/CamposVinculo.tsx`:** dos `<select>` en `TareaDialog`, solo al crear (tarea o subtarea; no se hereda de la madre). Ofrecen los abiertos y siempre el elegido. Se deshabilitan solo si no hay `data`, NO por `isError`: sin red la lista de la copia está, aunque su refresco falle.
 - **Cola:** `CAMPOS.tarea` suma los dos ids; lo guardado por versiones anteriores no los trae y se sigue leyendo (ausente = `null`). «Por enviar» dice «Ligada a un proyecto» y «Ligada a un objetivo».
 - **Arreglos de paso:** «Por enviar» queda cerrado al vaciarse la cola (antes reaparecía solo) y más margen en un test inestable de S2.
-- **Límites:** no hay «Nueva tarea» en el detalle de un proyecto u objetivo; un vínculo cambiado en otro dispositivo tras perderse la respuesta puede dejar un duplicado.
+- **Límites:** un vínculo cambiado en otro dispositivo tras perderse la respuesta puede dejar un duplicado.
+
+## «Nueva tarea» en el detalle, I2a (commit `1140c1d`)
+Solo frontend, sin dependencias. 12 tests nuevos. Probada en el Android de Felipe el 24/12.
+- Botón «Nueva tarea» en la tarjeta de tareas ligadas, solo con el proyecto u objetivo abierto y sin esperar a la lista de tareas (sirve sin red). Abre `TareaDialog` con el vínculo ya elegido; se puede cambiar o quitar. Al guardar se queda en el detalle.
+- **Capas:** `TareasLigadas` solo avisa (`alNuevaTarea`); el diálogo lo montan `ProyectoPage` y `ObjetivoPage`. `EstadoTareaDialog` = `CrearTarea | EditarTarea`; `acciones` es opcional solo para crear (editar sin ella no compila). `ContextoDetalle` suma `cerrarAviso`, porque el aviso flota sobre el diálogo.
+- **Pendiente:** I2b («Nueva idea» en el detalle) e I2c (vincular una idea existente).
+
+## Respuesta táctil y animaciones, A1 (commit `fb8f3f7`)
+Solo frontend, sin dependencias. Probada en el Android de Felipe el 24/12.
+- **Base:** duraciones y curva en `index.css` (`--dur-pulsar` 100 ms, `--dur-entrar` 200, `--dur-max` 250, `--curva-entrar`); utilidades `entra-fundido` y `entra-flotante`, con keyframes propios porque los de `tw-animate-css` animan también `filter`. `lib/animar.ts` (`element.animate`) cancela la anterior del mismo elemento y no deja nada puesto al terminar.
+- **Pulsar (`components/ui/pulsar.ts`):** `PULSAR` (botones: escala 0,97), `PULSAR_FONDO` (filas y celdas), `PULSAR_VELO` (botones invisibles de evento) y `PULSAR_BLOQUE`. Reemplazan a `transition-colors`, no se suman. Un control nuevo hecho a mano debe usar una.
+- **Pestañas:** píldora que se desliza en la barra inferior (solo CSS, celda de la rejilla) y en «Mes | Semana».
+- **Pantallas (`app/useEntradaPagina.ts`):** fundido de 0,3 a 1 sobre un envoltorio del `Outlet` SIN `key`: remontar la hoja de una idea nueva perdería el foco y el autoguardado, y `/ideas/nueva` → `/ideas/<id>` no se anima. El envoltorio nunca lleva `transform` (haría saltar al `Aviso`, que es `fixed`); lo que sube 8 px son las tarjetas (`data-tarjeta`), y no en el calendario, porque desviaría el scroll inicial de la semana (H-30).
+- **Calendario (`useEntradaCalendario`):** 12 px en horizontal desde el lado que corresponde; no sigue al dedo. **Hecha:** el círculo rebota solo si se tocó y el servidor confirmó.
+- **Sin animación de salida** en diálogos ni menús: el contenido se desmonta al cerrar y se vería vacío. Con «reducir movimiento» no se mueve nada.
+- **Límites:** con el filtro por defecto del Cofre el rebote no se ve (la tarea sale de la lista); los huecos de la semana no responden al toque.
+- **Arreglo `0a5761d`:** un objetivo de nombre largo hacía que el select «Objetivo» del detalle y los filtros de vínculo de Ideas y del Cofre se salieran de la pantalla, y con eso la barra inferior quedaba fuera. En una rejilla con un `<select>`, la columna va con `minmax(0,1fr)`, no `1fr`; una etiqueta flex que lo contiene, con `max-w-full`.
 
 ## Orden de rebanadas
 - Fases 8 y 9, Pulidos y eventos recurrentes: completos; el commit de cada rebanada está en el título de su sección. Las que no tienen sección: 8.0 `07c1c25`; 8.1 `e9ba44d`; 8.2a `58d3df1`; 8.2b `fadac2b`; refactor previo al cofre `1e3256f`; 5e (backend) `f17aa98` y 5f (backend) `43ecec5` (semántica en el brief).
-- Login, despliegue (fase 0) y móvil (M1a, M2, M1b): completos; hashes en la cabecera y detalle en el brief. Lista de Felipe: T1 `dd01c52`, I1 `d832e38` y `7d88725`, C1 `b8d7a8c`, V1 `7d5c07f`, S1a `4de927a`, S1b `2092329`, S2 `0aafa5e`, S3a `e222745`, S3b `c863085`; pausa por el viaje desde el 25/12; sigue ← I2 vincular ideas si hay hueco; después del viaje, S4 (editar sin conexión), T2 página de la tarea y 9f (decisiones en el brief).
+- Login, despliegue (fase 0) y móvil (M1a, M2, M1b): completos; hashes en la cabecera y detalle en el brief. Lista de Felipe: T1 `dd01c52`, I1 `d832e38` y `7d88725`, C1 `b8d7a8c`, V1 `7d5c07f`, S1a `4de927a`, S1b `2092329`, S2 `0aafa5e`, S3a `e222745`, S3b `c863085`, I2a `1140c1d`, A1 `fb8f3f7`; pausa por el viaje desde el 25/12; a la vuelta ← lo que falle en el viaje, I2b e I2c; después, T2 página de la tarea, S4 (editar sin conexión) y 9f, en un orden a confirmar (decisiones en el brief).
 
 ## Estilo visual (decidido: par A)
 Boceto de referencia: canvas "AGoals — Pantalla Hoy (claro y oscuro)" en claude.ai.
