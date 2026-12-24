@@ -1,6 +1,7 @@
 import { Ellipsis } from 'lucide-react'
 
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
+import { PULSAR } from '@/components/ui/pulsar'
 import { TACTIL_CUADRADO } from '@/components/ui/tactil'
 import { cn } from '@/lib/utils'
 import type { EstadoIdea } from '@/types/idea'
@@ -21,7 +22,7 @@ export function MenuHojaIdea({ estado, deshabilitado, alLigar, alConcluir, alRea
       <DropdownMenuTrigger
         aria-label="Acciones de la idea"
         disabled={deshabilitado}
-        className={cn('inline-flex size-9 shrink-0 items-center justify-center rounded-full text-mut hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:opacity-60', TACTIL_CUADRADO)}
+        className={cn('inline-flex size-9 shrink-0 items-center justify-center rounded-full text-mut hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:opacity-60', TACTIL_CUADRADO, PULSAR)}
       >
         <Ellipsis className="size-5" aria-hidden="true" />
       </DropdownMenuTrigger>

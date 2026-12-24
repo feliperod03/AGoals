@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 
 import { Button } from '@/components/ui/button'
 import { claseChip } from '@/components/ui/chip'
+import { PULSAR } from '@/components/ui/pulsar'
 import { TACTIL } from '@/components/ui/tactil'
 import { cn } from '@/lib/utils'
 import { CAMPO, FOCO } from './estilos'
@@ -130,10 +131,10 @@ export function PanelFiltros(p: Props) {
           aria-expanded={abierto}
           aria-controls="cofre-mas-filtros"
           onClick={() => setAbierto(!abierto)}
-          className={cn('inline-flex items-center gap-1 rounded-full px-3 py-1 text-sm text-mut hover:bg-muted', TACTIL, FOCO)}
+          className={cn('inline-flex items-center gap-1 rounded-full px-3 py-1 text-sm text-mut hover:bg-muted', TACTIL, PULSAR, FOCO)}
         >
           Más filtros{chips.length > 0 && ` (${chips.length})`}
-          <ChevronDown className={cn('size-4 transition-transform', abierto && 'rotate-180')} aria-hidden="true" />
+          <ChevronDown className={cn('size-4 motion-safe:transition-transform', abierto && 'rotate-180')} aria-hidden="true" />
         </button>
         {hayFiltrosActivos(f) && (
           <Button
@@ -162,7 +163,7 @@ export function PanelFiltros(p: Props) {
       </div>
 
       {abierto && (
-        <div id="cofre-mas-filtros" className="flex flex-col gap-4 rounded-xl border border-line p-4">
+        <div id="cofre-mas-filtros" className="entra-fundido flex flex-col gap-4 rounded-xl border border-line p-4">
           <div className="flex flex-wrap items-end gap-3">
             <label className="flex flex-col gap-1 text-sm font-medium">
               Fecha

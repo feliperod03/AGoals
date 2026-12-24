@@ -4,6 +4,7 @@ import * as React from 'react'
 
 import { cn } from '@/lib/utils'
 import { enfocarRespaldo } from './focoRespaldo'
+import { PULSAR } from './pulsar'
 import { tomarDisparador } from './retornoFoco'
 import { TACTIL_CUADRADO } from './tactil'
 
@@ -38,11 +39,12 @@ function ContenidoAbierto({ className, children, onCloseAutoFocus, ...props }: R
 
   return (
     <>
-      <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-tx/40 dark:bg-black/60 data-[state=open]:animate-in data-[state=open]:fade-in-0" />
+      <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-tx/40 dark:bg-black/60 data-[state=open]:entra-fundido" />
       <DialogPrimitive.Content
         className={cn(
           // Angosto: casi todo el ancho y alto con scroll interno; ancho: columna centrada.
           'fixed top-1/2 left-1/2 z-50 max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-lg -translate-x-1/2 -translate-y-1/2 scroll-pb-24 overflow-y-auto rounded-card bg-card p-5 text-tx shadow-card outline-none sm:p-6',
+          'data-[state=open]:entra-flotante',
           className,
         )}
         onCloseAutoFocus={alCerrarFoco}
@@ -54,6 +56,7 @@ function ContenidoAbierto({ className, children, onCloseAutoFocus, ...props }: R
           className={cn(
             'absolute top-3 right-3 inline-flex size-9 items-center justify-center rounded-full text-mut hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none',
             TACTIL_CUADRADO,
+            PULSAR,
           )}
         >
           <X className="size-4" aria-hidden="true" />

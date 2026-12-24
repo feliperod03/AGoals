@@ -2,6 +2,7 @@ import * as DropdownMenuPrimitive from '@radix-ui/react-dropdown-menu'
 import * as React from 'react'
 
 import { cn } from '@/lib/utils'
+import { PULSAR_FONDO } from './pulsar'
 import { recordarDisparador } from './retornoFoco'
 import { TACTIL } from './tactil'
 
@@ -47,7 +48,7 @@ function DropdownMenuContent({ className, sideOffset = 4, ...props }: React.Comp
       <DropdownMenuPrimitive.Content
         sideOffset={sideOffset}
         className={cn(
-          'z-50 min-w-40 rounded-xl border border-line bg-card p-1 text-tx shadow-card data-[state=open]:animate-in data-[state=open]:fade-in-0',
+          'z-50 min-w-40 rounded-xl border border-line bg-card p-1 text-tx shadow-card origin-(--radix-dropdown-menu-content-transform-origin) data-[state=open]:entra-flotante',
           className,
         )}
         {...props}
@@ -63,6 +64,7 @@ function DropdownMenuItem({ className, onSelect, ...props }: React.ComponentProp
       className={cn(
         'flex cursor-default items-center gap-2 rounded-lg px-3 py-2 text-sm outline-none select-none data-[disabled]:pointer-events-none data-[disabled]:opacity-50 data-[highlighted]:bg-muted [&_svg]:size-4 [&_svg]:shrink-0',
         TACTIL,
+        PULSAR_FONDO,
         className,
       )}
       onSelect={(e) => {

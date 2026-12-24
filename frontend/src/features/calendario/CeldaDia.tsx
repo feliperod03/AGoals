@@ -1,5 +1,6 @@
 import type { KeyboardEvent, MouseEvent, Ref } from 'react'
 
+import { PULSAR_FONDO } from '@/components/ui/pulsar'
 import { cn } from '@/lib/utils'
 import type { Evento } from '@/types/evento'
 import { etiquetaDia, eventoDelClic, recortarParaCelda, type ElementoDia } from './calendario'
@@ -66,6 +67,7 @@ export function CeldaDia({ fecha, hoy, elementos, delMes, seleccionada, alElegir
         onKeyDown={alTeclear}
         className={cn(
           'flex w-full flex-col items-stretch gap-1 p-1.5 text-left @min-[640px]:p-2',
+          PULSAR_FONDO,
           seleccionada && 'ring-2 ring-acc ring-inset',
         )}
       >

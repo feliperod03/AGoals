@@ -1,6 +1,7 @@
 import { X } from 'lucide-react'
 import type { ReactNode } from 'react'
 
+import { PULSAR } from '@/components/ui/pulsar'
 import { cn } from '@/lib/utils'
 
 interface PropsTarjeta {
@@ -14,7 +15,7 @@ interface PropsTarjeta {
 /** Tarjeta de la página Hoy: fondo `card`, radio ~18 px, sombra suave y título en Fraunces. */
 export function Tarjeta({ titulo, ariaLabel, children, className }: PropsTarjeta) {
   return (
-    <section aria-label={titulo === undefined ? ariaLabel : undefined} className={cn('rounded-card bg-card p-5 shadow-card', className)}>
+    <section data-tarjeta aria-label={titulo === undefined ? ariaLabel : undefined} className={cn('rounded-card bg-card p-5 shadow-card', className)}>
       {titulo !== undefined && <h2 className="mb-4 font-serif text-[22px] leading-tight">{titulo}</h2>}
       {children}
     </section>
@@ -42,7 +43,7 @@ export function ErrorEnLinea({ mensaje, alDescartar }: { mensaje: string; alDesc
         type="button"
         aria-label="Descartar error"
         onClick={alDescartar}
-        className="inline-flex size-7 shrink-0 items-center justify-center rounded-full text-mut hover:bg-muted hover:text-tx focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none max-sm:size-11"
+        className={cn('inline-flex size-7 shrink-0 items-center justify-center rounded-full text-mut hover:bg-muted hover:text-tx focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none max-sm:size-11', PULSAR)}
       >
         <X className="size-4" aria-hidden="true" />
       </button>

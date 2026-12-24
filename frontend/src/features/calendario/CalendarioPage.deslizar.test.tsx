@@ -376,3 +376,29 @@ describe('D8: llevar el título a la vista', () => {
     expect(Math.min(...scrollIntoView.mock.invocationCallOrder)).toBeLessThan(Math.min(...scrollTo.mock.invocationCallOrder))
   })
 })
+
+describe('entrada de la cuadrícula (A1)', () => {
+  const proto = Element.prototype as { animate?: unknown }
+  const animate = vi.fn<(cuadros: PropertyIndexedKeyframes) => { cancel: () => void }>(() => ({ cancel: () => undefined }))
+  const ultimo = () => (animate.mock.lastCall?.[0].transform as string[])[0]
+  beforeEach(() => {
+    animate.mockClear()
+    proto.animate = animate
+  })
+  afterEach(() => {
+    delete proto.animate
+  })
+
+  it.each([
+    ['mes', '/calendario?mes=2026-11', 'Mes'],
+    ['semana', '/calendario?vista=semana&dia=2026-11-10', 'Semana'],
+  ])('%s: el siguiente entra desde la derecha y el anterior desde la izquierda; no al montar', (_, ruta, nombre) => {
+    montar(ruta)
+    expect(animate).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByRole('button', { name: `${nombre} siguiente` }))
+    expect(ultimo()).toBe('translateX(12px)')
+    fireEvent.click(screen.getByRole('button', { name: `${nombre} anterior` }))
+    expect(ultimo()).toBe('translateX(-12px)')
+    expect(animate).toHaveBeenCalledTimes(2)
+  })
+})

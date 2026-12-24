@@ -1,5 +1,6 @@
 import { ArrowRight } from 'lucide-react'
 
+import { PULSAR_VELO } from '@/components/ui/pulsar'
 import { EstadoIcono } from '@/features/agenda/EstadoIcono'
 import { DibujoPuntual } from '@/features/agenda/MarcaPuntual'
 import { posicionBloque, type Colocacion, type Rango } from '@/features/agenda/horario'
@@ -91,7 +92,7 @@ export function BotonEditarEvento({
       aria-label={etiquetaEditarEvento(elemento)}
       title={tituloDeBloque(elemento)}
       onClick={() => alAbrirEvento(elemento.evento)}
-      className={cn('absolute inset-0 z-10 cursor-pointer focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none', className)}
+      className={cn('absolute inset-0 z-10 cursor-pointer focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none', PULSAR_VELO, className)}
     />
   )
 }

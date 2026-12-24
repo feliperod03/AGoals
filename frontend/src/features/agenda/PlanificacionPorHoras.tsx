@@ -1,10 +1,12 @@
 import { ChevronDown } from 'lucide-react'
 import { useId, useLayoutEffect, useRef, useState } from 'react'
 
+import { animar } from '@/lib/animar'
 import { aFechaLocal, formatearHoraDelDia, formatearMinutos, minutosDelDia } from '@/lib/fechas'
 import { cn } from '@/lib/utils'
 import type { Tarea } from '@/types/tarea'
 import { enfocarRespaldo } from '@/components/ui/focoRespaldo'
+import { PULSAR, PULSAR_BLOQUE } from '@/components/ui/pulsar'
 import { TACTIL } from '@/components/ui/tactil'
 import {
   PX_POR_HORA,
@@ -38,6 +40,7 @@ interface Props {
 export function PlanificacionPorHoras({ bloques, fecha, ahora, cargando, errores, alEditar }: Props) {
   const idPlanilla = useId()
   const boton = useRef<HTMLButtonElement>(null)
+  const planilla = useRef<HTMLDivElement>(null)
   // Fecha en la que se desplegó: al cambiar el día vuelve sola a plegada; salir de Hoy desmonta y también.
   const [desplegadoEn, setDesplegadoEn] = useState<string | null>(null)
   // Último elemento enfocado dentro de la tarjeta, para rescatar el foco si el paso de la hora lo pliega.
@@ -105,19 +108,23 @@ export function PlanificacionPorHoras({ bloques, fecha, ahora, cargando, errores
             type="button"
             aria-expanded={!plegado}
             aria-controls={idPlanilla}
-            onClick={() => setDesplegadoEn(plegado ? fecha : null)}
+            onClick={() => {
+              setDesplegadoEn(plegado ? fecha : null)
+              animar(planilla.current, { opacidad: [0.3, 1] })
+            }}
             className={cn(
               'mb-3 inline-flex items-center gap-1 rounded-full px-3 py-1 text-sm text-mut hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none',
               TACTIL,
+              PULSAR,
             )}
           >
             {plegado ? 'Ver horas anteriores' + (conNumero ? ` (${pliegue.escondidos})` : '') : 'Ocultar horas anteriores'}
-            <ChevronDown className={cn('size-4 transition-transform', !plegado && 'rotate-180')} aria-hidden="true" />
+            <ChevronDown className={cn('size-4 motion-safe:transition-transform', !plegado && 'rotate-180')} aria-hidden="true" />
           </button>
         )}
 
         {/* Sin anclaje de scroll: al desplegar se insertan horas encima de lo visible y el navegador no debe mover la página. */}
-        <div id={idPlanilla} className="py-3 [overflow-anchor:none]">
+        <div ref={planilla} id={idPlanilla} className="py-3 [overflow-anchor:none]">
           <div className="relative" style={{ height: alto }}>
             {horas.map((hora) => (
               <div key={hora} className="absolute inset-x-0" style={{ top: (hora - rango.inicioHora) * PX_POR_HORA }}>
@@ -181,6 +188,7 @@ function MarcaVista({ bloque, rango, alEditar }: { bloque: BloqueColocado & { ta
       className={cn(
         'absolute flex h-7 -translate-y-1/2 items-center rounded-full text-left focus-visible:z-20 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none',
         TACTIL,
+        PULSAR_BLOQUE,
       )}
       style={{
         top: topDeMinuto(bloque.inicioMin, rango),
@@ -215,6 +223,7 @@ function BloqueVista({ bloque, rango, alEditar }: { bloque: BloqueColocado & Rec
         corto ? 'flex items-center gap-2' : 'flex flex-col justify-start',
         recortado && 'rounded-t-none',
         tarea && 'focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none',
+        tarea && PULSAR_BLOQUE,
       )}
       title={etiqueta + ' — ' + bloque.titulo}
       style={{

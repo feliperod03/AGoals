@@ -3,6 +3,7 @@ import { Plus, Repeat } from 'lucide-react'
 import { PrioridadChip } from '@/components/PrioridadChip'
 import { Tarjeta, TextoVacio } from '@/components/Tarjeta'
 import { Button } from '@/components/ui/button'
+import { PULSAR_VELO } from '@/components/ui/pulsar'
 import { EstadoIcono } from '@/features/agenda/EstadoIcono'
 import { esAtrasada, formatearDiaSemana } from '@/lib/fechas'
 import { cn } from '@/lib/utils'
@@ -78,7 +79,7 @@ export function FilaDetalle({ elemento, hoy, alAbrirEvento }: { elemento: Elemen
           type="button"
           aria-label={etiquetaEditarEvento(elemento)}
           onClick={() => alAbrirEvento(elemento.evento)}
-          className="absolute inset-0 z-10 cursor-pointer rounded-xl focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+          className={cn('absolute inset-0 z-10 cursor-pointer rounded-xl focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none', PULSAR_VELO)}
         />
       )}
       <div aria-hidden={editable || undefined} className="flex flex-wrap items-center gap-2 text-xs">

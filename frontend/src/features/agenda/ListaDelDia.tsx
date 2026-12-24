@@ -1,5 +1,6 @@
 import { PrioridadChip } from '@/components/PrioridadChip'
 import { ErrorEnLinea, Tarjeta, TextoVacio } from '@/components/Tarjeta'
+import { PULSAR_FONDO } from '@/components/ui/pulsar'
 import { cn } from '@/lib/utils'
 import type { Tarea } from '@/types/tarea'
 import { BotonEstado } from './BotonEstado'
@@ -53,7 +54,7 @@ function Fila({ tarea, alEditar, acciones }: { tarea: Tarea; alEditar: (tarea: T
         <button
           type="button"
           onClick={() => alEditar(tarea)}
-          className={cn('flex min-w-0 flex-1 items-center gap-3 rounded-lg py-2.5 text-left', FOCO)}
+          className={cn('flex min-w-0 flex-1 items-center gap-3 rounded-lg py-2.5 text-left', FOCO, PULSAR_FONDO)}
         >
           <span className={cn('min-w-0 flex-1 truncate', cerrada && 'text-mut line-through')}>{tarea.titulo}</span>
           {tarea.prioridad && <PrioridadChip prioridad={tarea.prioridad} />}

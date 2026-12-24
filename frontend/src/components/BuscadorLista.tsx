@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 
+import { PULSAR_FONDO } from '@/components/ui/pulsar'
 import { normalizarTexto } from '@/lib/texto'
 import { cn } from '@/lib/utils'
 
@@ -67,7 +68,7 @@ export function BuscadorLista<T extends { id: number }>({
   }
 
   return (
-    <div id={idPanel} className="flex flex-col gap-2">
+    <div id={idPanel} className="entra-fundido flex flex-col gap-2">
       <label htmlFor={idInput} className="text-sm font-medium">
         {etiqueta}
       </label>
@@ -117,7 +118,7 @@ export function FilaBuscador({
         disabled={deshabilitado}
         aria-current={actual ? 'true' : undefined}
         onClick={alElegir}
-        className={cn('flex w-full flex-col px-3 py-2 text-left hover:bg-muted disabled:opacity-60', FOCO, actual && 'bg-muted font-medium')}
+        className={cn('flex w-full flex-col px-3 py-2 text-left hover:bg-muted disabled:opacity-60', FOCO, PULSAR_FONDO, actual && 'bg-muted font-medium')}
       >
         {children}
         {actual && <span className="sr-only"> (actual)</span>}

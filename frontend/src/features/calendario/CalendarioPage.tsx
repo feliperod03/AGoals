@@ -15,6 +15,7 @@ import { CuadriculaMes } from './CuadriculaMes'
 import { DetalleDia } from './DetalleDia'
 import { EncabezadoCalendario } from './EncabezadoCalendario'
 import { useDeslizar, type Sentido } from './useDeslizar'
+import { useEntradaCalendario } from './useEntradaCalendario'
 import { useEstadoCalendario } from './useEstadoCalendario'
 import { useEventosEnRango } from './useEventosEnRango'
 import { VistaSemana } from './VistaSemana'
@@ -40,6 +41,8 @@ export function CalendarioPage() {
   const botonNuevo = useRef<HTMLButtonElement>(null)
   const panelDetalle = useRef<HTMLElement>(null)
   const tituloRef = useRef<HTMLHeadingElement>(null)
+  const zona = useRef<HTMLDivElement>(null)
+  useEntradaCalendario(zona, vista, vista === 'semana' ? lunes : mes)
 
   const dias = useMemo(() => (vista === 'semana' ? diasDeLaSemana(lunes) : diasDeLaCuadricula(mes)), [vista, lunes, mes])
   const rango = rangoDeFechas(dias[0] as string, dias[dias.length - 1] as string)
@@ -152,7 +155,7 @@ export function CalendarioPage() {
 
       {vista === 'semana' ? (
         // Sin `overflow` en este envoltorio: rompería los encabezados sticky de la grilla.
-        <div {...deslizar} className="touch-pan-y touch-pinch-zoom">
+        <div ref={zona} {...deslizar} className="touch-pan-y touch-pinch-zoom">
           <VistaSemana
             dias={dias}
             dia={dia}
@@ -175,7 +178,7 @@ export function CalendarioPage() {
         */
         <div className="@container">
           <div className="flex flex-col gap-6 @min-[1224px]:flex-row @min-[1224px]:items-start">
-            <div {...deslizar} className="min-w-0 touch-pan-y touch-pinch-zoom @min-[1224px]:flex-[1_1_900px]">
+            <div ref={zona} {...deslizar} className="min-w-0 touch-pan-y touch-pinch-zoom @min-[1224px]:flex-[1_1_900px]">
               <CuadriculaMes
                 mes={mes}
                 hoy={hoy}

@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 
 import { PrioridadChip } from '@/components/PrioridadChip'
+import { PULSAR_FONDO } from '@/components/ui/pulsar'
 import { cn } from '@/lib/utils'
 import { ETIQUETA_ESTADO, esAbierto, type ItemJerarquico } from './tipos'
 
@@ -26,6 +27,7 @@ export function ListaEnlaces<T extends ItemJerarquico>({
             to={`${rutaBase}/${item.id}`}
             className={cn(
               'min-w-0 flex-1 truncate rounded-sm hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none',
+              PULSAR_FONDO,
               !esAbierto(item.estado) && 'text-mut line-through',
             )}
           >

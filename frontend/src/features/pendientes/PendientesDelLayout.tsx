@@ -2,6 +2,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { CloudOff, RefreshCw, UploadCloud } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 
+import { PULSAR } from '@/components/ui/pulsar'
 import { TACTIL } from '@/components/ui/tactil'
 import { useCopiaEnFranja } from '@/features/copia/estado'
 import { hayConexion, suscribirConexion, useConexion } from '@/features/sesion/conexion'
@@ -106,7 +107,7 @@ function Pendientes({ usuario, alSeguirEscribiendo }: { usuario: UsuarioSesion; 
                 setMotivoSeguir(null)
                 setAbierto(true)
               }}
-              className={`inline-flex items-center gap-2 rounded-full border border-line bg-card px-3 py-1.5 text-xs font-medium text-tx shadow-card transition-colors hover:bg-line/60 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none ${TACTIL}`}
+              className={`inline-flex items-center gap-2 rounded-full border border-line bg-card px-3 py-1.5 text-xs font-medium text-tx shadow-card hover:bg-line/60 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none ${TACTIL} ${PULSAR}`}
             >
               {conexion ? <UploadCloud className="size-4 text-gold" aria-hidden="true" /> : <CloudOff className="size-4 text-mut" aria-hidden="true" />}
               {texto}

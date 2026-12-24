@@ -1,4 +1,5 @@
 import { cn } from '@/lib/utils'
+import { PULSAR } from './pulsar'
 import { TACTIL } from './tactil'
 
 const FOCO = 'focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none'
@@ -11,6 +12,7 @@ export function claseChip(activo: boolean, extra?: string) {
   return cn(
     'rounded-full border px-3 py-1 text-sm',
     TACTIL,
+    PULSAR,
     FOCO,
     activo ? 'border-acc bg-acc text-acc-tx' : 'border-line bg-card hover:bg-muted',
     extra,

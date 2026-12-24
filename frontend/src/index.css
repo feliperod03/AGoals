@@ -37,6 +37,11 @@
   --radius: 1.125rem; /* ~18 px */
   /* Alto de la barra inferior de navegación (solo móvil, < md); `main` y el `Aviso` lo usan para no quedar tapados. */
   --alto-nav-movil: 4rem;
+  /* A1: duraciones y curva de TODAS las animaciones (las de JS las lee `lib/animar.ts`). Tope: --dur-max. */
+  --dur-pulsar: 100ms;
+  --dur-entrar: 200ms;
+  --dur-max: 250ms;
+  --curva-entrar: cubic-bezier(0.2, 0, 0, 1);
   --sombra-card: 0 1px 2px rgb(43 36 24 / 0.06), 0 4px 14px rgb(43 36 24 / 0.07);
 }
 
@@ -197,4 +202,30 @@
   background-origin: content-box;
   background-clip: content-box;
   min-height: calc(var(--renglon) * 8 + 0.5rem);
+}
+
+/*
+  A1: entradas de diálogos, menús y contenido que se despliega. Keyframes propios porque los de `tw-animate-css` animan
+  también `filter: blur(0)`. Usan `transform`, que se suma a la propiedad `translate` con la que se centran los diálogos, y no
+  llevan relleno: al terminar no queda nada puesto. Sin animación de salida (el contenido se desmonta al cerrar).
+*/
+@keyframes entrar-fundido {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes entrar-flotante {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.97);
+  }
+}
+@utility entra-fundido {
+  animation: entrar-fundido var(--dur-entrar) var(--curva-entrar);
+}
+@utility entra-flotante {
+  animation: entrar-flotante var(--dur-entrar) var(--curva-entrar);
+  @media (prefers-reduced-motion: reduce) {
+    animation-name: entrar-fundido;
+  }
 }

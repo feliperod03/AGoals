@@ -1,4 +1,5 @@
 import { PrioridadChip } from '@/components/PrioridadChip'
+import { PULSAR_FONDO } from '@/components/ui/pulsar'
 import { BotonEstado } from '@/features/agenda/BotonEstado'
 import { MenuAcciones } from '@/features/agenda/MenuAcciones'
 import type { Acciones } from '@/features/agenda/useAccionesTarea'
@@ -50,7 +51,7 @@ function Fila({ nodo, ...resto }: Omit<Props, 'nodos'> & { nodo: NodoCofre }) {
         <button
           type="button"
           onClick={() => alEditar(tarea)}
-          className={cn('flex min-w-0 flex-1 flex-col items-start gap-0.5 rounded-lg py-2 text-left', FOCO)}
+          className={cn('flex min-w-0 flex-1 flex-col items-start gap-0.5 rounded-lg py-2 text-left', FOCO, PULSAR_FONDO)}
         >
           <span className="flex w-full min-w-0 items-center gap-3">
             <span className={cn('min-w-0 flex-1 truncate', cerrada && 'text-mut line-through')}>{tarea.titulo}</span>

@@ -1,6 +1,7 @@
 import { CircleCheck, Lightbulb } from 'lucide-react'
 import { Link } from 'react-router-dom'
 
+import { PULSAR_FONDO } from '@/components/ui/pulsar'
 import type { ItemJerarquico } from '@/features/jerarquia/tipos'
 import { formatearFechaCorta } from '@/lib/fechas'
 import { cn } from '@/lib/utils'
@@ -45,7 +46,7 @@ function FilaIdea({ idea, vinculo, acciones, sinGuardar, alAbrir }: { idea: Idea
           to={`/ideas/${idea.id}`}
           state={{ desdeLista: true }}
           onClick={alAbrir}
-          className={cn('flex min-w-0 flex-1 flex-col gap-1 rounded-xl py-2 pointer-coarse:min-h-11', FOCO)}
+          className={cn('flex min-w-0 flex-1 flex-col gap-1 rounded-xl py-2 pointer-coarse:min-h-11', FOCO, PULSAR_FONDO)}
         >
           <span className="font-medium break-words">{idea.titulo}</span>
           <span className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-mut">

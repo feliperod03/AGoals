@@ -1,5 +1,6 @@
 import type { KeyboardEvent, MouseEvent, Ref } from 'react'
 
+import { PULSAR_FONDO } from '@/components/ui/pulsar'
 import { distribuirSolapes, type Rango } from '@/features/agenda/horario'
 import { LineaPuntual } from '@/features/agenda/MarcaPuntual'
 import { formatearDiaCorto, formatearMinutos, minutosDelDia } from '@/lib/fechas'
@@ -117,6 +118,7 @@ export function ColumnaDia({
           onKeyDown={alTeclear}
           className={cn(
             'flex items-center gap-1.5 rounded-full py-1 pr-1 pl-2.5 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none',
+            PULSAR_FONDO,
             seleccionada && 'ring-2 ring-acc',
           )}
         >

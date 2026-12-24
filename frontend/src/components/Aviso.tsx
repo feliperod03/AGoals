@@ -2,6 +2,7 @@ import { X } from 'lucide-react'
 import type { FocusEvent } from 'react'
 
 import { cn } from '@/lib/utils'
+import { PULSAR } from './ui/pulsar'
 import { TACTIL_CUADRADO } from './ui/tactil'
 
 interface Props {
@@ -64,6 +65,7 @@ export function Aviso({ mensaje, saliendo, persistente = false, alCerrar, alPaus
             className={cn(
               'inline-flex size-7 shrink-0 items-center justify-center rounded-full text-mut hover:bg-muted hover:text-tx focus-visible:outline-2 focus-visible:outline-offset-2',
               TACTIL_CUADRADO,
+              PULSAR,
             )}
           >
             <X className="size-4" aria-hidden="true" />
