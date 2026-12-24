@@ -1,15 +1,19 @@
 import type { Elecciones, ImpactoBorradoProyecto } from '@/types/impactoBorrado'
 import type { Proyecto, ProyectoRequest } from '@/types/proyecto'
 import type { Tarea } from '@/types/tarea'
-import { del, get, post, put } from './client'
+import { del, get, post, put, type OpcionesPeticion } from './client'
 
-/** Todos los proyectos, sin filtros (las pantallas filtran y arman el árbol en el cliente). */
-export function getProyectos(): Promise<Proyecto[]> {
-  return get<Proyecto[]>('/api/proyectos')
+/**
+ * Todos los proyectos, sin filtros (las pantallas filtran y arman el árbol en el cliente). `opciones`: la cola, para
+ * conciliar con tiempo máximo. Como `queryFn` va envuelta (`() => getProyectos()`): TanStack le pasaría su contexto.
+ */
+export function getProyectos(opciones?: OpcionesPeticion): Promise<Proyecto[]> {
+  return opciones ? get<Proyecto[]>('/api/proyectos', undefined, opciones) : get<Proyecto[]>('/api/proyectos')
 }
 
-export function crearProyecto(request: ProyectoRequest): Promise<Proyecto> {
-  return post<Proyecto>('/api/proyectos', request)
+/** `opciones` solo la usa la cola de pendientes (tiempo máximo); sin ella, como siempre. */
+export function crearProyecto(request: ProyectoRequest, opciones?: OpcionesPeticion): Promise<Proyecto> {
+  return opciones ? post<Proyecto>('/api/proyectos', request, opciones) : post<Proyecto>('/api/proyectos', request)
 }
 
 /** El PUT reemplaza todo el proyecto: quien llama debe reenviar todos los campos (ver `ProyectoRequest`). */

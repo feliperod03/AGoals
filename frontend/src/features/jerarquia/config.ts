@@ -1,5 +1,6 @@
 import { actualizarObjetivo, borrarObjetivo, crearObjetivo, getImpactoBorradoObjetivo, getObjetivos } from '@/api/objetivos'
 import { actualizarProyecto, borrarProyecto, crearProyecto, getImpactoBorradoProyecto, getProyectos } from '@/api/proyectos'
+import type { NuevoPendiente } from '@/features/pendientes/tipos'
 import type { Elecciones, ImpactoBorrado } from '@/types/impactoBorrado'
 import type { Objetivo, ObjetivoRequest } from '@/types/objetivo'
 import type { Proyecto, ProyectoRequest } from '@/types/proyecto'
@@ -37,6 +38,8 @@ export interface ConfigJerarquia<T extends ItemJerarquico, R> {
   aRequest: (valores: Partial<ValoresItem>, original?: T, padreId?: number | null) => R
   /** Cuerpo del cambio rápido de estado: reenvía todo lo demás tal cual (el PUT reemplaza todo). */
   requestConEstado: (item: T, estado: Estado) => R
+  /** El alta por la cola (S3a): el tipo de pendiente con su cuerpo. Aquí `R` es concreto y TypeScript comprueba la pareja. */
+  aPendiente: (request: R) => NuevoPendiente
   textos: {
     cargando: string
     sinDatos: string
@@ -61,7 +64,8 @@ export const CONFIG_PROYECTO: ConfigJerarquia<Proyecto, ProyectoRequest> = {
   plural: 'proyectos',
   titulo: 'Proyectos',
   descripcion: 'Tus proyectos, con sus subproyectos. Por defecto, los abiertos.',
-  listar: getProyectos,
+  // Envuelta: como `queryFn`, TanStack le pasaría su contexto como `opciones`.
+  listar: () => getProyectos(),
   crear: crearProyecto,
   actualizar: actualizarProyecto,
   borrar: borrarProyecto,
@@ -73,6 +77,7 @@ export const CONFIG_PROYECTO: ConfigJerarquia<Proyecto, ProyectoRequest> = {
   ],
   aRequest: aRequestProyecto,
   requestConEstado: (p, estado) => requestProyectoDe(p, { estado }),
+  aPendiente: (cuerpo) => ({ tipo: 'proyecto', cuerpo }),
   textos: {
     cargando: 'Cargando tus proyectos…',
     sinDatos: 'Aún no tienes proyectos.',
@@ -94,7 +99,7 @@ export const CONFIG_OBJETIVO: ConfigJerarquia<Objetivo, ObjetivoRequest> = {
   plural: 'objetivos',
   titulo: 'Objetivos',
   descripcion: 'Tus objetivos, con sus subobjetivos. Por defecto, los abiertos.',
-  listar: getObjetivos,
+  listar: () => getObjetivos(),
   crear: crearObjetivo,
   actualizar: actualizarObjetivo,
   borrar: borrarObjetivo,
@@ -107,6 +112,7 @@ export const CONFIG_OBJETIVO: ConfigJerarquia<Objetivo, ObjetivoRequest> = {
   ],
   aRequest: aRequestObjetivo,
   requestConEstado: (o, estado) => requestObjetivoDe(o, { estado }),
+  aPendiente: (cuerpo) => ({ tipo: 'objetivo', cuerpo }),
   textos: {
     cargando: 'Cargando tus objetivos…',
     sinDatos: 'Aún no tienes objetivos.',

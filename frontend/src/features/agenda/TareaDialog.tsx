@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type MutableRefObject } from 'react'
+import { useEffect, useMemo, useRef, useState, type FormEvent, type MutableRefObject } from 'react'
 import { useForm, useWatch } from 'react-hook-form'
 
 import { Button } from '@/components/ui/button'
@@ -6,9 +6,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogTitle } f
 import { Campo } from '@/components/Campo'
 import { useCongeladoEnCopia } from '@/features/copia/estado'
 import { NotaCopia } from '@/features/copia/NotaCopia'
-import type { EnvioEnCurso } from '@/features/pendientes/cola'
-import { AVISO_EN_DISPOSITIVO, ESPERA_DIALOGO_MS } from '@/features/pendientes/textos'
-import { useEnviarNueva } from '@/features/pendientes/useEnviarNueva'
+import { useAltaPorLaCola } from '@/features/pendientes/useAltaPorLaCola'
 import { mensajeGuardada, mensajeMadreCambiada, mensajeSubtareaAgregada } from '@/lib/fechas'
 import type { Tarea, TareaRequest } from '@/types/tarea'
 import { candidatasMadre } from './candidatasMadre'
@@ -90,41 +88,12 @@ function Formulario({
   cierreRef: MutableRefObject<(() => void) | null>
 }) {
   const guardar = useGuardarTarea()
-  const enviarNueva = useEnviarNueva()
-  // Alta en curso por la cola (solo al CREAR). Un ref y no `isPending`: un doble clic no crea dos elementos.
-  const envioNuevo = useRef<EnvioEnCurso | null>(null)
-  const [guardandoNueva, setGuardandoNueva] = useState(false)
-  const [errorNueva, setErrorNueva] = useState<string | null>(null)
-  const guardando = guardar.isPending || guardandoNueva
+  // Crear pasa por la cola (S1a); cerrar (Cancelar, la X o Escape) durante «Guardando…» no cancela el envío.
+  const alta = useAltaPorLaCola({ alGuardar, alCerrar, cierreRef })
+  const cerrar = alta.cerrar
+  const guardando = guardar.isPending || alta.guardando
   // S2, regla B: editar arma un PUT con la tarea capturada al abrir. Abierto sobre una copia, no se guarda hasta cerrarlo.
   const congelado = useCongeladoEnCopia(tarea !== undefined)
-
-  // Cerrar (Cancelar, la X o Escape) durante «Guardando…» no cancela el envío: el elemento ya está en la cola.
-  const cerrar = useCallback(() => {
-    const envio = envioNuevo.current
-    if (envio) {
-      envioNuevo.current = null
-      envio.soltar()
-      alGuardar(AVISO_EN_DISPOSITIVO)
-    }
-    alCerrar()
-  }, [alCerrar, alGuardar])
-
-  useEffect(() => {
-    cierreRef.current = cerrar
-    return () => {
-      cierreRef.current = null
-    }
-  }, [cierreRef, cerrar])
-
-  // Si el formulario se desmonta por otra vía (la sesión venció), el envío sigue en la cola sin nadie esperando.
-  useEffect(
-    () => () => {
-      envioNuevo.current?.soltar()
-      envioNuevo.current = null
-    },
-    [],
-  )
   // `undefined` = el usuario no tocó el campo "Madre": el PUT conserva el padreId original.
   const [madreElegida, setMadreElegida] = useState<MadreElegida>()
   const {
@@ -158,46 +127,11 @@ function Formulario({
         : mensajeGuardada(request.fecha)
   }
 
-  /**
-   * Crear pasa por la cola: se escribe en este dispositivo y se envía por el mismo camino de las rondas. 2xx → lo de
-   * siempre. 4xx definitivo → se quita de la cola y el error sale aquí. Sin red, 5xx, sesión sin confirmar o 5 s sin
-   * respuesta → se cierra con el aviso y la cola sigue con ese mismo envío.
-   */
-  const crearPorLaCola = (request: TareaRequest): boolean => {
-    if (envioNuevo.current) return true
-    const envio = enviarNueva({ tipo: 'tarea', cuerpo: request })
-    if (!envio) return false
-    envioNuevo.current = envio
-    setErrorNueva(null)
-    setGuardandoNueva(true)
-    let reloj: ReturnType<typeof setTimeout> | undefined
-    const limite = new Promise<{ tipo: 'pendiente' }>((resolver) => {
-      reloj = setTimeout(() => resolver({ tipo: 'pendiente' }), ESPERA_DIALOGO_MS)
-    })
-    void Promise.race([envio.resultado, limite]).then((r) => {
-      clearTimeout(reloj)
-      if (envioNuevo.current !== envio) return // ya se cerró (con el aviso)
-      envioNuevo.current = null
-      if (r.tipo === 'enviado') {
-        alGuardar(mensajeDeGuardado(request))
-        alCerrar()
-      } else if (r.tipo === 'devuelto') {
-        setGuardandoNueva(false)
-        setErrorNueva(r.mensaje)
-      } else {
-        envio.soltar() // un 4xx posterior queda como rechazo, a la vista en «Por enviar»
-        alGuardar(AVISO_EN_DISPOSITIVO)
-        alCerrar()
-      }
-    })
-    return true
-  }
-
   const alEnviarValido = (valores: ValoresTarea) => {
     if (congelado) return
     const request = aRequest(valores, tarea, tarea ? madreElegida?.id : padre?.id)
-    // Sin usuario en la caché o sin poder escribir en el dispositivo: directo, como antes.
-    if (!tarea && crearPorLaCola(request)) return
+    // Crear pasa por la cola. Sin usuario en la caché o sin poder escribir en el dispositivo: directo, como antes.
+    if (!tarea && alta.crear({ tipo: 'tarea', cuerpo: request }, () => mensajeDeGuardado(request))) return
     guardar.mutate(
       { id: tarea?.id, request },
       {
@@ -301,9 +235,9 @@ function Formulario({
         </Campo>
       </div>
 
-      {(guardar.error || acciones.error || errorNueva) && (
+      {(guardar.error || acciones.error || alta.error) && (
         <p role="alert" className="rounded-xl border border-alta px-3 py-2 text-sm text-tx">
-          {errorNueva ?? guardar.error?.message ?? acciones.error}
+          {alta.error ?? guardar.error?.message ?? acciones.error}
         </p>
       )}
 

@@ -1,15 +1,19 @@
 import type { Elecciones, ImpactoBorradoObjetivo } from '@/types/impactoBorrado'
 import type { Objetivo, ObjetivoRequest } from '@/types/objetivo'
 import type { Tarea } from '@/types/tarea'
-import { del, get, post, put } from './client'
+import { del, get, post, put, type OpcionesPeticion } from './client'
 
-/** Todos los objetivos, sin filtros (las pantallas filtran y arman el árbol en el cliente). */
-export function getObjetivos(): Promise<Objetivo[]> {
-  return get<Objetivo[]>('/api/objetivos')
+/**
+ * Todos los objetivos, sin filtros (las pantallas filtran y arman el árbol en el cliente). `opciones`: la cola, para
+ * conciliar con tiempo máximo. Como `queryFn` va envuelta (`() => getObjetivos()`): TanStack le pasaría su contexto.
+ */
+export function getObjetivos(opciones?: OpcionesPeticion): Promise<Objetivo[]> {
+  return opciones ? get<Objetivo[]>('/api/objetivos', undefined, opciones) : get<Objetivo[]>('/api/objetivos')
 }
 
-export function crearObjetivo(request: ObjetivoRequest): Promise<Objetivo> {
-  return post<Objetivo>('/api/objetivos', request)
+/** `opciones` solo la usa la cola de pendientes (tiempo máximo); sin ella, como siempre. */
+export function crearObjetivo(request: ObjetivoRequest, opciones?: OpcionesPeticion): Promise<Objetivo> {
+  return opciones ? post<Objetivo>('/api/objetivos', request, opciones) : post<Objetivo>('/api/objetivos', request)
 }
 
 /** El PUT reemplaza todo el objetivo: quien llama debe reenviar todos los campos (ver `ObjetivoRequest`). */

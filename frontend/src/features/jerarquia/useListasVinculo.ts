@@ -11,9 +11,10 @@ import { CLAVE_OBJETIVOS, CLAVE_PROYECTOS } from '@/lib/clavesListas'
 export { CLAVE_OBJETIVOS, CLAVE_PROYECTOS } from '@/lib/clavesListas'
 
 export function useProyectos() {
-  return useQuery({ queryKey: CLAVE_PROYECTOS, queryFn: getProyectos })
+  // Envueltas: TanStack pasaría su contexto como `opciones`.
+  return useQuery({ queryKey: CLAVE_PROYECTOS, queryFn: () => getProyectos() })
 }
 
 export function useObjetivos() {
-  return useQuery({ queryKey: CLAVE_OBJETIVOS, queryFn: getObjetivos })
+  return useQuery({ queryKey: CLAVE_OBJETIVOS, queryFn: () => getObjetivos() })
 }

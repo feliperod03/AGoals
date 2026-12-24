@@ -3,8 +3,10 @@ import { useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogTitle } from '@/components/ui/dialog'
 import { formatearDiaMes, formatearFechaHoraCorta, formatearHora } from '@/lib/fechas'
-import type { Prioridad } from '@/types/tarea'
-import type { Pendiente, PendienteIdea } from './tipos'
+import type { ObjetivoRequest } from '@/types/objetivo'
+import type { ProyectoRequest } from '@/types/proyecto'
+import type { Estado, Prioridad } from '@/types/tarea'
+import type { Pendiente, PendienteIdea, TipoPendiente } from './tipos'
 
 const PRIORIDAD: Record<Prioridad, string> = { ALTA: 'Prioridad alta', MEDIA: 'Prioridad media', BAJA: 'Prioridad baja' }
 
@@ -62,20 +64,66 @@ export function PorEnviarDialog({ abierto, alCerrar, elementos, enviando, alEnvi
   )
 }
 
-function detalles(e: Pendiente): string[] {
-  if (e.tipo === 'idea') return e.cuerpo.descripcion?.trim() ? [e.cuerpo.descripcion.trim()] : []
-  const c = e.cuerpo
+/** Cómo se nombra cada tipo en la fila. Un `Record`: TypeScript obliga a cubrir todos. */
+const TEXTOS_TIPO: Record<TipoPendiente, { etiqueta: string; anotado: string; sinNombre: string }> = {
+  tarea: { etiqueta: 'Tarea', anotado: 'Anotada el', sinNombre: 'Sin título' },
+  idea: { etiqueta: 'Idea', anotado: 'Anotada el', sinNombre: 'Sin título' },
+  proyecto: { etiqueta: 'Proyecto', anotado: 'Anotado el', sinNombre: 'Sin nombre' },
+  objetivo: { etiqueta: 'Objetivo', anotado: 'Anotado el', sinNombre: 'Sin nombre' },
+}
+
+/** En masculino, como en las páginas de proyectos y objetivos (esta carpeta no importa de `jerarquia/`). */
+const ESTADO: Record<Estado, string> = {
+  PENDIENTE: 'Pendiente',
+  EN_PROGRESO: 'En progreso',
+  EN_PAUSA: 'En pausa',
+  HECHO: 'Hecho',
+  CANCELADO: 'Cancelado',
+}
+
+/** Tareas e ideas tienen `titulo`; proyectos y objetivos, `nombre`. */
+function nombreDe(e: Pendiente): string {
+  const texto = e.tipo === 'tarea' || e.tipo === 'idea' ? e.cuerpo.titulo : e.cuerpo.nombre
+  return texto.trim() || TEXTOS_TIPO[e.tipo].sinNombre
+}
+
+function detallesJerarquicos(c: ProyectoRequest | ObjetivoRequest, subDe: string): string[] {
   const lineas: string[] = []
-  if (c.padreId != null) lineas.push('Subtarea')
-  if (c.fecha) {
-    const horas = c.horaInicio ? ` · ${formatearHora(c.horaInicio)}${c.horaFin ? `–${formatearHora(c.horaFin)}` : ''}` : ''
-    lineas.push(`Para el ${formatearDiaMes(c.fecha)}${horas}`)
-  } else {
-    lineas.push('Sin fecha (al cofre)')
-  }
+  if (c.padreId != null) lineas.push(subDe)
+  if ('objetivoId' in c && c.objetivoId != null) lineas.push('Ligado a un objetivo')
+  if (c.estado !== 'PENDIENTE') lineas.push(`Estado: ${ESTADO[c.estado]}`)
   if (c.prioridad) lineas.push(PRIORIDAD[c.prioridad])
   if (c.descripcion?.trim()) lineas.push(c.descripcion.trim())
   return lineas
+}
+
+function detalles(e: Pendiente): string[] {
+  switch (e.tipo) {
+    case 'idea':
+      return e.cuerpo.descripcion?.trim() ? [e.cuerpo.descripcion.trim()] : []
+    case 'proyecto':
+      return detallesJerarquicos(e.cuerpo, 'Subproyecto')
+    case 'objetivo':
+      return detallesJerarquicos(e.cuerpo, 'Subobjetivo')
+    case 'tarea': {
+      const c = e.cuerpo
+      const lineas: string[] = []
+      if (c.padreId != null) lineas.push('Subtarea')
+      if (c.fecha) {
+        const horas = c.horaInicio ? ` · ${formatearHora(c.horaInicio)}${c.horaFin ? `–${formatearHora(c.horaFin)}` : ''}` : ''
+        lineas.push(`Para el ${formatearDiaMes(c.fecha)}${horas}`)
+      } else {
+        lineas.push('Sin fecha (al cofre)')
+      }
+      if (c.prioridad) lineas.push(PRIORIDAD[c.prioridad])
+      if (c.descripcion?.trim()) lineas.push(c.descripcion.trim())
+      return lineas
+    }
+    default: {
+      const desconocido: never = e
+      return desconocido
+    }
+  }
 }
 
 interface PropsFila {
@@ -88,18 +136,21 @@ interface PropsFila {
 
 function Fila({ elemento: e, enviando, alDescartar, alReintentar, alSeguir }: PropsFila) {
   const [confirmando, setConfirmando] = useState(false)
-  const titulo = e.cuerpo.titulo.trim() || 'Sin título'
+  const titulo = nombreDe(e)
+  const textos = TEXTOS_TIPO[e.tipo]
   const estado = enviando ? 'Enviando…' : e.rechazo ? `No se pudo enviar: ${e.rechazo.mensaje}` : 'Esperando conexión'
   return (
     <li className="rounded-xl border border-line bg-card p-3">
-      <p className="text-xs font-medium tracking-wide text-mut uppercase">{e.tipo === 'tarea' ? 'Tarea' : 'Idea'}</p>
+      <p className="text-xs font-medium tracking-wide text-mut uppercase">{textos.etiqueta}</p>
       <p className="font-medium break-words text-tx">{titulo}</p>
       {detalles(e).map((linea, i) => (
         <p key={i} className="text-sm break-words whitespace-pre-line text-mut">
           {linea}
         </p>
       ))}
-      <p className="mt-1 text-xs text-mut">Anotada el {formatearFechaHoraCorta(e.creadoEn)}</p>
+      <p className="mt-1 text-xs text-mut">
+        {textos.anotado} {formatearFechaHoraCorta(e.creadoEn)}
+      </p>
       <p className={e.rechazo ? 'mt-1 text-sm text-tx' : 'mt-1 text-sm text-mut'}>{estado}</p>
       {confirmando ? (
         <div className="mt-2 flex flex-wrap items-center gap-2">

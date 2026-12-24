@@ -1,5 +1,18 @@
-/** Lo que dice el diálogo al cerrarse con el elemento todavía en la cola. */
+import type { TipoPendiente } from './tipos'
+
+/** Lo que dice el diálogo al cerrarse con el elemento todavía en la cola (tareas e ideas). */
 export const AVISO_EN_DISPOSITIVO = 'Quedó en este dispositivo. Se enviará sola cuando haya conexión.'
+
+/** Lo mismo para proyectos y objetivos. */
+export const AVISO_EN_DISPOSITIVO_MASCULINO = 'Quedó en este dispositivo. Se enviará solo cuando haya conexión.'
+
+/** El aviso según el género del tipo. */
+export const AVISO_POR_TIPO: Record<TipoPendiente, string> = {
+  tarea: AVISO_EN_DISPOSITIVO,
+  idea: AVISO_EN_DISPOSITIVO,
+  proyecto: AVISO_EN_DISPOSITIVO_MASCULINO,
+  objetivo: AVISO_EN_DISPOSITIVO_MASCULINO,
+}
 
 /** Cuánto espera el diálogo la respuesta antes de cerrarse con el aviso (la cola sigue con ese mismo envío). */
 export const ESPERA_DIALOGO_MS = 5000

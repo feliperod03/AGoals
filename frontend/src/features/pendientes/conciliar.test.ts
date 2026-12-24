@@ -23,6 +23,30 @@ describe('mismoContenido', () => {
     expect(mismoContenido('idea', idea, { ...idea, conclusion: '' })).toBe(true)
     expect(mismoContenido('idea', idea, { ...idea, objetivoId: 3 })).toBe(false)
   })
+
+  // S3a
+  const PROYECTO = { nombre: ' Casa ', descripcion: null, estado: 'PENDIENTE', prioridad: 'ALTA', padreId: 4, objetivoId: 6 }
+  const PROYECTO_SERVIDOR = { id: 10, nombre: 'Casa', descripcion: '', estado: 'PENDIENTE', prioridad: 'ALTA', padreId: 4, objetivoId: 6, fechaCreacion: '2026-12-22T10:00:30-03:00' }
+
+  it('proyectos: la descripcion "" del servidor es la null enviada, y el nombre se recorta', () => {
+    expect(mismoContenido('proyecto', PROYECTO, PROYECTO_SERVIDOR)).toBe(true)
+  })
+
+  it('proyectos: estado, prioridad, padreId u objetivoId distintos no son el mismo', () => {
+    expect(mismoContenido('proyecto', PROYECTO, { ...PROYECTO_SERVIDOR, estado: 'EN_PROGRESO' })).toBe(false)
+    expect(mismoContenido('proyecto', PROYECTO, { ...PROYECTO_SERVIDOR, prioridad: null })).toBe(false)
+    expect(mismoContenido('proyecto', PROYECTO, { ...PROYECTO_SERVIDOR, padreId: null })).toBe(false)
+    expect(mismoContenido('proyecto', PROYECTO, { ...PROYECTO_SERVIDOR, objetivoId: null })).toBe(false)
+    expect(mismoContenido('proyecto', PROYECTO, { ...PROYECTO_SERVIDOR, nombre: 'Casa 2' })).toBe(false)
+  })
+
+  it('objetivos: los mismos campos sin objetivoId', () => {
+    const objetivo = { nombre: ' Casa ', descripcion: null, estado: 'PENDIENTE', prioridad: 'ALTA', padreId: 4 }
+    const servidor = { id: 10, nombre: 'Casa', descripcion: '', estado: 'PENDIENTE', prioridad: 'ALTA', padreId: 4, fechaCreacion: '2026-12-22T10:00:30-03:00' }
+    expect(mismoContenido('objetivo', objetivo, servidor)).toBe(true)
+    expect(mismoContenido('objetivo', objetivo, { ...servidor, estado: 'HECHO' })).toBe(false)
+    expect(mismoContenido('objetivo', objetivo, { ...servidor, descripcion: 'algo' })).toBe(false)
+  })
 })
 
 describe('buscarCreado', () => {

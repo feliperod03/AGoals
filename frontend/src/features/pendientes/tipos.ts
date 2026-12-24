@@ -1,4 +1,6 @@
 import type { IdeaRequest } from '@/types/idea'
+import type { ObjetivoRequest } from '@/types/objetivo'
+import type { ProyectoRequest } from '@/types/proyecto'
 import type { TareaRequest } from '@/types/tarea'
 
 // Lo anotado en este dispositivo que todavía no llegó al servidor. Tipo discriminado por `tipo`: S3 y S4 suman casos
@@ -31,11 +33,17 @@ interface Base<T extends string, C> {
 
 export type PendienteTarea = Base<'tarea', TareaRequest>
 export type PendienteIdea = Base<'idea', IdeaRequest>
-export type Pendiente = PendienteTarea | PendienteIdea
+export type PendienteProyecto = Base<'proyecto', ProyectoRequest>
+export type PendienteObjetivo = Base<'objetivo', ObjetivoRequest>
+export type Pendiente = PendienteTarea | PendienteIdea | PendienteProyecto | PendienteObjetivo
 export type TipoPendiente = Pendiente['tipo']
 
 /** Lo que se encola: el tipo y su cuerpo. */
-export type NuevoPendiente = { tipo: 'tarea'; cuerpo: TareaRequest } | { tipo: 'idea'; cuerpo: IdeaRequest }
+export type NuevoPendiente =
+  | { tipo: 'tarea'; cuerpo: TareaRequest }
+  | { tipo: 'idea'; cuerpo: IdeaRequest }
+  | { tipo: 'proyecto'; cuerpo: ProyectoRequest }
+  | { tipo: 'objetivo'; cuerpo: ObjetivoRequest }
 
 /** Resultado de enviar un elemento, para quien lo espera (el diálogo que lo creó). */
 export type Resultado =

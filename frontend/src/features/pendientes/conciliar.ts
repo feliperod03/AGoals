@@ -10,6 +10,9 @@ export const MARGEN_CONCILIAR_MS = 5 * 60_000
 const CAMPOS: Record<TipoPendiente, readonly string[]> = {
   tarea: ['titulo', 'descripcion', 'prioridad', 'fecha', 'horaInicio', 'horaFin', 'padreId'],
   idea: ['titulo', 'descripcion', 'proyectoId', 'objetivoId', 'conclusion'],
+  // El backend devuelve descripcion "" cuando va null: `normalizar` los iguala.
+  proyecto: ['nombre', 'descripcion', 'estado', 'prioridad', 'padreId', 'objetivoId'],
+  objetivo: ['nombre', 'descripcion', 'estado', 'prioridad', 'padreId'],
 }
 
 const HORA = /^(\d{2}:\d{2})(:\d{2}(\.\d+)?)?$/

@@ -39,6 +39,16 @@ describe('api/proyectos', () => {
     expect(JSON.parse(init.body as string)).toEqual(REQUEST)
   })
 
+  it('getProyectos y crearProyecto: con `opciones` (la cola) llevan tiempo máximo; sin ellas, como siempre', async () => {
+    fetchMock.mockImplementation(async () => new Response('{}', { status: 200 }))
+    await getProyectos()
+    await crearProyecto(REQUEST)
+    await getProyectos({ tiempoMaximoMs: 45_000 })
+    await crearProyecto(REQUEST, { tiempoMaximoMs: 45_000 })
+    const senales = fetchMock.mock.calls.filter((c) => String(c[0]).startsWith('/api/proyectos')).map((c) => (c[1] as RequestInit).signal)
+    expect(senales.map((s) => s !== undefined)).toEqual([false, false, true, true])
+  })
+
   it('actualizarProyecto hace PUT con todos los campos (también los null)', async () => {
     await actualizarProyecto(7, { ...REQUEST, padreId: null, objetivoId: null, prioridad: null })
     const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit]

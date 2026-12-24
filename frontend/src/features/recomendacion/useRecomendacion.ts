@@ -35,8 +35,9 @@ export function useRecomendacion(hoy: string) {
     queryKey: ['tareas', 'recomendacion', { fecha: hoy, orden, sentido, proyectoId, objetivoId, hasta }],
     queryFn: () => getRecomendacion({ fecha: hoy, orden, sentido, proyectoId, objetivoId, hasta }),
   })
-  const proyectos = useQuery({ queryKey: CLAVE_PROYECTOS, queryFn: getProyectos })
-  const objetivos = useQuery({ queryKey: CLAVE_OBJETIVOS, queryFn: getObjetivos })
+  // Envueltas: TanStack pasaría su contexto como `opciones`.
+  const proyectos = useQuery({ queryKey: CLAVE_PROYECTOS, queryFn: () => getProyectos() })
+  const objetivos = useQuery({ queryKey: CLAVE_OBJETIVOS, queryFn: () => getObjetivos() })
 
   return {
     orden,

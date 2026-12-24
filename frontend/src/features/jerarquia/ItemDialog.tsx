@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState, type MutableRefObject } from 'react'
+import { useMemo, useRef, useState, type FormEvent, type MutableRefObject } from 'react'
 import { useForm } from 'react-hook-form'
 
 import { Button } from '@/components/ui/button'
@@ -7,6 +7,7 @@ import { Campo } from '@/components/Campo'
 import { CAMPO } from '@/features/cofre/estilos'
 import { useCongeladoEnCopia } from '@/features/copia/estado'
 import { NotaCopia } from '@/features/copia/NotaCopia'
+import { useAltaPorLaCola } from '@/features/pendientes/useAltaPorLaCola'
 import { candidatosPadre, opcionesObjetivo } from './candidatosPadre'
 import type { ConfigJerarquia } from './config'
 import { MAX_NOMBRE, valoresIniciales, type ValoresItem } from './formulario'
@@ -40,10 +41,21 @@ export function ItemDialog<T extends ItemJerarquico, R>({ abierto, alCerrar, ...
   // Lo escribe el selector de padre: con la lista abierta, Escape cierra solo la lista y no el diálogo.
   // Radix escucha Escape en el documento (fase de captura), antes que cualquier onKeyDown de React.
   const selectorAbierto = useRef(false)
+  // El formulario anota aquí cómo cerrarse: con un alta enviándose, cerrar avisa que quedó en el dispositivo.
+  const cierre = useRef<(() => void) | null>(null)
   return (
-    <Dialog open={abierto !== null} onOpenChange={(open) => !open && alCerrar()}>
+    <Dialog open={abierto !== null} onOpenChange={(open) => !open && (cierre.current ? cierre.current() : alCerrar())}>
       <DialogContent onEscapeKeyDown={(e) => selectorAbierto.current && e.preventDefault()}>
-        {abierto && <Formulario item={abierto.item} iniciales={abierto.iniciales} alCerrar={alCerrar} selectorAbierto={selectorAbierto} {...resto} />}
+        {abierto && (
+          <Formulario
+            item={abierto.item}
+            iniciales={abierto.iniciales}
+            alCerrar={alCerrar}
+            selectorAbierto={selectorAbierto}
+            cierreRef={cierre}
+            {...resto}
+          />
+        )}
       </DialogContent>
     </Dialog>
   )
@@ -64,8 +76,17 @@ function Formulario<T extends ItemJerarquico, R>({
   listaConError,
   objetivos,
   selectorAbierto,
-}: Omit<Props<T, R>, 'abierto'> & { item: T | undefined; iniciales: Partial<ValoresItem> | undefined; selectorAbierto: MutableRefObject<boolean> }) {
+  cierreRef,
+}: Omit<Props<T, R>, 'abierto'> & {
+  item: T | undefined
+  iniciales: Partial<ValoresItem> | undefined
+  selectorAbierto: MutableRefObject<boolean>
+  cierreRef: MutableRefObject<(() => void) | null>
+}) {
   const guardar = useGuardarJerarquia(config)
+  // Crear pasa por la cola (S3a); cerrar (Cancelar, la X o Escape) durante «Guardando…» no cancela el envío.
+  const alta = useAltaPorLaCola({ alGuardar, alCerrar, cierreRef })
+  const guardando = guardar.isPending || alta.guardando
   // S2, regla B: editar arma un PUT con el ítem capturado al abrir. Abierto sobre una copia, no se guarda hasta cerrarlo.
   const congelado = useCongeladoEnCopia(item !== undefined)
   // `undefined` = el usuario no tocó el campo "Padre": el PUT conserva el padreId original.
@@ -82,20 +103,24 @@ function Formulario<T extends ItemJerarquico, R>({
   const objetivoActual = valoresPorDefecto.objetivoId === '' ? null : Number(valoresPorDefecto.objetivoId)
   const opcionesDeObjetivo = useMemo(() => (objetivos ? opcionesObjetivo(objetivos.lista, objetivoActual) : []), [objetivos, objetivoActual])
 
-  const enviar = handleSubmit((valores) => {
+  const alEnviarValido = (valores: ValoresItem) => {
     if (congelado) return
     const request = config.aRequest(valores, item, padreElegido?.id)
+    const nombre = valores.nombre.trim()
+    // Crear pasa por la cola. Sin usuario en la caché o sin poder escribir en el dispositivo: directo, como antes.
+    if (!item && alta.crear(config.aPendiente(request), () => mensajeCreado(config.etiqueta, nombre))) return
     guardar.mutate(
       { id: item?.id, request },
       {
         onSuccess: () => {
-          const nombre = valores.nombre.trim()
           alGuardar(item ? mensajeGuardado(nombre) : mensajeCreado(config.etiqueta, nombre))
           alCerrar()
         },
       },
     )
-  })
+  }
+  // `handleSubmit` se arma en el evento (no al renderizar): el envío lee refs.
+  const enviar = (e: FormEvent<HTMLFormElement>) => void handleSubmit(alEnviarValido)(e)
 
   return (
     <form onSubmit={enviar} noValidate className="flex flex-col gap-4">
@@ -170,22 +195,22 @@ function Formulario<T extends ItemJerarquico, R>({
         listaConError={listaConError}
         elegido={padreElegido}
         alElegir={setPadreElegido}
-        bloqueado={guardar.isPending}
+        bloqueado={guardando}
         abiertoRef={selectorAbierto}
       />
 
-      {guardar.error && (
+      {(alta.error || guardar.error) && (
         <p role="alert" className="rounded-xl border border-alta px-3 py-2 text-sm text-tx">
-          {guardar.error.message}
+          {alta.error ?? guardar.error?.message}
         </p>
       )}
 
       <DialogFooter>
-        <Button type="button" variant="secondary" onClick={alCerrar}>
+        <Button type="button" variant="secondary" onClick={alta.cerrar}>
           Cancelar
         </Button>
-        <Button type="submit" disabled={guardar.isPending || congelado}>
-          {guardar.isPending ? 'Guardando…' : 'Guardar'}
+        <Button type="submit" disabled={guardando || congelado}>
+          {guardando ? 'Guardando…' : 'Guardar'}
         </Button>
       </DialogFooter>
     </form>

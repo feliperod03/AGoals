@@ -30,8 +30,9 @@ export function useCofre(hoy: string) {
   const [anclados, setAnclados] = useState<PresetId[]>(leerAnclados)
 
   const tareas = useTodasLasTareas()
-  const proyectos = useQuery({ queryKey: CLAVE_PROYECTOS, queryFn: getProyectos })
-  const objetivos = useQuery({ queryKey: CLAVE_OBJETIVOS, queryFn: getObjetivos })
+  // Envueltas: TanStack pasaría su contexto como `opciones`.
+  const proyectos = useQuery({ queryKey: CLAVE_PROYECTOS, queryFn: () => getProyectos() })
+  const objetivos = useQuery({ queryKey: CLAVE_OBJETIVOS, queryFn: () => getObjetivos() })
 
   const arbol = useMemo(() => {
     const todas = tareas.data

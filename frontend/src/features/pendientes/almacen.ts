@@ -1,5 +1,6 @@
 import { escribirConPrioridad } from '@/lib/almacenamiento'
 import { aIsoConDesfase } from '@/lib/fechas'
+import type { Estado } from '@/types/tarea'
 import type { NuevoPendiente, Pendiente, TipoPendiente } from './tipos'
 
 // La cola vive en localStorage, UNA clave por elemento (`agoals:pendiente:<usuarioId>:<id>`): escribir uno no reescribe
@@ -57,27 +58,59 @@ const esTextoONull = (v: unknown) => v === null || typeof v === 'string'
 const esIdONull = (v: unknown) => v === null || (typeof v === 'number' && Number.isInteger(v))
 const esInstante = (v: unknown) => typeof v === 'string' && !Number.isNaN(Date.parse(v))
 
+/**
+ * Los tipos que la cola conoce. `satisfies` obliga a sumar aquí cada tipo nuevo: lo usan `esPendiente` y `esAtribucion`,
+ * y si un tipo faltara, `leerAtribuidos` descartaría en silencio sus ids (y se duplicaría lo ya enviado).
+ */
+const TIPOS = { tarea: true, idea: true, proyecto: true, objetivo: true } satisfies Record<TipoPendiente, true>
+
+const esTipo = (v: unknown): v is TipoPendiente => typeof v === 'string' && Object.hasOwn(TIPOS, v)
+const esPrioridadONull = (v: unknown) => v === null || v === 'BAJA' || v === 'MEDIA' || v === 'ALTA'
+const ESTADOS: readonly unknown[] = ['PENDIENTE', 'EN_PROGRESO', 'EN_PAUSA', 'HECHO', 'CANCELADO'] satisfies Estado[]
+
+/** Lo común a proyecto y objetivo (con `nombre`, no `titulo`). */
+function esCuerpoJerarquico(o: Record<string, unknown>): boolean {
+  return (
+    typeof o.nombre === 'string' &&
+    esTextoONull(o.descripcion) &&
+    ESTADOS.includes(o.estado) &&
+    esPrioridadONull(o.prioridad) &&
+    esIdONull(o.padreId)
+  )
+}
+
 function esCuerpo(tipo: TipoPendiente, c: unknown): boolean {
   if (typeof c !== 'object' || c === null) return false
   const o = c as Record<string, unknown>
-  if (typeof o.titulo !== 'string' || !esTextoONull(o.descripcion)) return false
-  if (tipo === 'tarea') {
-    return (
-      (o.prioridad === null || o.prioridad === 'BAJA' || o.prioridad === 'MEDIA' || o.prioridad === 'ALTA') &&
-      esTextoONull(o.fecha) &&
-      esTextoONull(o.horaInicio) &&
-      esTextoONull(o.horaFin) &&
-      (o.padreId === undefined || esIdONull(o.padreId)) &&
-      (o.estado === undefined || typeof o.estado === 'string')
-    )
+  switch (tipo) {
+    case 'tarea':
+      return (
+        typeof o.titulo === 'string' &&
+        esTextoONull(o.descripcion) &&
+        esPrioridadONull(o.prioridad) &&
+        esTextoONull(o.fecha) &&
+        esTextoONull(o.horaInicio) &&
+        esTextoONull(o.horaFin) &&
+        (o.padreId === undefined || esIdONull(o.padreId)) &&
+        (o.estado === undefined || typeof o.estado === 'string')
+      )
+    case 'idea':
+      return typeof o.titulo === 'string' && esTextoONull(o.descripcion) && esTextoONull(o.conclusion) && esIdONull(o.proyectoId) && esIdONull(o.objetivoId)
+    case 'proyecto':
+      return esCuerpoJerarquico(o) && esIdONull(o.objetivoId)
+    case 'objetivo':
+      return esCuerpoJerarquico(o)
+    default: {
+      const desconocido: never = tipo
+      return desconocido
+    }
   }
-  return esTextoONull(o.conclusion) && esIdONull(o.proyectoId) && esIdONull(o.objetivoId)
 }
 
 function esPendiente(dato: unknown, id: string): dato is Pendiente {
   if (typeof dato !== 'object' || dato === null) return false
   const o = dato as Record<string, unknown>
-  if (o.v !== 1 || o.id !== id || (o.tipo !== 'tarea' && o.tipo !== 'idea')) return false
+  if (o.v !== 1 || o.id !== id || !esTipo(o.tipo)) return false
   const tipo = o.tipo
   if (!esCuerpo(tipo, o.cuerpo) || !esInstante(o.creadoEn)) return false
   if (o.intento !== null) {
@@ -181,7 +214,7 @@ export interface Atribucion {
 function esAtribucion(dato: unknown): dato is Atribucion {
   if (typeof dato !== 'object' || dato === null) return false
   const o = dato as Record<string, unknown>
-  return (o.tipo === 'tarea' || o.tipo === 'idea') && typeof o.idServidor === 'number' && typeof o.idElemento === 'string' && esInstante(o.en)
+  return esTipo(o.tipo) && typeof o.idServidor === 'number' && typeof o.idElemento === 'string' && esInstante(o.en)
 }
 
 /** Las atribuciones de la última hora. */

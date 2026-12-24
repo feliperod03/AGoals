@@ -71,7 +71,9 @@ describe('encolar con id (el token de la hoja)', () => {
     const e = encolar(U, { tipo: 'idea', cuerpo: { ...ANTES, titulo: 'Otra' } }, { id: 'tok' })
     expect(e?.id).not.toBe('tok')
     expect(leerPendiente(U, 'tok')?.cuerpo).toEqual(ANTES)
-    expect(leerPendientes(U).map((p) => p.cuerpo.titulo).sort()).toEqual(['Huerta', 'Otra'])
+    // S3a: con proyectos y objetivos en `Pendiente`, `cuerpo.titulo` exige saber que es una idea.
+    const ideas = leerPendientes(U).filter((p): p is PendienteIdea => p.tipo === 'idea')
+    expect(ideas.map((p) => p.cuerpo.titulo).sort()).toEqual(['Huerta', 'Otra'])
   })
 
   it('si ese id ya tiene una idea atribuida (ya se envió), usa un id nuevo', () => {
