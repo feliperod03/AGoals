@@ -3,6 +3,8 @@ package com.agoals.tarea;
 import com.agoals.common.UsuarioActual;
 import com.agoals.common.Estado;
 import com.agoals.common.Jerarquia;
+import com.agoals.objetivo.ObjetivoConsultaService;
+import com.agoals.proyecto.ProyectoConsultaService;
 import com.agoals.tarea.dto.AgendaResponse;
 import com.agoals.tarea.dto.AgendarRequest;
 import com.agoals.tarea.dto.PosponerRequest;
@@ -31,18 +33,35 @@ import java.util.stream.Stream;
 public class TareaService {
 
 	private final TareaRepository repository;
+	private final ProyectoConsultaService proyectoConsultaService;
+	private final ObjetivoConsultaService objetivoConsultaService;
 	private final UsuarioActual usuarioActual;
 
-	public TareaService(TareaRepository repository, UsuarioActual usuarioActual) {
+	// tarea -> proyecto/objetivo solo a través de sus *ConsultaService (solo lectura), nunca de ProyectoService ni
+	// ObjetivoService: esos dependen de esta clase y habría un ciclo de beans.
+	public TareaService(TareaRepository repository, ProyectoConsultaService proyectoConsultaService,
+			ObjetivoConsultaService objetivoConsultaService, UsuarioActual usuarioActual) {
 		this.repository = repository;
+		this.proyectoConsultaService = proyectoConsultaService;
+		this.objetivoConsultaService = objetivoConsultaService;
 		this.usuarioActual = usuarioActual;
 	}
 
+	/** Crea la tarea, ya ligada si trae proyectoId u objetivoId (400 si alguno no existe: no se crea nada). */
 	public TareaResponse crear(TareaRequest request) {
 		validar(request, null);
+		if (request.proyectoId() != null) {
+			proyectoConsultaService.validarExiste(request.proyectoId());
+		}
+		if (request.objetivoId() != null) {
+			objetivoConsultaService.validarExiste(request.objetivoId());
+		}
 		Tarea tarea = new Tarea();
 		tarea.setUsuarioId(usuarioActual.id());
 		aplicar(tarea, request);
+		// Aquí y no en aplicar(), que comparte el PUT: editar nunca cambia el vínculo.
+		tarea.setProyectoId(request.proyectoId());
+		tarea.setObjetivoId(request.objetivoId());
 		return aRespuesta(repository.save(tarea));
 	}
 

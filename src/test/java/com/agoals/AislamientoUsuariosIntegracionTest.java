@@ -267,6 +267,20 @@ class AislamientoUsuariosIntegracionTest {
 		assertFixturesDeAIntactos();
 	}
 
+	// S3b: el vínculo viaja en el POST de la tarea. Un id de A en el cuerpo es un 400, como uno inexistente, y no crea nada.
+	@Test
+	void crearUnaTareaLigadaAAlgoAjenoEsComoAlgoInexistente() throws Exception {
+		como(b);
+		List<Long> antes = ids("/api/tareas");
+		comoInexistente(400, proyectoA, i -> json(post("/api/tareas"), "{\"titulo\":\"ZZ-l1a x\",\"proyectoId\":" + i + "}"));
+		comoInexistente(400, objetivoA, i -> json(post("/api/tareas"), "{\"titulo\":\"ZZ-l1a x\",\"objetivoId\":" + i + "}"));
+		// Con uno propio y otro ajeno tampoco.
+		comoInexistente(400, objetivoA, i -> json(post("/api/tareas"),
+				"{\"titulo\":\"ZZ-l1a x\",\"proyectoId\":" + proyectoB + ",\"objetivoId\":" + i + "}"));
+		assertThat(ids("/api/tareas")).isEqualTo(antes);
+		assertFixturesDeAIntactos();
+	}
+
 	@Test
 	void unProyectoAjenoSeComportaComoInexistente() throws Exception {
 		comoInexistente(404, proyectoA, i -> get("/api/proyectos/" + i));

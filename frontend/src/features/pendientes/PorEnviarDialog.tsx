@@ -109,6 +109,8 @@ function detalles(e: Pendiente): string[] {
       const c = e.cuerpo
       const lineas: string[] = []
       if (c.padreId != null) lineas.push('Subtarea')
+      if (c.proyectoId != null) lineas.push('Ligada a un proyecto')
+      if (c.objetivoId != null) lineas.push('Ligada a un objetivo')
       if (c.fecha) {
         const horas = c.horaInicio ? ` · ${formatearHora(c.horaInicio)}${c.horaFin ? `–${formatearHora(c.horaFin)}` : ''}` : ''
         lineas.push(`Para el ${formatearDiaMes(c.fecha)}${horas}`)

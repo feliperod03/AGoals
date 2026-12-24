@@ -49,8 +49,13 @@ export interface OpcionObjetivo {
  * mostrarlo y guardar borraría el vínculo.
  */
 export function opcionesObjetivo(objetivos: ItemJerarquico[] | undefined, actualId: number | null): OpcionObjetivo[] {
-  const lista = (objetivos ?? []).filter((o) => esAbierto(o.estado) || o.id === actualId).sort(porNombre)
+  return opcionesVinculo(objetivos, actualId, 'Objetivo')
+}
+
+/** Lo mismo para proyectos u objetivos (tarea nueva, S3b). `etiqueta` nombra al elegido que ya no está en la lista. */
+export function opcionesVinculo(items: ItemJerarquico[] | undefined, actualId: number | null, etiqueta: 'Proyecto' | 'Objetivo'): OpcionObjetivo[] {
+  const lista = (items ?? []).filter((o) => esAbierto(o.estado) || o.id === actualId).sort(porNombre)
   const opciones = lista.map((o) => ({ id: o.id, texto: o.nombre }))
-  if (actualId !== null && !opciones.some((o) => o.id === actualId)) opciones.unshift({ id: actualId, texto: `Objetivo n.º ${actualId}` })
+  if (actualId !== null && !opciones.some((o) => o.id === actualId)) opciones.unshift({ id: actualId, texto: `${etiqueta} n.º ${actualId}` })
   return opciones
 }

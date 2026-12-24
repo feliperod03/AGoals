@@ -63,6 +63,7 @@ Reglas:
 
 Dependencias entre módulos (en un solo sentido, sin ciclos de beans):
 - `proyecto → tarea`: `TareaService` no conoce a `ProyectoService`; los métodos de tarea para proyecto/objetivo no validan que existan, lo hace quien llama.
+- `tarea → ProyectoConsultaService` y `tarea → ObjetivoConsultaService` (solo lectura): `TareaService.crear` valida con ellos el `proyectoId` y el `objetivoId` del POST. Nunca `ProyectoService` ni `ObjetivoService` (ciclo). El PUT de tareas ignora esos dos ids: no cambia el vínculo.
 - `proyecto ↔ objetivo` sería circular (Proyecto valida que su `objetivoId` exista; Objetivo necesita saber si tiene proyectos para el 409 al borrar). Se resuelve con `ObjetivoConsultaService`: un service de solo lectura (`validarExiste`) que usa únicamente `ObjetivoRepository` y `UsuarioActual`. Así `ProyectoService → ObjetivoConsultaService` y `ObjetivoService → ProyectoService`, sin ciclo.
 - `serie → evento` y `serie → recordatorio`: `SerieEventoService` orquesta a `EventoService` y `RecordatorioService`; evento y recordatorio NO conocen a serie (la migración V3 ya está aplicada: no editarla).
 - Las comprobaciones de jerarquía (padre existente, sin ciclos) están en `common.Jerarquia`; cada módulo pasa cómo buscar y qué excepción lanzar.
@@ -94,6 +95,7 @@ Despliegue: backend en Cloud Run (`us-east4`, 1 vCPU, 1 GiB, escala a cero) y ba
 - **IP real**: `ProduccionWebConfig` registra su propio `ForwardedHeaderFilter(false)` (con `server.forward-headers-strategy=framework`) en lugar del de Boot, porque el de Boot prefiere la cabecera estándar `Forwarded`, que un cliente podría falsificar. El propio solo lee `X-Forwarded-*` y toma la primera IP de `X-Forwarded-For`. NATIVE (`RemoteIpValve`) daría la IP de Vercel (la que agrega Google a la derecha), no la del visitante.
 - **Máximo 1 instancia** en Cloud Run: el freno de login y la gracia del remember-me viven en memoria.
 - **Regla de despliegue: primero el backend, después el push** del frontend.
+- **Volver atrás desde S3b:** con una revisión del backend anterior a S3b, las tareas nuevas se crearían sin su vínculo y sin aviso (ignora `proyectoId` y `objetivoId`). Si se vuelve a una de esas, hay que volver atrás también el frontend.
 
 ### D2: backend desplegado en Cloud Run
 - **Servicio**: `agoals-backend`, proyecto `agoals`, región `us-east4`. Su URL (`.run.app`) se obtiene con `gcloud run services describe agoals-backend --region=us-east4 --format="value(status.url)"`; no está escrita en el repo. Cuenta de servicio propia `agoals-run@agoals.iam.gserviceaccount.com`, sin roles de proyecto: solo `secretAccessor` en cada uno de sus 4 secretos.

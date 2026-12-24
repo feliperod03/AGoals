@@ -3,6 +3,8 @@ package com.agoals.tarea;
 import com.agoals.common.Estado;
 
 import com.agoals.common.ApiExceptionHandler;
+import com.agoals.objetivo.ObjetivoInvalidoException;
+import com.agoals.proyecto.ProyectoInvalidoException;
 import com.agoals.tarea.dto.AgendaResponse;
 import com.agoals.tarea.dto.AgendarRequest;
 import com.agoals.tarea.dto.PosponerRequest;
@@ -63,6 +65,39 @@ class TareaControllerTest {
 				.andExpect(jsonPath("$.id").value(1))
 				.andExpect(jsonPath("$.titulo").value("Comprar pan"))
 				.andExpect(jsonPath("$.estado").value("PENDIENTE"));
+	}
+
+	@Test
+	void postLigadoPasaLosDosIdsYLosDevuelve() throws Exception {
+		TareaRequest esperado = new TareaRequest("Pintar", null, null, null, null, null, null, null, 8L, 6L);
+		when(service.crear(esperado)).thenReturn(
+				new TareaResponse(1L, "Pintar", null, Estado.PENDIENTE, null, null, null, null, null, 8L, 6L, 0, null));
+
+		mvc.perform(post("/api/tareas").contentType(MediaType.APPLICATION_JSON)
+						.content("{\"titulo\":\"Pintar\",\"proyectoId\":8,\"objetivoId\":6}"))
+				.andExpect(status().isCreated())
+				.andExpect(jsonPath("$.proyectoId").value(8))
+				.andExpect(jsonPath("$.objetivoId").value(6));
+	}
+
+	@Test
+	void postConProyectoInexistenteDevuelve400ConElMensaje() throws Exception {
+		when(service.crear(any(TareaRequest.class))).thenThrow(new ProyectoInvalidoException("El proyecto no existe: 77"));
+
+		mvc.perform(post("/api/tareas").contentType(MediaType.APPLICATION_JSON)
+						.content("{\"titulo\":\"x\",\"proyectoId\":77}"))
+				.andExpect(status().isBadRequest())
+				.andExpect(jsonPath("$.mensaje").value("El proyecto no existe: 77"));
+	}
+
+	@Test
+	void postConObjetivoInexistenteDevuelve400ConElMensaje() throws Exception {
+		when(service.crear(any(TareaRequest.class))).thenThrow(new ObjetivoInvalidoException("El objetivo no existe: 77"));
+
+		mvc.perform(post("/api/tareas").contentType(MediaType.APPLICATION_JSON)
+						.content("{\"titulo\":\"x\",\"objetivoId\":77}"))
+				.andExpect(status().isBadRequest())
+				.andExpect(jsonPath("$.mensaje").value("El objetivo no existe: 77"));
 	}
 
 	@Test

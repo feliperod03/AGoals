@@ -10,10 +10,15 @@ import com.agoals.tarea.dto.TareaRecomendadaResponse;
 import com.agoals.tarea.dto.TareaRequest;
 import com.agoals.tarea.dto.TareaResponse;
 import com.agoals.common.UsuarioActual;
+import com.agoals.objetivo.ObjetivoConsultaService;
+import com.agoals.objetivo.ObjetivoInvalidoException;
+import com.agoals.proyecto.ProyectoConsultaService;
+import com.agoals.proyecto.ProyectoInvalidoException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.EnumSource;
 import org.mockito.ArgumentCaptor;
 import org.mockito.InOrder;
@@ -31,6 +36,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyIterable;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
@@ -48,6 +54,12 @@ class TareaServiceTest {
 	TareaRepository repository;
 
 	@Mock
+	ProyectoConsultaService proyectoConsultaService;
+
+	@Mock
+	ObjetivoConsultaService objetivoConsultaService;
+
+	@Mock
 	UsuarioActual usuarioActual;
 
 	@BeforeEach
@@ -59,7 +71,11 @@ class TareaServiceTest {
 	TareaService service;
 
 	private static TareaRequest request(LocalDate fecha, LocalTime inicio, LocalTime fin, Long padreId) {
-		return new TareaRequest("Comprar pan", "integral", null, Prioridad.ALTA, fecha, inicio, fin, padreId);
+		return new TareaRequest("Comprar pan", "integral", null, Prioridad.ALTA, fecha, inicio, fin, padreId, null, null);
+	}
+
+	private static TareaRequest requestLigada(Long proyectoId, Long objetivoId) {
+		return new TareaRequest("Comprar pan", null, null, null, null, null, null, null, proyectoId, objetivoId);
 	}
 
 	private static Tarea tarea(String titulo) {
@@ -120,6 +136,70 @@ class TareaServiceTest {
 		TareaResponse r = service.crear(request(null, null, null, 5L));
 
 		assertThat(r.padreId()).isEqualTo(5L);
+	}
+
+	// --- S3b: crear ya ligada a un proyecto y/o a un objetivo ---
+
+	@ParameterizedTest
+	@CsvSource({ "8,", ",6", "8,6" })
+	void crearLigadaValidaCadaIdYLoGuarda(Long proyectoId, Long objetivoId) {
+		when(repository.save(any(Tarea.class))).thenAnswer(inv -> inv.getArgument(0));
+
+		TareaResponse r = service.crear(requestLigada(proyectoId, objetivoId));
+
+		assertThat(r.proyectoId()).isEqualTo(proyectoId);
+		assertThat(r.objetivoId()).isEqualTo(objetivoId);
+		verify(proyectoConsultaService, times(proyectoId == null ? 0 : 1)).validarExiste(proyectoId);
+		verify(objetivoConsultaService, times(objetivoId == null ? 0 : 1)).validarExiste(objetivoId);
+	}
+
+	@Test
+	void crearSinVinculoNoConsultaProyectosNiObjetivos() {
+		when(repository.save(any(Tarea.class))).thenAnswer(inv -> inv.getArgument(0));
+
+		TareaResponse r = service.crear(requestLigada(null, null));
+
+		assertThat(r.proyectoId()).isNull();
+		assertThat(r.objetivoId()).isNull();
+		verifyNoInteractions(proyectoConsultaService, objetivoConsultaService);
+	}
+
+	@Test
+	void crearConProyectoInexistenteFallaSinGuardar() {
+		doThrow(new ProyectoInvalidoException("El proyecto no existe: 77")).when(proyectoConsultaService).validarExiste(77L);
+
+		assertThatThrownBy(() -> service.crear(requestLigada(77L, 6L)))
+				.isInstanceOf(ProyectoInvalidoException.class)
+				.hasMessage("El proyecto no existe: 77");
+		verify(repository, never()).save(any());
+	}
+
+	@Test
+	void crearConObjetivoInexistenteFallaSinGuardar() {
+		doThrow(new ObjetivoInvalidoException("El objetivo no existe: 77")).when(objetivoConsultaService).validarExiste(77L);
+
+		assertThatThrownBy(() -> service.crear(requestLigada(8L, 77L)))
+				.isInstanceOf(ObjetivoInvalidoException.class)
+				.hasMessage("El objetivo no existe: 77");
+		verify(repository, never()).save(any());
+	}
+
+	// El PUT ignora los dos ids: con otros o sin ninguno, el vínculo queda como estaba y ni siquiera se validan.
+	@ParameterizedTest
+	@CsvSource({ "88,66", "," })
+	void actualizarNuncaCambiaElVinculo(Long proyectoId, Long objetivoId) {
+		Tarea ligada = tarea("vieja");
+		ligada.setProyectoId(8L);
+		ligada.setObjetivoId(6L);
+		when(repository.findByIdAndUsuarioId(1L, U)).thenReturn(Optional.of(ligada));
+		when(repository.save(any(Tarea.class))).thenAnswer(inv -> inv.getArgument(0));
+
+		TareaResponse r = service.actualizar(1L, requestLigada(proyectoId, objetivoId));
+
+		assertThat(r.titulo()).isEqualTo("Comprar pan");
+		assertThat(r.proyectoId()).isEqualTo(8L);
+		assertThat(r.objetivoId()).isEqualTo(6L);
+		verifyNoInteractions(proyectoConsultaService, objetivoConsultaService);
 	}
 
 	@Test

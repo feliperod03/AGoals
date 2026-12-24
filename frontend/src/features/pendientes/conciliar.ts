@@ -8,7 +8,7 @@ export const MARGEN_CONCILIAR_MS = 5 * 60_000
 
 /** Todos los campos del cuerpo de cada tipo (lo que el servidor devuelve igual). */
 const CAMPOS: Record<TipoPendiente, readonly string[]> = {
-  tarea: ['titulo', 'descripcion', 'prioridad', 'fecha', 'horaInicio', 'horaFin', 'padreId'],
+  tarea: ['titulo', 'descripcion', 'prioridad', 'fecha', 'horaInicio', 'horaFin', 'padreId', 'proyectoId', 'objetivoId'],
   idea: ['titulo', 'descripcion', 'proyectoId', 'objetivoId', 'conclusion'],
   // El backend devuelve descripcion "" cuando va null: `normalizar` los iguala.
   proyecto: ['nombre', 'descripcion', 'estado', 'prioridad', 'padreId', 'objetivoId'],

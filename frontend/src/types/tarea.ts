@@ -42,6 +42,9 @@ export interface TareaRequest {
   horaInicio: string | null
   horaFin: string | null
   padreId?: number | null
+  /** Solo en el POST (S3b): la tarea nace ligada. El PUT ignora los dos. */
+  proyectoId?: number | null
+  objetivoId?: number | null
 }
 
 /** Qué hacer con las subtareas al borrar una tarea (`?subtareas=` del DELETE). */

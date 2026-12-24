@@ -18,6 +18,13 @@ describe('mismoContenido', () => {
     expect(mismoContenido('tarea', CUERPO, { ...SERVIDOR, prioridad: 'ALTA' })).toBe(false)
   })
 
+  it('tareas: proyectoId u objetivoId distintos no son la misma (S3b); ausentes = null', () => {
+    expect(mismoContenido('tarea', CUERPO, { ...SERVIDOR, proyectoId: null, objetivoId: null })).toBe(true)
+    expect(mismoContenido('tarea', { ...CUERPO, proyectoId: 8, objetivoId: 6 }, { ...SERVIDOR, proyectoId: 8, objetivoId: 6 })).toBe(true)
+    expect(mismoContenido('tarea', { ...CUERPO, proyectoId: 8 }, { ...SERVIDOR, proyectoId: 9 })).toBe(false)
+    expect(mismoContenido('tarea', { ...CUERPO, objetivoId: 6 }, { ...SERVIDOR, objetivoId: null })).toBe(false)
+  })
+
   it('ideas: sus cinco campos', () => {
     const idea = { titulo: 'Idea', descripcion: 'x', proyectoId: null, objetivoId: 2, conclusion: null }
     expect(mismoContenido('idea', idea, { ...idea, conclusion: '' })).toBe(true)

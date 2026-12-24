@@ -36,8 +36,8 @@ interface Props {
 
 /**
  * Tareas ligadas directamente a un proyecto u objetivo, con «Quitar» en cada una (solo las ligadas directamente,
- * no las subtareas anidadas) y «Vincular una existente» (8.4b). No hay «crear nueva ya ligada»: serían un POST y un
- * PUT no atómicos. Sale de `useTodasLasTareas` (`['tareas','todas']`): cada mutación de tarea ya invalida el prefijo `['tareas']`,
+ * no las subtareas anidadas) y «Vincular una existente» (8.4b). Aquí no hay «crear nueva»: desde S3b una tarea se
+ * crea ya ligada (en un solo POST) eligiendo el proyecto o el objetivo en «Nueva tarea». Sale de `useTodasLasTareas` (`['tareas','todas']`): cada mutación de tarea ya invalida el prefijo `['tareas']`,
  * así que se mantiene fresca sin código extra. Las subtareas ligadas también se anidan bajo su madre.
  */
 export function TareasLigadas({ campo, id, titulo, aclaracion, textoVacio, nombre, abierto, alMensaje }: Props) {

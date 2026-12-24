@@ -214,3 +214,18 @@ describe('requestConPadre', () => {
     expect(requestConPadre(TAREA, 9)).toMatchObject({ descripcion: 'Detalle', prioridad: 'ALTA', estado: 'HECHO' })
   })
 })
+
+describe('aRequest: vínculo (S3b)', () => {
+  const VALORES = { titulo: 'A', descripcion: '', prioridad: '', fecha: '', horaInicio: '', horaFin: '' } as const
+
+  it('al crear van solo los ids elegidos', () => {
+    const base = aRequest(VALORES)
+    expect(aRequest(VALORES, undefined, undefined, { proyectoId: 8, objetivoId: null })).toStrictEqual({ ...base, proyectoId: 8 })
+    expect(aRequest(VALORES, undefined, 3, { proyectoId: 8, objetivoId: 6 })).toStrictEqual({ ...base, padreId: 3, proyectoId: 8, objetivoId: 6 })
+    expect(aRequest(VALORES, undefined, undefined, { proyectoId: null, objetivoId: null })).toStrictEqual(base)
+  })
+
+  it('al editar se ignora, aunque se pase', () => {
+    expect(aRequest(valoresIniciales(TAREA), TAREA, undefined, { proyectoId: 8, objetivoId: 6 })).toStrictEqual(aRequest(valoresIniciales(TAREA), TAREA))
+  })
+})

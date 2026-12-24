@@ -819,6 +819,28 @@ try {
     $bo9 = Llamar "DELETE" ($BaseObjetivos + "/999999?proyectos=borrar&tareas=conservar")
     Verificar "objetivo inexistente con parametros -> 404" ($bo9.Status -eq 404) "status $($bo9.Status)"
 
+    # --- Tarea creada ya ligada (S3b): el vinculo viaja en el POST y el PUT nunca lo toca ---
+    # Los ids van a $ids/$proyectoIds/$objetivoIds: el finally borra las tareas antes que su proyecto y su objetivo.
+    $vinP = Llamar "POST" $BaseProyectos '{"nombre":"smoke-vin-P"}'
+    if ($vinP.Json) { $proyectoIds += $vinP.Json.id }
+    $vinO = Llamar "POST" $BaseObjetivos '{"nombre":"smoke-vin-O"}'
+    if ($vinO.Json) { $objetivoIds += $vinO.Json.id }
+    if ((-not $vinP.Json) -or (-not $vinO.Json)) { throw "No se pudieron crear el proyecto y el objetivo de la tarea ligada." }
+    $vinT = Llamar "POST" $Base ('{"titulo":"smoke-vin tarea","proyectoId":' + $vinP.Json.id + ',"objetivoId":' + $vinO.Json.id + '}')
+    if ($vinT.Json) { $ids += $vinT.Json.id }
+    Verificar "crear tarea ligada a proyecto y objetivo: 201 y devuelve los dos ids" (($vinT.Status -eq 201) -and ($vinT.Json.proyectoId -eq $vinP.Json.id) -and ($vinT.Json.objetivoId -eq $vinO.Json.id)) "status $($vinT.Status) $($vinT.Raw)"
+    if (-not $vinT.Json) { throw "No se pudo crear la tarea ligada." }
+    $vinE1 = Llamar "POST" $Base '{"titulo":"smoke-vin x","proyectoId":999999}'
+    if ($vinE1.Json.id) { $ids += $vinE1.Json.id }
+    Verificar "crear tarea con proyectoId inexistente -> 400 'El proyecto no existe'" (($vinE1.Status -eq 400) -and ($vinE1.Raw -match "El proyecto no existe: 999999")) "status $($vinE1.Status) $($vinE1.Raw)"
+    $vinE2 = Llamar "POST" $Base '{"titulo":"smoke-vin x","objetivoId":999999}'
+    if ($vinE2.Json.id) { $ids += $vinE2.Json.id }
+    Verificar "crear tarea con objetivoId inexistente -> 400 'El objetivo no existe'" (($vinE2.Status -eq 400) -and ($vinE2.Raw -match "El objetivo no existe: 999999")) "status $($vinE2.Status) $($vinE2.Raw)"
+    $vinU1 = Llamar "PUT" ($Base + "/" + $vinT.Json.id) '{"titulo":"smoke-vin tarea editada"}'
+    Verificar "PUT sin ids: el vinculo queda igual" (($vinU1.Status -eq 200) -and ($vinU1.Json.proyectoId -eq $vinP.Json.id) -and ($vinU1.Json.objetivoId -eq $vinO.Json.id)) "status $($vinU1.Status) $($vinU1.Raw)"
+    $vinU2 = Llamar "PUT" ($Base + "/" + $vinT.Json.id) '{"titulo":"smoke-vin tarea editada","proyectoId":999999,"objetivoId":999999}'
+    Verificar "PUT con otros ids: los ignora y el vinculo queda igual" (($vinU2.Status -eq 200) -and ($vinU2.Json.proyectoId -eq $vinP.Json.id) -and ($vinU2.Json.objetivoId -eq $vinO.Json.id)) "status $($vinU2.Status) $($vinU2.Raw)"
+
     # --- Ideas: libres o ligadas a un proyecto/objetivo, concluir/reabrir y 409 al borrar ---
     $ip = Llamar "POST" $BaseProyectos '{"nombre":"smoke-id-P"}'
     if ($ip.Json) { $proyectoIds += $ip.Json.id }

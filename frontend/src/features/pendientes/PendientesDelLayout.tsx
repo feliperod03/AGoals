@@ -87,6 +87,8 @@ function Pendientes({ usuario, alSeguirEscribiendo }: { usuario: UsuarioSesion; 
   // Lo que se anuncia: el estado, SIN la hora (cambiaría con cada minuto o página y se anunciaría cada vez).
   const textoVivo = textoFranja(conexion, porEnviar, rechazados, { actualizando: copia.actualizando })
   const conElementos = elementos.length > 0
+  // Al vaciarse la cola el diálogo queda cerrado de verdad: si no, reaparecería solo con el siguiente pendiente.
+  if (abierto && !conElementos) setAbierto(false)
 
   return (
     <>
@@ -100,7 +102,10 @@ function Pendientes({ usuario, alSeguirEscribiendo }: { usuario: UsuarioSesion; 
             <button
               type="button"
               aria-haspopup="dialog"
-              onClick={() => setAbierto(true)}
+              onClick={() => {
+                setMotivoSeguir(null)
+                setAbierto(true)
+              }}
               className={`inline-flex items-center gap-2 rounded-full border border-line bg-card px-3 py-1.5 text-xs font-medium text-tx shadow-card transition-colors hover:bg-line/60 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none ${TACTIL}`}
             >
               {conexion ? <UploadCloud className="size-4 text-gold" aria-hidden="true" /> : <CloudOff className="size-4 text-mut" aria-hidden="true" />}
@@ -114,7 +119,7 @@ function Pendientes({ usuario, alSeguirEscribiendo }: { usuario: UsuarioSesion; 
           ))}
       </div>
       <PorEnviarDialog
-        abierto={abierto && conElementos}
+        abierto={abierto}
         alCerrar={() => {
           setAbierto(false)
           setMotivoSeguir(null)

@@ -15,6 +15,12 @@ export interface ValoresTarea {
   horaFin: string
 }
 
+/** Proyecto y objetivo elegidos al crear (S3b); `null` = ninguno. */
+export interface VinculoTarea {
+  proyectoId: number | null
+  objetivoId: number | null
+}
+
 export function valoresIniciales(tarea?: Tarea, fecha = ''): ValoresTarea {
   if (!tarea) {
     return { titulo: '', descripcion: '', prioridad: '', fecha, horaInicio: '', horaFin: '' }
@@ -39,8 +45,10 @@ export function valoresIniciales(tarea?: Tarea, fecha = ''): ValoresTarea {
  *
  * Al editar, el tercer parámetro es la madre elegida en el formulario: `undefined` = sin tocar (se
  * conserva la original), `null` = sin madre, número = nueva madre.
+ *
+ * `vinculo` (S3b) solo cuenta al crear, y solo van los ids elegidos. Al editar nunca se mandan: el PUT los ignora.
  */
-export function aRequest(valores: Partial<ValoresTarea>, original?: Tarea, padreId?: number | null): TareaRequest {
+export function aRequest(valores: Partial<ValoresTarea>, original?: Tarea, padreId?: number | null, vinculo?: VinculoTarea): TareaRequest {
   const fecha = vacioANull(valores.fecha)
   const request: TareaRequest = {
     titulo: (valores.titulo ?? '').trim(),
@@ -54,8 +62,10 @@ export function aRequest(valores: Partial<ValoresTarea>, original?: Tarea, padre
     request.estado = original.estado
     // `padreId` sin definir = campo "Madre" sin tocar: se reenvía la original. `null` = "Sin madre".
     request.padreId = padreId === undefined ? original.padreId : padreId
-  } else if (padreId != null) {
-    request.padreId = padreId
+  } else {
+    if (padreId != null) request.padreId = padreId
+    if (vinculo?.proyectoId != null) request.proyectoId = vinculo.proyectoId
+    if (vinculo?.objetivoId != null) request.objetivoId = vinculo.objetivoId
   }
   return request
 }

@@ -76,6 +76,19 @@ describe('PorEnviarDialog: los cuatro tipos', () => {
     expect(screen.queryByText('Ligado a un objetivo')).not.toBeInTheDocument()
   })
 
+  it('tarea ligada (S3b): «Ligada a un proyecto» y «Ligada a un objetivo», cada una solo si lo está', () => {
+    montar([
+      { ...TAREA, cuerpo: { ...TAREA.cuerpo, proyectoId: 8, objetivoId: 6 } } as Pendiente,
+      { ...TAREA, id: 't2', cuerpo: { ...TAREA.cuerpo, titulo: 'Solo objetivo', proyectoId: null, objetivoId: 6 } } as Pendiente,
+      { ...TAREA, id: 't3', cuerpo: { ...TAREA.cuerpo, titulo: 'Suelta' } } as Pendiente,
+    ])
+    expect(within(fila('Pagar la luz')).getByText('Ligada a un proyecto')).toBeInTheDocument()
+    expect(within(fila('Pagar la luz')).getByText('Ligada a un objetivo')).toBeInTheDocument()
+    expect(within(fila('Solo objetivo')).queryByText('Ligada a un proyecto')).not.toBeInTheDocument()
+    expect(within(fila('Solo objetivo')).getByText('Ligada a un objetivo')).toBeInTheDocument()
+    expect(within(fila('Suelta')).queryByText(/^Ligada/)).not.toBeInTheDocument()
+  })
+
   it('«Seguir escribiendo» solo para la idea', () => {
     montar([TAREA, IDEA, PROYECTO, OBJETIVO])
     expect(within(fila('Huerta')).getByRole('button', { name: 'Seguir escribiendo' })).toBeInTheDocument()

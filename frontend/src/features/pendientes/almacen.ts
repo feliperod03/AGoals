@@ -92,6 +92,9 @@ function esCuerpo(tipo: TipoPendiente, c: unknown): boolean {
         esTextoONull(o.horaInicio) &&
         esTextoONull(o.horaFin) &&
         (o.padreId === undefined || esIdONull(o.padreId)) &&
+        // S3b. Ausentes en lo guardado por versiones anteriores, que se sigue leyendo.
+        (o.proyectoId === undefined || esIdONull(o.proyectoId)) &&
+        (o.objetivoId === undefined || esIdONull(o.objetivoId)) &&
         (o.estado === undefined || typeof o.estado === 'string')
       )
     case 'idea':

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { candidatosPadre, opcionesObjetivo } from './candidatosPadre'
+import { candidatosPadre, opcionesObjetivo, opcionesVinculo } from './candidatosPadre'
 import { objetivo, proyecto } from './fabrica'
 
 const ROTULOS = { subDe: 'Subproyecto de', principal: 'Proyecto principal' }
@@ -71,6 +71,12 @@ describe('opcionesObjetivo', () => {
   it('con la lista sin cargar, el actual sigue estando (con su número)', () => {
     expect(opcionesObjetivo(undefined, 7)).toEqual([{ id: 7, texto: 'Objetivo n.º 7' }])
     expect(opcionesObjetivo(undefined, null)).toEqual([])
+  })
+
+  it('opcionesVinculo: lo mismo para proyectos, con su etiqueta (S3b)', () => {
+    const proyectos = [proyecto({ id: 1, nombre: 'Mudanza' }), proyecto({ id: 2, nombre: 'Viejo', estado: 'HECHO' })]
+    expect(opcionesVinculo(proyectos, null, 'Proyecto')).toEqual([{ id: 1, texto: 'Mudanza' }])
+    expect(opcionesVinculo(proyectos, 7, 'Proyecto').map((o) => o.texto)).toEqual(['Proyecto n.º 7', 'Mudanza'])
   })
 
   it('si el actual no está en la lista cargada, se agrega al comienzo con su número', () => {

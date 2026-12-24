@@ -172,6 +172,25 @@ describe('Franja', () => {
     await waitFor(() => expect(leerPendientes(1)).toEqual([]))
     expect(crearTarea).toHaveBeenCalledTimes(2)
   })
+
+  it('«Por enviar» abierto y la cola se vacía: queda cerrado y no reaparece con el siguiente pendiente (S3b)', async () => {
+    vi.mocked(crearTarea).mockRejectedValue(new ApiError(0, 'sin red'))
+    escribirPendiente(1, elemento())
+    const user = userEvent.setup()
+    renderizar()
+    await user.click(await within(franja()).findByRole('button'))
+    const dialogo = await screen.findByRole('dialog', { name: 'Por enviar' })
+    vi.mocked(crearTarea).mockResolvedValue(tareaCreada(70))
+    await user.click(within(dialogo).getByRole('button', { name: 'Enviar ahora' }))
+    await waitFor(() => expect(leerPendientes(1)).toEqual([]))
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+
+    act(() => void escribirPendiente(1, elemento({ id: 'e2' })))
+    const boton = await within(franja()).findByRole('button')
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    await user.click(boton)
+    expect(await screen.findByRole('dialog', { name: 'Por enviar' })).toBeInTheDocument()
+  })
 })
 
 describe('Motor de la cola', () => {

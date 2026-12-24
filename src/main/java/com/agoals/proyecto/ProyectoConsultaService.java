@@ -5,7 +5,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * Consulta de solo lectura que otros módulos (hoy, idea) usan para validar un proyectoId.
+ * Consulta de solo lectura que otros módulos (hoy, idea y tarea) usan para validar un proyectoId.
  *
  * <p>Existe por la misma razón que ObjetivoConsultaService: IdeaService necesita validar proyectos y
  * ProyectoService necesita preguntar a IdeaService si un proyecto tiene ideas. Por eso esta clase usa SOLO su

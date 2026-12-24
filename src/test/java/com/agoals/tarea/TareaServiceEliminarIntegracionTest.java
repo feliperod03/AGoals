@@ -1,6 +1,8 @@
 package com.agoals.tarea;
 
 import com.agoals.common.UsuarioActualFijoDePrueba;
+import com.agoals.objetivo.ObjetivoConsultaService;
+import com.agoals.proyecto.ProyectoConsultaService;
 import jakarta.persistence.EntityManager;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -15,7 +17,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 // (así se limpia lo que crea) y se verifica por ids propios, nunca por tamaño de lista.
 @DataJpaTest
 @AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
-@Import({ TareaService.class, UsuarioActualFijoDePrueba.class })
+@Import({ TareaService.class, ProyectoConsultaService.class, ObjetivoConsultaService.class,
+		UsuarioActualFijoDePrueba.class })
 class TareaServiceEliminarIntegracionTest {
 
 	@Autowired

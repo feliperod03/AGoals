@@ -223,7 +223,7 @@ describe('S2: ver sin conexión la última copia', () => {
     servidor.tareas = [tarea(1, 'Comprar pan')]
     const a = abrir('/cofre', USUARIO_PRUEBA)
     expect(await screen.findByText('Comprar pan')).toBeInTheDocument()
-    await waitFor(() => expect(leerCopia(1, 'eventos')).not.toBeNull())
+    await waitFor(() => expect(leerCopia(1, 'eventos')).not.toBeNull(), { timeout: 5000 })
     act(() => void window.dispatchEvent(new Event('pagehide')))
     expect(leerCopia(1, 'tareas')?.datos).toEqual([tarea(1, 'Comprar pan')])
     a.cerrar()

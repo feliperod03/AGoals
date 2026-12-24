@@ -10,6 +10,8 @@ import { useAltaPorLaCola } from '@/features/pendientes/useAltaPorLaCola'
 import { mensajeGuardada, mensajeMadreCambiada, mensajeSubtareaAgregada } from '@/lib/fechas'
 import type { Tarea, TareaRequest } from '@/types/tarea'
 import { candidatasMadre } from './candidatasMadre'
+import { CamposVinculo } from './CamposVinculo'
+import { CAMPO } from './estilos'
 import { SelectorMadre } from './SelectorMadre'
 import { useTodasLasTareas } from './useTodasLasTareas'
 import {
@@ -21,6 +23,7 @@ import {
   validarHoraInicio,
   valoresIniciales,
   type ValoresTarea,
+  type VinculoTarea,
 } from './formularioTarea'
 import type { Acciones } from './useAccionesTarea'
 import { useGuardarTarea } from './useGuardarTarea'
@@ -40,9 +43,6 @@ interface Props {
   alGuardar: (mensaje: string) => void
   acciones: Acciones
 }
-
-const CAMPO =
-  'w-full rounded-xl border border-input bg-background px-3 py-2 text-sm text-tx focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50'
 
 /** Diálogo para crear o editar una tarea (mismo formulario). El formulario se monta de nuevo cada vez que se abre. */
 export function TareaDialog({ abierto, alCerrar, alGuardar, acciones }: Props) {
@@ -96,6 +96,8 @@ function Formulario({
   const congelado = useCongeladoEnCopia(tarea !== undefined)
   // `undefined` = el usuario no tocó el campo "Madre": el PUT conserva el padreId original.
   const [madreElegida, setMadreElegida] = useState<MadreElegida>()
+  // Solo al crear (S3b). Vacío siempre: una subtarea no hereda el proyecto ni el objetivo de su madre.
+  const [vinculo, setVinculo] = useState<VinculoTarea>({ proyectoId: null, objetivoId: null })
   const {
     register,
     handleSubmit,
@@ -129,7 +131,7 @@ function Formulario({
 
   const alEnviarValido = (valores: ValoresTarea) => {
     if (congelado) return
-    const request = aRequest(valores, tarea, tarea ? madreElegida?.id : padre?.id)
+    const request = aRequest(valores, tarea, tarea ? madreElegida?.id : padre?.id, vinculo)
     // Crear pasa por la cola. Sin usuario en la caché o sin poder escribir en el dispositivo: directo, como antes.
     if (!tarea && alta.crear({ tipo: 'tarea', cuerpo: request }, () => mensajeDeGuardado(request))) return
     guardar.mutate(
@@ -195,6 +197,8 @@ function Formulario({
           <option value="ALTA">Alta</option>
         </select>
       </Campo>
+
+      {!tarea && <CamposVinculo vinculo={vinculo} alCambiar={setVinculo} />}
 
       <div>
         <Campo id="tarea-fecha" etiqueta="Fecha">
